@@ -1,0 +1,474 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import {
+  Plus,
+  Search,
+  ArrowRight,
+  Wallet,
+} from "lucide-react";
+import {
+  IconBadge,
+  IconVaultLock,
+  IconInstantBolt,
+  IconAutoTimer,
+  IconGuideConcierge,
+} from "@/components/brand/AegisIcons";
+import { useMockVaults, type VaultRecord } from "@/context/MockVaultContext";
+import { useLanguage } from "@/context/LanguageContext";
+import {
+  formatReflectorLocalEquivalent,
+  type SupportedFiat,
+} from "@/lib/reflector-fx";
+import VaultRing from "@/components/VaultRing";
+import {
+  GeometricVaultIllustration,
+  StatusChip,
+  VaultButton,
+} from "@/components/ui/Primitives";
+import type { RingSegmentState } from "@/components/VaultRing";
+
+function getVaultPrimaryState(vault: VaultRecord): RingSegmentState {
+  if (vault.milestones.some((m) => m.state === "disputed")) return "disputed";
+  if (vault.milestones.some((m) => m.state === "in_review")) return "in_review";
+  if (vault.milestones.every((m) => m.state === "released")) return "released";
+  return "in_vault";
+}
+
+function getNextActionCopy(
+  vault: VaultRecord,
+  role: "freelancer" | "client",
+  lang: "es" | "en"
+): string {
+  const disputed = vault.milestones.find((m) => m.state === "disputed");
+  if (disputed) {
+    return lang === "es"
+      ? `Acordar reparto propuesto (${disputed.dispute?.proposedFreelancerPct || 75}%)`
+      : `Review proposed split (${disputed.dispute?.proposedFreelancerPct || 75}%)`;
+  }
+  const inReview = vault.milestones.find((m) => m.state === "in_review");
+  if (inReview) {
+    return role === "client"
+      ? lang === "es"
+        ? `Tu turno: revisar y liberar $${inReview.amountUsdc.toLocaleString("en-US")}`
+        : `Your turn: review & release $${inReview.amountUsdc.toLocaleString("en-US")}`
+      : lang === "es"
+      ? "Esperando revisión · Cobro automático activo"
+      : "Awaiting review · Auto-payout active";
+  }
+  const active = vault.milestones.find(
+    (m) => m.state === "in_progress" || m.state === "in_vault"
+  );
+  if (active) {
+    return role === "freelancer"
+      ? lang === "es"
+        ? `Tu turno: registrar Entrega ${active.number}`
+        : `Your turn: log Delivery ${active.number}`
+      : lang === "es"
+      ? `Esperando Entrega ${active.number}`
+      : `Waiting for Delivery ${active.number}`;
+  }
+  return lang === "es" ? "Acuerdo pagado al 100%" : "Agreement 100% paid";
+}
+
+export default function DashboardPage() {
+  const {
+    vaults,
+    roleView,
+    setRoleView,
+    wallet,
+    setWalletModalOpen,
+    preferredFiat,
+    setPreferredFiat,
+    setGuideOpen,
+  } = useMockVaults();
+  const { lang, t } = useLanguage();
+
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<
+    "all" | "active" | "in_review" | "disputed" | "released"
+  >("all");
+
+  const totalProtected = vaults.reduce(
+    (acc, v) => acc + Math.max(0, v.totalUsdc - v.releasedUsdc),
+    0
+  );
+  const totalReleased = vaults.reduce((acc, v) => acc + v.releasedUsdc, 0);
+
+  const filtered = vaults.filter((v) => {
+    const primary = getVaultPrimaryState(v);
+    const matchesText =
+      !query.trim() ||
+      v.title.toLowerCase().includes(query.toLowerCase()) ||
+      v.id.toLowerCase().includes(query.toLowerCase()) ||
+      v.client.name.toLowerCase().includes(query.toLowerCase()) ||
+      v.freelancer.name.toLowerCase().includes(query.toLowerCase());
+
+    if (!matchesText) return false;
+    if (filter === "in_review") return primary === "in_review";
+    if (filter === "disputed") return primary === "disputed";
+    if (filter === "released") return primary === "released";
+    if (filter === "active")
+      return primary === "in_vault" || primary === "in_review";
+    return true;
+  });
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+      {/* Sign-in Prompt Banner */}
+      {!wallet.connected && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#F5B84B]/40 bg-[#F5B84B]/10 px-4 py-3 text-xs">
+          <span className="flex items-center gap-2 font-semibold text-[#F5B84B]">
+            <Wallet className="h-4 w-4" strokeWidth={1.75} />
+            {t.common.disconnectedBanner}
+          </span>
+          <VaultButton
+            variant="primary"
+            size="sm"
+            onClick={() => setWalletModalOpen(true)}
+          >
+            {t.common.connectWallet}
+          </VaultButton>
+        </div>
+      )}
+
+      {/* Header + Perspective Toggle + Currency + New Agreement */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="font-display text-3xl font-bold text-vault-text">
+            {lang === "es" ? "Mis acuerdos y pagos" : "My agreements & payments"}
+          </h1>
+          <p className="mt-1 text-sm text-vault-muted">
+            {lang === "es"
+              ? "Revisa dónde está tu dinero y cuál es el siguiente paso en cada proyecto."
+              : "See where your money is and what comes next in every project."}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          {/* Perspective Switcher: Voy a cobrar / Voy a pagar */}
+          <div
+            role="group"
+            aria-label="Cambiar vista"
+            className="flex rounded-2xl border border-vault-border bg-vault-elevated p-1 text-xs"
+          >
+            <button
+              type="button"
+              onClick={() => setRoleView("freelancer")}
+              className={`min-h-[40px] rounded-xl px-3.5 font-semibold transition ${
+                roleView === "freelancer"
+                  ? "bg-[#5B6CFF] text-white"
+                  : "text-vault-muted hover:text-vault-text"
+              }`}
+            >
+              {t.common.freelancerRole}
+            </button>
+            <button
+              type="button"
+              onClick={() => setRoleView("client")}
+              className={`min-h-[40px] rounded-xl px-3.5 font-semibold transition ${
+                roleView === "client"
+                  ? "bg-[#5B6CFF] text-white"
+                  : "text-vault-muted hover:text-vault-text"
+              }`}
+            >
+              {t.common.clientRole}
+            </button>
+          </div>
+
+          {/* Local Currency Selector */}
+          <select
+            aria-label={lang === "es" ? "Tu moneda local" : "Your local currency"}
+            value={preferredFiat}
+            onChange={(e) => setPreferredFiat(e.target.value as SupportedFiat)}
+            className="min-h-[42px] rounded-2xl border border-vault-border bg-vault-elevated px-3 text-xs font-bold text-[#22D3EE]"
+          >
+            <option value="PEN">PEN · Sol peruano (S/)</option>
+            <option value="COP">COP · Peso colombiano ($)</option>
+            <option value="BRL">BRL · Real brasileño (R$)</option>
+            <option value="MXN">MXN · Peso mexicano ($)</option>
+            <option value="ARS">ARS · Peso argentino ($)</option>
+            <option value="EUR">EUR · Euro (€)</option>
+          </select>
+
+          <Link href="/vaults/new">
+            <VaultButton
+              variant="primary"
+              icon={<Plus className="h-4 w-4" strokeWidth={1.75} />}
+            >
+              {t.common.newVault}
+            </VaultButton>
+          </Link>
+        </div>
+      </div>
+
+      {/* 3 Clear Financial Summary Cards with Custom Aegis Duotone Icons */}
+      <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="vault-card rounded-3xl p-5">
+          <div className="flex items-center gap-3">
+            <IconBadge tone="gold" size="sm">
+              <IconVaultLock size={20} />
+            </IconBadge>
+            <span className="text-xs font-semibold text-[#F5B84B]">
+              {lang === "es"
+                ? "Dinero resguardado en bóvedas"
+                : "Money safeguarded in vaults"}
+            </span>
+          </div>
+          <div className="mt-3 font-display text-3xl font-bold tabular-nums text-vault-text">
+            ${totalProtected.toLocaleString("en-US")}{" "}
+            <span className="text-sm font-normal text-vault-muted">USD</span>
+          </div>
+          <p className="mt-1 text-xs font-medium text-[#22D3EE]">
+            ≈ {formatReflectorLocalEquivalent(totalProtected, preferredFiat)}{" "}
+            <span className="text-vault-muted">
+              · {lang === "es" ? "valor en tu moneda" : "in your currency"}
+            </span>
+          </p>
+        </div>
+
+        <div className="vault-card rounded-3xl p-5">
+          <div className="flex items-center gap-3">
+            <IconBadge tone="emerald" size="sm">
+              <IconInstantBolt size={20} />
+            </IconBadge>
+            <span className="text-xs font-semibold text-[#34D399]">
+              {lang === "es"
+                ? "Pagos completados este mes"
+                : "Payments completed this month"}
+            </span>
+          </div>
+          <div className="mt-3 font-display text-3xl font-bold tabular-nums text-vault-text">
+            ${totalReleased.toLocaleString("en-US")}{" "}
+            <span className="text-sm font-normal text-vault-muted">USD</span>
+          </div>
+          <p className="mt-1 text-xs text-vault-muted">
+            {lang === "es"
+              ? "Tiempo promedio de entrega: 4,8 segundos"
+              : "Average arrival time: 4.8 seconds"}
+          </p>
+        </div>
+
+        <div className="vault-card rounded-3xl p-5">
+          <div className="flex items-center gap-3">
+            <IconBadge tone="cyan" size="sm">
+              <IconAutoTimer size={20} />
+            </IconBadge>
+            <span className="text-xs font-semibold text-[#22D3EE]">
+              {lang === "es"
+                ? "Próximo pago automático"
+                : "Next automatic payout"}
+            </span>
+          </div>
+          <div className="mt-3 font-display text-2xl font-bold tabular-nums text-vault-text">
+            $1,800{" "}
+            <span className="font-mono text-sm font-semibold text-[#22D3EE]">
+              · {lang === "es" ? "en 2 días 14 h" : "in 2d 14h"}
+            </span>
+          </div>
+          <p className="mt-1 text-xs text-vault-muted">
+            {lang === "es"
+              ? "Rediseño Fintech · Entrega 2 (Diseño Figma)"
+              : "Fintech Redesign · Delivery 2 (Figma Design)"}
+          </p>
+        </div>
+      </div>
+
+      {/* Search, Filters & Step-by-Step Help */}
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-vault-muted"
+              strokeWidth={1.5}
+            />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={
+                lang === "es"
+                  ? "Buscar proyecto o persona..."
+                  : "Search project or person..."
+              }
+              className="min-h-[44px] w-64 rounded-2xl border border-vault-border bg-vault-surface pl-10 pr-4 text-xs text-vault-text placeholder-vault-muted"
+            />
+          </div>
+
+          <div className="flex flex-wrap gap-1 rounded-2xl border border-vault-border bg-vault-surface p-1 text-xs">
+            {(
+              [
+                { id: "all", es: "Todos", en: "All" },
+                { id: "active", es: "Activos", en: "Active" },
+                { id: "in_review", es: "Por revisar", en: "Awaiting review" },
+                { id: "disputed", es: "En conversación", en: "In discussion" },
+                { id: "released", es: "Pagados", en: "Paid" },
+              ] as const
+            ).map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setFilter(f.id)}
+                className={`min-h-[36px] rounded-xl px-3 font-semibold transition ${
+                  filter === f.id
+                    ? "bg-[#5B6CFF]/20 text-[#22D3EE]"
+                    : "text-vault-muted hover:text-vault-text"
+                }`}
+              >
+                {lang === "es" ? f.es : f.en}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setGuideOpen(true)}
+          className="inline-flex min-h-[40px] items-center gap-2 rounded-2xl border border-[#22D3EE]/35 bg-[#22D3EE]/10 px-3.5 py-2 text-xs font-semibold text-[#22D3EE] transition hover:bg-[#22D3EE]/20"
+        >
+          <IconGuideConcierge size={18} />
+          <span>
+            {lang === "es"
+              ? "¿Qué hago aquí? Guía paso a paso"
+              : "What do I do here? Step-by-step guide"}
+          </span>
+        </button>
+      </div>
+
+      {/* Agreements List or Empty State */}
+      <div className="mt-6">
+        {filtered.length === 0 ? (
+          <div className="vault-card rounded-3xl p-12 text-center">
+            <GeometricVaultIllustration size={116} />
+            <h2 className="mt-4 font-display text-xl font-bold text-vault-text">
+              {lang === "es"
+                ? "No encontramos acuerdos con ese filtro"
+                : "No agreements match that filter"}
+            </h2>
+            <p className="mx-auto mt-1.5 max-w-md text-sm text-vault-muted">
+              {lang === "es"
+                ? "Crea un nuevo acuerdo protegido por entregas o cambia el filtro para ver todos tus proyectos."
+                : "Create a new milestone-protected agreement or clear the filter to view all projects."}
+            </p>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              {filter !== "all" || query ? (
+                <VaultButton
+                  variant="secondary"
+                  onClick={() => {
+                    setFilter("all");
+                    setQuery("");
+                  }}
+                >
+                  {lang === "es" ? "Ver todos mis acuerdos" : "Show all agreements"}
+                </VaultButton>
+              ) : null}
+              <Link href="/vaults/new">
+                <VaultButton variant="primary">
+                  {t.common.createVault}
+                </VaultButton>
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+            {filtered.map((vault) => {
+              const primaryState = getVaultPrimaryState(vault);
+              const counterparty =
+                roleView === "freelancer" ? vault.client : vault.freelancer;
+              const nextAction = getNextActionCopy(vault, roleView, lang);
+
+              return (
+                <Link
+                  key={vault.id}
+                  href={`/vaults/${vault.id}`}
+                  className="vault-card group flex flex-col justify-between rounded-3xl p-6 transition hover:-translate-y-0.5 hover:border-[#5B6CFF]/60"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex items-center gap-4">
+                        <VaultRing
+                          size={76}
+                          strokeWidth={7}
+                          centerLabel={`${
+                            vault.milestones.filter((m) => m.state === "released")
+                              .length
+                          }/${vault.milestones.length}`}
+                          segments={vault.milestones.map((m) => ({
+                            id: m.id,
+                            label: m.title,
+                            amountUsdc: m.amountUsdc,
+                            state: m.state,
+                          }))}
+                        />
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-mono text-xs font-semibold text-vault-muted">
+                              {vault.id}
+                            </span>
+                            <StatusChip state={primaryState} />
+                          </div>
+                          <h2 className="mt-1.5 font-display text-lg font-bold text-vault-text transition-colors group-hover:text-[#22D3EE]">
+                            {vault.title}
+                          </h2>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mt-5 grid grid-cols-2 gap-3 rounded-2xl border border-vault-border bg-vault-elevated/50 p-3.5 text-xs sm:grid-cols-3">
+                      <div>
+                        <span className="text-vault-muted">
+                          {roleView === "freelancer"
+                            ? lang === "es"
+                              ? "Quien paga"
+                              : "Client"
+                            : lang === "es"
+                            ? "Profesional"
+                            : "Professional"}
+                        </span>
+                        <div className="mt-0.5 truncate font-semibold text-vault-text">
+                          {counterparty.name}
+                        </div>
+                      </div>
+                      <div>
+                        <span className="text-vault-muted">
+                          {lang === "es" ? "Resguardado" : "Safeguarded"}
+                        </span>
+                        <div className="mt-0.5 font-mono font-bold tabular-nums text-[#F5B84B]">
+                          $
+                          {(vault.totalUsdc - vault.releasedUsdc).toLocaleString(
+                            "en-US"
+                          )}{" "}
+                          {vault.currency}
+                        </div>
+                      </div>
+                      <div>
+                        <span className="text-vault-muted">
+                          {lang === "es" ? "Valor total" : "Total value"}
+                        </span>
+                        <div className="mt-0.5 font-mono font-bold tabular-nums text-vault-text">
+                          ${vault.totalUsdc.toLocaleString("en-US")}{" "}
+                          {vault.currency}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 flex items-center justify-between gap-2 pt-1 text-xs">
+                    <span className="font-medium text-[#22D3EE]">
+                      {nextAction}
+                    </span>
+                    <span className="inline-flex items-center gap-1 font-semibold text-vault-text transition-transform group-hover:translate-x-1">
+                      {lang === "es" ? "Ver detalle" : "Open"}
+                      <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    </span>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

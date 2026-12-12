@@ -1,0 +1,935 @@
+"use client";
+
+import React, { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  CheckCircle2,
+  Compass,
+  HelpCircle,
+  MessageCircle,
+  ArrowRight,
+  Send,
+  Sparkles,
+  X,
+  MapPin,
+} from "lucide-react";
+import { IconGuideConcierge } from "@/components/brand/AegisIcons";
+import { useLanguage } from "@/context/LanguageContext";
+import { useMockVaults } from "@/context/MockVaultContext";
+
+interface ChatAction {
+  labelEs: string;
+  labelEn: string;
+  onClick: () => void;
+}
+
+interface BotMessage {
+  id: string;
+  sender: "bot" | "user";
+  text: string;
+  action?: ChatAction;
+}
+
+export default function AegisGuideBot() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { lang } = useLanguage();
+  const {
+    wallet,
+    vaults,
+    roleView,
+    setRoleView,
+    setWalletModalOpen,
+    setAnchorModalTarget,
+    guideOpen,
+    setGuideOpen,
+    journeyProgress,
+  } = useMockVaults();
+
+  const [activeTab, setActiveTab] = useState<"steps" | "chat">("steps");
+  const [showWelcomeNudge, setShowWelcomeNudge] = useState(false);
+  const [inputText, setInputText] = useState("");
+  const [messages, setMessages] = useState<BotMessage[]>([]);
+  const chatEndRef = useRef<HTMLDivElement | null>(null);
+
+  // Show gentle welcome bubble once on first visit
+  useEffect(() => {
+    try {
+      const dismissed = window.sessionStorage.getItem("aegis_guide_nudge_seen");
+      if (!dismissed) {
+        const timer = setTimeout(() => setShowWelcomeNudge(true), 1200);
+        return () => clearTimeout(timer);
+      }
+    } catch {
+      setShowWelcomeNudge(true);
+    }
+  }, []);
+
+  // Reset initial greeting when language changes if no user messages yet
+  useEffect(() => {
+    setMessages((prev) => {
+      const hasUserMsg = prev.some((m) => m.sender === "user");
+      if (hasUserMsg && prev.length > 0) return prev;
+      return [
+        {
+          id: "welcome-msg",
+          sender: "bot",
+          text:
+            lang === "es"
+              ? "¡Hola! Soy tu guía Aegis. Puedo llevarte de la mano desde cero o resolver cualquier duda en palabras sencillas. ¿Qué te gustaría saber o hacer?"
+              : "Hi! I'm your Aegis guide. I can walk you through from scratch or answer any question in plain words. What would you like to do?",
+        },
+      ];
+    });
+  }, [lang]);
+
+  useEffect(() => {
+    if (activeTab === "chat") {
+      chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [messages, activeTab]);
+
+  const dismissNudge = () => {
+    setShowWelcomeNudge(false);
+    try {
+      window.sessionStorage.setItem("aegis_guide_nudge_seen", "1");
+    } catch {
+      // ignore
+    }
+  };
+
+  const openGuide = (tab: "steps" | "chat" = "steps") => {
+    dismissNudge();
+    setActiveTab(tab);
+    setGuideOpen(true);
+  };
+
+  // Helper actions that drive the user straight to each step
+  const goConnectAccount = () => {
+    setGuideOpen(false);
+    setWalletModalOpen(true);
+  };
+
+  const goCreateAgreement = () => {
+    setGuideOpen(false);
+    router.push("/vaults/new");
+  };
+
+  const goViewAgreements = () => {
+    setGuideOpen(false);
+    router.push("/dashboard");
+  };
+
+  const goLogDelivery = () => {
+    setRoleView("freelancer");
+    const candidateVault =
+      vaults.find((v) =>
+        v.milestones.some(
+          (m) => m.state === "in_progress" || m.state === "in_vault"
+        )
+      ) || vaults[0];
+    const candidateMs = candidateVault?.milestones.find(
+      (m) => m.state === "in_progress" || m.state === "in_vault"
+    );
+
+    setGuideOpen(false);
+    if (candidateVault) {
+      router.push(`/vaults/${candidateVault.id}`);
+      if (candidateMs) {
+        setTimeout(() => {
+          setAnchorModalTarget({
+            vaultId: candidateVault.id,
+            milestoneId: candidateMs.id,
+          });
+        }, 350);
+      }
+    }
+  };
+
+  const goReviewAndPay = () => {
+    setRoleView("client");
+    const reviewVault =
+      vaults.find((v) => v.milestones.some((m) => m.state === "in_review")) ||
+      vaults[0];
+    setGuideOpen(false);
+    if (reviewVault) {
+      router.push(`/vaults/${reviewVault.id}`);
+    }
+  };
+
+  // 5 End-to-End Steps (Inicio a Fin)
+  const stepsList = [
+    {
+      num: 1,
+      done: wallet.connected,
+      titleEs: "Entra a tu cuenta sin contraseñas",
+      titleEn: "Sign in without passwords",
+      descEs:
+        "Usa tu huella digital, tu rostro o tu billetera. Así solo tú puedes autorizar movimientos.",
+      descEn:
+        "Use your fingerprint, face, or wallet so only you can approve actions.",
+      ctaEs: wallet.connected ? "Cuenta ya conectada" : "1. Entrar ahora",
+      ctaEn: wallet.connected ? "Already signed in" : "1. Sign in now",
+      action: goConnectAccount,
+    },
+    {
+      num: 2,
+      done: journeyProgress.createdAgreement,
+      titleEs: "Crea un acuerdo y divídelo en entregas",
+      titleEn: "Create an agreement split into deliveries",
+      descEs:
+        "Ponle nombre al trabajo, escribe el correo de la otra persona, define cuánto vale cada entrega y cuántos días hay para revisarla.",
+      descEn:
+        "Name the project, enter the other person's email, set each delivery's payout, and pick how many review days apply.",
+      ctaEs: "2. Ir a crear un acuerdo",
+      ctaEn: "2. Create an agreement",
+      action: goCreateAgreement,
+    },
+    {
+      num: 3,
+      done: vaults.length > 0 && pathname.startsWith("/dashboard"),
+      titleEs: "Verifica el dinero resguardado en tu moneda",
+      titleEn: "Check safeguarded money in your local currency",
+      descEs:
+        "En 'Mis acuerdos' ves cuánto dinero está guardado en bóveda, cuánto ya se pagó y su valor en soles, pesos, reales o euros.",
+      descEn:
+        "In 'My agreements', see how much money is safeguarded, how much was paid, and its value in your local currency.",
+      ctaEs: "3. Ver mis acuerdos",
+      ctaEn: "3. View my agreements",
+      action: goViewAgreements,
+    },
+    {
+      num: 4,
+      done: journeyProgress.loggedDelivery,
+      titleEs: "Registra tu trabajo entregado (sin subir archivos)",
+      titleEn: "Log your finished work (without uploading files)",
+      descEs:
+        "Si eres quien cobra, eliges el archivo que terminaste para dejar constancia exacta de fecha y hora. Esto inicia el reloj de pago.",
+      descEn:
+        "If you're getting paid, pick your finished file to stamp the exact date and time—starting your automatic payout timer.",
+      ctaEs: "4. Registrar una entrega",
+      ctaEn: "4. Log a delivery now",
+      action: goLogDelivery,
+    },
+    {
+      num: 5,
+      done: journeyProgress.releasedPayout,
+      titleEs: "Aprueba la entrega y recibe el pago en 5 segundos",
+      titleEn: "Approve delivery & get paid in 5 seconds",
+      descEs:
+        "Quien paga aprueba en un clic (o el sistema paga solo si vence el plazo sin respuesta) y se descarga el recibo oficial.",
+      descEn:
+        "The payer approves in one click (or payout releases automatically if the timer expires) with an instant official receipt.",
+      ctaEs: "5. Revisar y liberar un pago",
+      ctaEn: "5. Review & release a payment",
+      action: goReviewAndPay,
+    },
+  ];
+
+  const completedCount = stepsList.filter((s) => s.done).length;
+
+  // Live Context-Aware Screen Coaching
+  const getScreenAdvice = (): {
+    whereEs: string;
+    whereEn: string;
+    tipEs: string;
+    tipEn: string;
+  } => {
+    if (pathname === "/") {
+      return {
+        whereEs: "Estás en: Portada principal",
+        whereEn: "You are on: Home page",
+        tipEs:
+          "Aquí puedes usar la barra deslizante para ver cuánto ahorras frente al 8% tradicional, o pulsar 'Crear mi primer acuerdo' para empezar en menos de 2 minutos.",
+        tipEn:
+          "Use the slider here to see how much you save vs. typical 8% fees, or click 'Create my first agreement' to start in under 2 minutes.",
+      };
+    }
+    if (pathname === "/dashboard") {
+      return {
+        whereEs: "Estás en: Mis acuerdos y pagos",
+        whereEn: "You are on: My agreements & payments",
+        tipEs:
+          "Arriba a la derecha puedes alternar entre 'Voy a cobrar' y 'Voy a pagar', cambiar tu moneda local o tocar cualquier tarjeta para abrir sus entregas.",
+        tipEn:
+          "At the top right, switch between 'I'm getting paid' and 'I'm paying', pick your local currency, or click any card to manage its deliveries.",
+      };
+    }
+    if (pathname === "/vaults/new") {
+      return {
+        whereEs: "Estás en: Crear nuevo acuerdo (4 pasos cortos)",
+        whereEn: "You are on: Create new agreement (4 quick steps)",
+        tipEs:
+          "1) Elige quiénes participan y su correo → 2) Divide el monto en entregas → 3) Elige los días de revisión → 4) Confirma y deposita el dinero en la bóveda.",
+        tipEn:
+          "1) Enter who participates & their email → 2) Split the total into deliveries → 3) Pick review days → 4) Confirm & deposit into the vault.",
+      };
+    }
+    if (pathname.startsWith("/vaults/")) {
+      const id = pathname.split("/")[2];
+      const currentVault = vaults.find((v) => v.id === id) || vaults[0];
+      const reviewMs = currentVault?.milestones.find(
+        (m) => m.state === "in_review"
+      );
+      const workMs = currentVault?.milestones.find(
+        (m) => m.state === "in_progress" || m.state === "in_vault"
+      );
+      const disputedMs = currentVault?.milestones.find(
+        (m) => m.state === "disputed"
+      );
+
+      if (disputedMs) {
+        return {
+          whereEs: `Estás en: ${currentVault.title}`,
+          whereEn: `You are viewing: ${currentVault.title}`,
+          tipEs: `La Entrega ${disputedMs.number} tiene una propuesta de reparto amistoso. Revisa el recuadro "¿Qué sigue?" a la derecha para confirmar el porcentaje y liberar el dinero.`,
+          tipEn: `Delivery ${disputedMs.number} has a friendly split proposal. Use the "What happens next?" box on the right to confirm and settle.`,
+        };
+      }
+      if (reviewMs) {
+        return {
+          whereEs: `Estás en: ${currentVault.title}`,
+          whereEn: `You are viewing: ${currentVault.title}`,
+          tipEs:
+            roleView === "client"
+              ? `Hay $${reviewMs.amountUsdc.toLocaleString("en-US")} esperando tu aprobación en la Entrega ${reviewMs.number}. Pulsa el botón verde "Liberar" a la derecha para pagar en 5 segundos.`
+              : `Tu Entrega ${reviewMs.number} ya está registrada. La cuenta regresiva está activa: si el cliente no responde a tiempo, recibirás tus $${reviewMs.amountUsdc.toLocaleString("en-US")} automáticamente.`,
+          tipEn:
+            roleView === "client"
+              ? `$${reviewMs.amountUsdc.toLocaleString("en-US")} is awaiting your approval on Delivery ${reviewMs.number}. Click the green "Release" button on the right to pay in 5 seconds.`
+              : `Delivery ${reviewMs.number} is logged! Your countdown is running: if the client doesn't reply in time, you'll receive $${reviewMs.amountUsdc.toLocaleString("en-US")} automatically.`,
+        };
+      }
+      if (workMs) {
+        return {
+          whereEs: `Estás en: ${currentVault.title}`,
+          whereEn: `You are viewing: ${currentVault.title}`,
+          tipEs:
+            roleView === "freelancer"
+              ? `El dinero de la Entrega ${workMs.number} ($${workMs.amountUsdc.toLocaleString("en-US")}) ya está guardado para ti. Cuando termines, pulsa "Registrar mi entrega" a la derecha.`
+              : `Tu dinero para la Entrega ${workMs.number} está resguardado en la bóveda. Te avisaremos apenas el profesional registre su trabajo.`,
+          tipEn:
+            roleView === "freelancer"
+              ? `Funds for Delivery ${workMs.number} ($${workMs.amountUsdc.toLocaleString("en-US")}) are reserved for you. Once finished, click "Log my delivery" on the right.`
+              : `Your money for Delivery ${workMs.number} is safeguarded in the vault. We'll notify you as soon as the professional logs their work.`,
+        };
+      }
+      return {
+        whereEs: `Estás en: ${currentVault?.title || "Detalle de acuerdo"}`,
+        whereEn: `You are viewing: ${currentVault?.title || "Agreement detail"}`,
+        tipEs:
+          "Todas las entregas de este acuerdo ya fueron pagadas. Puedes ir a 'Recibos' para descargar tus comprobantes.",
+        tipEn:
+          "All deliveries in this agreement are paid! Head to 'Receipts' to download your official records.",
+      };
+    }
+    if (pathname === "/verify") {
+      return {
+        whereEs: "Estás en: Verificador público de archivos",
+        whereEn: "You are on: Public file verifier",
+        tipEs:
+          "Arrastra aquí cualquier archivo que te hayan enviado (o usa los botones de ejemplo arriba). Te diremos al instante si COINCIDE con la entrega original.",
+        tipEn:
+          "Drop any received file here (or click the sample buttons at the top) to verify instantly whether it MATCHES the original delivery.",
+      };
+    }
+    if (pathname === "/history") {
+      return {
+        whereEs: "Estás en: Historial y Recibos",
+        whereEn: "You are on: History & Receipts",
+        tipEs:
+          "Toca cualquier operación de la tabla para ver su resumen a la derecha y pulsar 'Abrir recibo' para imprimirlo en PDF o descargarlo.",
+        tipEn:
+          "Click any row in the table to inspect it on the right, then click 'Open receipt' to print as PDF or download.",
+      };
+    }
+    return {
+      whereEs: "Estás en: Ajustes de tu cuenta",
+      whereEn: "You are on: Account settings",
+      tipEs:
+        "Aquí puedes cambiar tu nombre visible, tu correo de notificaciones, tu moneda local preferida, el idioma y los colores claros u oscuros.",
+      tipEn:
+        "Update your display name, alert email, preferred local currency, language, and dark or light theme here.",
+    };
+  };
+
+  // Natural Language Intent Matcher (Spanish & English, zero jargon)
+  const buildBotReply = (
+    rawQuery: string
+  ): { text: string; action?: ChatAction } => {
+    const q = rawQuery
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+
+    if (
+      q.includes("empiez") ||
+      q.includes("empezar") ||
+      q.includes("inicio") ||
+      q.includes("primero") ||
+      q.includes("start") ||
+      q.includes("begin") ||
+      q.includes("funciona") ||
+      q.includes("how does")
+    ) {
+      return {
+        text:
+          lang === "es"
+            ? "¡Es súper sencillo! 1️⃣ Entras con tu huella o rostro (sin contraseñas). 2️⃣ Creas un acuerdo poniendo el correo de la otra persona y divides el trabajo en entregas. 3️⃣ El cliente deposita el dinero en la bóveda. 4️⃣ Al terminar cada entrega se registra el archivo y el pago llega en 5 segundos."
+            : "It's super simple! 1️⃣ Sign in with your fingerprint or face. 2️⃣ Create an agreement with the other person's email and split the work into deliveries. 3️⃣ The client deposits the funds into the vault. 4️⃣ As each delivery is logged and approved, payout arrives in 5 seconds.",
+        action: {
+          labelEs: "Empezar creando un acuerdo →",
+          labelEn: "Start by creating an agreement →",
+          onClick: goCreateAgreement,
+        },
+      };
+    }
+
+    if (
+      q.includes("cliente") ||
+      q.includes("pagar") ||
+      q.includes("contratar") ||
+      q.includes("pay ") ||
+      q.includes("paying") ||
+      q.includes("buyer")
+    ) {
+      return {
+        text:
+          lang === "es"
+            ? "Si vas a pagar un trabajo: depositas el dinero en la bóveda en vez de enviarlo a ciegas por adelantado. Tu dinero queda guardado y solo se libera entrega por entrega cuando revises el avance (o si necesitas ajustes, puedes pausar el reloj y acordar un reparto justo)."
+            : "If you're paying for work: you deposit funds into the vault instead of wiring money blindly upfront. Your money stays safeguarded and only releases stage by stage as you review deliveries.",
+        action: {
+          labelEs: "Ver cómo aprobar y liberar un pago →",
+          labelEn: "See how to review & release a payment →",
+          onClick: goReviewAndPay,
+        },
+      };
+    }
+
+    if (
+      q.includes("cobrar") ||
+      q.includes("freelance") ||
+      q.includes("profesional") ||
+      q.includes("entreg") ||
+      q.includes("subir") ||
+      q.includes("deliver") ||
+      q.includes("get paid")
+    ) {
+      return {
+        text:
+          lang === "es"
+            ? "Si vas a cobrar por tu trabajo: primero verificas que el cliente ya depositó el dinero en la bóveda antes de empezar. Cuando terminas una etapa, pulsas 'Registrar mi entrega', eliges tu archivo (sin que se suba a internet) y empieza tu reloj de pago garantizado por las reglas del acuerdo."
+            : "If you're getting paid: first confirm the client deposited funds in the vault before starting. When you finish a stage, click 'Log my delivery', select your file (it never uploads online), and your automatic payout timer begins.",
+        action: {
+          labelEs: "Probar registrar una entrega →",
+          labelEn: "Try logging a delivery →",
+          onClick: goLogDelivery,
+        },
+      };
+    }
+
+    if (
+      q.includes("responde") ||
+      q.includes("silencio") ||
+      q.includes("desaparece") ||
+      q.includes("ghost") ||
+      q.includes("automatic") ||
+      q.includes("reloj") ||
+      q.includes("tiempo")
+    ) {
+      return {
+        text:
+          lang === "es"
+            ? "Si el cliente deja de responder después de que registraste tu entrega, ¡no pierdes tu dinero! Al crear el acuerdo se fija un plazo de revisión (por ejemplo, 5 días). Si vence ese plazo sin respuesta ni solicitud de cambios, la bóveda te envía el pago automáticamente."
+            : "If the client goes silent after you log your delivery, you're protected! Every agreement sets a clear review window (e.g., 5 days). If time runs out with no reply or change request, the vault sends your payout automatically.",
+        action: {
+          labelEs: "Ver acuerdos con reloj activo →",
+          labelEn: "View agreements with active timer →",
+          onClick: goViewAgreements,
+        },
+      };
+    }
+
+    if (
+      q.includes("archivo") ||
+      q.includes("privad") ||
+      q.includes("segur") ||
+      q.includes("internet") ||
+      q.includes("file") ||
+      q.includes("upload") ||
+      q.includes("private")
+    ) {
+      return {
+        text:
+          lang === "es"
+            ? "Tus archivos jamás salen de tu computadora o celular. Aegis solo genera un sello único en tu propio dispositivo (como la huella digital del archivo) para demostrar qué entregaste y a qué hora, manteniendo tu trabajo 100% privado."
+            : "Your files never leave your computer or phone. Aegis generates a unique stamp right on your device (like a document fingerprint) to prove what you delivered and when, keeping your work 100% private.",
+        action: {
+          labelEs: "Ir al verificador de archivos →",
+          labelEn: "Open file verifier →",
+          onClick: () => {
+            setGuideOpen(false);
+            router.push("/verify");
+          },
+        },
+      };
+    }
+
+    if (
+      q.includes("comision") ||
+      q.includes("costo") ||
+      q.includes("precio") ||
+      q.includes("cuanto") ||
+      q.includes("cobran") ||
+      q.includes("fee") ||
+      q.includes("cost") ||
+      q.includes("price")
+    ) {
+      return {
+        text:
+          lang === "es"
+            ? "Solo se cobra un 0,5% al momento de liberar un pago (frente al ~8% que retienen las plataformas tradicionales). Por ejemplo, en un proyecto de $2,000 ahorras $150 completos para ti. Y si hay un reembolso al cliente, tiene 0% de comisión."
+            : "There is only a tiny 0.5% fee when a payment is released (compared to ~8% on traditional platforms). On a $2,000 project, you keep an extra $150. Client refunds carry 0% fee.",
+      };
+    }
+
+    if (
+      q.includes("desacuerdo") ||
+      q.includes("disputa") ||
+      q.includes("problema") ||
+      q.includes("cambio") ||
+      q.includes("reembolso") ||
+      q.includes("dispute") ||
+      q.includes("refund") ||
+      q.includes("disagree")
+    ) {
+      return {
+        text:
+          lang === "es"
+            ? "Si algo necesita ajustes o deciden cerrar antes, cualquiera puede pulsar 'Pedir cambios / pausar' antes de que termine el reloj. Eso detiene el pago automático y abre una barra muy simple para proponer cómo dividir el dinero (por ejemplo, 70% por lo avanzado y 30% devuelto al cliente sin multas)."
+            : "If adjustments are needed, either person can click 'Request changes / pause' before the timer ends. That pauses automatic payout and opens a calm slider to propose a fair percentage split with zero penalties.",
+      };
+    }
+
+    if (
+      q.includes("huella") ||
+      q.includes("cuenta") ||
+      q.includes("entrar") ||
+      q.includes("contrasena") ||
+      q.includes("login") ||
+      q.includes("sign in") ||
+      q.includes("wallet")
+    ) {
+      return {
+        text:
+          lang === "es"
+            ? "Puedes entrar usando la huella o reconocimiento facial de tu teléfono o computadora (sin recordar contraseñas ni palabras secretas), o conectar tu billetera digital si ya tienes una."
+            : "You can sign in using your phone or computer's fingerprint or face unlock (nothing to memorize!), or connect an existing digital wallet.",
+        action: {
+          labelEs: "Abrir ventana de acceso →",
+          labelEn: "Open sign-in window →",
+          onClick: goConnectAccount,
+        },
+      };
+    }
+
+    return {
+      text:
+        lang === "es"
+          ? "Te acompaño en todo el recorrido: 1) Entra a tu cuenta arriba a la derecha, 2) Crea un acuerdo dividido en entregas, 3) Registra tu trabajo sin subir archivos y 4) Recibe o libera el pago en 5 segundos. También puedes tocar la pestaña 'Ruta 1 → 5' aquí arriba para ir directo a cada paso."
+          : "I'm here for every step: 1) Sign in at the top right, 2) Create an agreement split into deliveries, 3) Log work without uploading files, and 4) Get paid or release funds in 5 seconds. Tap the 'Steps 1 → 5' tab above to jump straight to any step!",
+      action: {
+        labelEs: "Ver los 5 pasos de inicio a fin →",
+        labelEn: "View all 5 steps from start to finish →",
+        onClick: () => setActiveTab("steps"),
+      },
+    };
+  };
+
+  const askQuestion = (questionText: string) => {
+    const trimmed = questionText.trim();
+    if (!trimmed) return;
+    const userMsg: BotMessage = {
+      id: `u-${Date.now()}`,
+      sender: "user",
+      text: trimmed,
+    };
+    const reply = buildBotReply(trimmed);
+    const botMsg: BotMessage = {
+      id: `b-${Date.now() + 1}`,
+      sender: "bot",
+      text: reply.text,
+      action: reply.action,
+    };
+    setMessages((prev) => [...prev, userMsg, botMsg]);
+    setInputText("");
+  };
+
+  const quickQuestions =
+    lang === "es"
+      ? [
+          "¿Cómo empiezo desde cero?",
+          "Voy a pagar: ¿cómo me protege?",
+          "Voy a cobrar: ¿cómo aseguro mi pago?",
+          "¿Qué pasa si el cliente no responde?",
+          "¿Mis archivos se suben a internet?",
+          "¿Cuánto cuesta usar Aegis?",
+        ]
+      : [
+          "How do I start from scratch?",
+          "I'm paying: how am I protected?",
+          "I'm getting paid: how does it work?",
+          "What if the client doesn't reply?",
+          "Are my files uploaded online?",
+          "How much does Aegis cost?",
+        ];
+
+  const advice = getScreenAdvice();
+
+  return (
+    <>
+      {/* First-Visit Gentle Coach Bubble */}
+      <AnimatePresence>
+        {!guideOpen && showWelcomeNudge && (
+          <motion.div
+            initial={{ opacity: 0, y: 14, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 10, scale: 0.96 }}
+            className="vault-card fixed bottom-40 right-4 z-40 max-w-[300px] rounded-3xl border border-[#22D3EE]/45 p-4 shadow-2xl lg:bottom-24 lg:right-6"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#22D3EE]">
+                <Sparkles className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                <span>
+                  {lang === "es"
+                    ? "¿Primera vez en Aegis?"
+                    : "First time on Aegis?"}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={dismissNudge}
+                aria-label="Cerrar sugerencia"
+                className="rounded-lg p-1 text-vault-muted hover:text-vault-text"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <p className="mt-1.5 text-xs leading-relaxed text-vault-text">
+              {lang === "es"
+                ? "Soy tu asistente. Te explico todo sin palabras técnicas y te guío paso a paso de inicio a fin."
+                : "I'm your assistant. I explain everything in plain words and guide you step by step from start to finish."}
+            </p>
+            <button
+              type="button"
+              onClick={() => openGuide("steps")}
+              className="mt-3 inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-2xl bg-[#5B6CFF] px-3.5 py-2 text-xs font-bold text-white transition hover:brightness-110"
+            >
+              <span>
+                {lang === "es"
+                  ? "Sí, guíame paso a paso"
+                  : "Yes, guide me step by step"}
+              </span>
+              <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Persistent Floating Guide Bot Launcher Button */}
+      <button
+        type="button"
+        onClick={() => (guideOpen ? setGuideOpen(false) : openGuide("steps"))}
+        aria-label={
+          lang === "es"
+            ? "Abrir asistente guía paso a paso"
+            : "Open step-by-step guide assistant"
+        }
+        className="no-print fixed bottom-24 right-4 z-40 inline-flex min-h-[52px] items-center gap-2.5 rounded-full border border-[#22D3EE]/50 bg-gradient-to-r from-[#5B6CFF] to-[#1B9AAA] px-4 py-3 text-xs font-bold text-white shadow-[0_12px_30px_-6px_rgba(34,211,238,0.55)] transition hover:scale-[1.02] active:scale-[0.98] lg:bottom-6 lg:right-6"
+      >
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15">
+          {guideOpen ? (
+            <X className="h-4 w-4" strokeWidth={2} />
+          ) : (
+            <IconGuideConcierge size={22} />
+          )}
+        </span>
+        <span>
+          {guideOpen
+            ? lang === "es"
+              ? "Cerrar guía"
+              : "Close guide"
+            : lang === "es"
+            ? "Asistente · Paso a paso"
+            : "Step-by-step Assistant"}
+        </span>
+      </button>
+
+      {/* Main Step-by-Step Interactive Guide Drawer / Panel */}
+      <AnimatePresence>
+        {guideOpen && (
+          <motion.aside
+            role="dialog"
+            aria-label={
+              lang === "es"
+                ? "Asistente guía paso a paso"
+                : "Step-by-step guide assistant"
+            }
+            initial={{ opacity: 0, y: 24, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 20, scale: 0.96 }}
+            transition={{ duration: 0.22 }}
+            className="no-print vault-card fixed bottom-40 right-3 left-3 z-50 flex max-h-[76vh] flex-col overflow-hidden rounded-3xl border border-[#22D3EE]/45 shadow-2xl sm:left-auto sm:right-6 sm:w-[420px] lg:bottom-24"
+          >
+            {/* Bot Header */}
+            <div className="border-b border-vault-border bg-gradient-to-r from-[#5B6CFF]/20 to-[#22D3EE]/10 px-5 py-4">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#22D3EE]/35 bg-[#22D3EE]/15">
+                    <IconGuideConcierge size={26} />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h2 className="font-display text-base font-bold text-vault-text">
+                        {lang === "es"
+                          ? "Guía Aegis · Paso a Paso"
+                          : "Aegis Step-by-Step Guide"}
+                      </h2>
+                      <span className="h-2 w-2 rounded-full bg-[#34D399]" />
+                    </div>
+                    <p className="text-[11px] text-vault-muted">
+                      {lang === "es"
+                        ? "Te acompaño de inicio a fin en lenguaje claro"
+                        : "Walking you through from start to finish"}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setGuideOpen(false)}
+                  aria-label="Cerrar asistente"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl text-vault-muted hover:bg-vault-elevated hover:text-vault-text"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {/* Mode Switcher Tabs */}
+              <div className="mt-3.5 grid grid-cols-2 gap-1.5 rounded-2xl border border-vault-border bg-vault-surface/90 p-1 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("steps")}
+                  className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl px-2.5 font-bold transition ${
+                    activeTab === "steps"
+                      ? "bg-[#5B6CFF] text-white"
+                      : "text-vault-muted hover:text-vault-text"
+                  }`}
+                >
+                  <Compass className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  <span>
+                    {lang === "es"
+                      ? `Ruta 1 → 5 (${completedCount}/5)`
+                      : `Steps 1 → 5 (${completedCount}/5)`}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("chat")}
+                  className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl px-2.5 font-bold transition ${
+                    activeTab === "chat"
+                      ? "bg-[#5B6CFF] text-white"
+                      : "text-vault-muted hover:text-vault-text"
+                  }`}
+                >
+                  <MessageCircle className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  <span>
+                    {lang === "es" ? "Preguntar dudas" : "Ask questions"}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {/* Live Current Screen Advice Strip */}
+            <div className="border-b border-vault-border bg-vault-elevated/65 px-5 py-3 text-xs">
+              <div className="flex items-center gap-1.5 font-bold text-[#22D3EE]">
+                <MapPin className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                <span>{lang === "es" ? advice.whereEs : advice.whereEn}</span>
+              </div>
+              <p className="mt-1 leading-relaxed text-vault-muted">
+                {lang === "es" ? advice.tipEs : advice.tipEn}
+              </p>
+            </div>
+
+            {/* TAB 1: 5-STEP END-TO-END INTERACTIVE JOURNEY */}
+            {activeTab === "steps" && (
+              <div className="flex-1 space-y-3 overflow-y-auto p-4">
+                {/* Progress Summary */}
+                <div className="rounded-2xl border border-vault-border bg-vault-elevated/45 p-3">
+                  <div className="flex items-center justify-between text-[11px] font-semibold">
+                    <span className="text-vault-muted">
+                      {lang === "es"
+                        ? "Tu recorrido completo en Aegis"
+                        : "Your complete Aegis walkthrough"}
+                    </span>
+                    <span className="text-[#34D399]">
+                      {completedCount} / 5{" "}
+                      {lang === "es" ? "listos" : "completed"}
+                    </span>
+                  </div>
+                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-vault-bg">
+                    <div
+                      style={{
+                        width: `${Math.max(10, (completedCount / 5) * 100)}%`,
+                      }}
+                      className="h-full rounded-full bg-gradient-to-r from-[#5B6CFF] to-[#34D399] transition-all duration-300"
+                    />
+                  </div>
+                </div>
+
+                {stepsList.map((st) => (
+                  <div
+                    key={st.num}
+                    className={`rounded-2xl border p-3.5 transition ${
+                      st.done
+                        ? "border-[#34D399]/35 bg-[#34D399]/[0.06]"
+                        : "border-vault-border bg-vault-elevated/35 hover:border-[#5B6CFF]/50"
+                    }`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <div
+                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                          st.done
+                            ? "bg-[#34D399] text-[#05070F]"
+                            : "bg-[#5B6CFF]/20 text-[#22D3EE]"
+                        }`}
+                      >
+                        {st.done ? (
+                          <CheckCircle2 className="h-4 w-4" strokeWidth={2.2} />
+                        ) : (
+                          st.num
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="font-display text-sm font-bold text-vault-text">
+                          {lang === "es" ? st.titleEs : st.titleEn}
+                        </div>
+                        <p className="mt-1 text-xs leading-relaxed text-vault-muted">
+                          {lang === "es" ? st.descEs : st.descEn}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={st.action}
+                          className={`mt-2.5 inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                            st.done
+                              ? "border border-[#34D399]/40 bg-[#34D399]/10 text-[#34D399]"
+                              : "bg-[#5B6CFF] text-white hover:brightness-110"
+                          }`}
+                        >
+                          <span>{lang === "es" ? st.ctaEs : st.ctaEn}</span>
+                          <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* TAB 2: CONVERSATIONAL Q&A CHAT + QUICK PILLS */}
+            {activeTab === "chat" && (
+              <div className="flex flex-1 flex-col overflow-hidden">
+                <div className="flex-1 space-y-3 overflow-y-auto p-4">
+                  {messages.map((msg) => (
+                    <div
+                      key={msg.id}
+                      className={`flex flex-col ${
+                        msg.sender === "user" ? "items-end" : "items-start"
+                      }`}
+                    >
+                      <div
+                        className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${
+                          msg.sender === "user"
+                            ? "bg-[#5B6CFF] font-medium text-white"
+                            : "border border-vault-border bg-vault-elevated/80 text-vault-text"
+                        }`}
+                      >
+                        <p>{msg.text}</p>
+                        {msg.action && (
+                          <button
+                            type="button"
+                            onClick={msg.action.onClick}
+                            className="mt-2.5 inline-flex min-h-[34px] items-center gap-1 rounded-xl bg-[#22D3EE]/15 px-3 py-1.5 font-bold text-[#22D3EE] transition hover:bg-[#22D3EE]/25"
+                          >
+                            <span>
+                              {lang === "es"
+                                ? msg.action.labelEs
+                                : msg.action.labelEn}
+                            </span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+
+                  {/* Quick One-Tap Questions */}
+                  <div className="pt-1">
+                    <div className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold text-vault-muted">
+                      <HelpCircle className="h-3.5 w-3.5" />
+                      <span>
+                        {lang === "es"
+                          ? "Toca una pregunta frecuente:"
+                          : "Tap a common question:"}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {quickQuestions.map((qq) => (
+                        <button
+                          key={qq}
+                          type="button"
+                          onClick={() => askQuestion(qq)}
+                          className="rounded-xl border border-vault-border bg-vault-surface px-2.5 py-1.5 text-left text-[11px] font-medium text-vault-text transition hover:border-[#22D3EE] hover:text-[#22D3EE]"
+                        >
+                          {qq}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div ref={chatEndRef} />
+                </div>
+
+                {/* Chat Text Input */}
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    askQuestion(inputText);
+                  }}
+                  className="flex items-center gap-2 border-t border-vault-border bg-vault-surface p-3"
+                >
+                  <input
+                    type="text"
+                    value={inputText}
+                    onChange={(e) => setInputText(e.target.value)}
+                    placeholder={
+                      lang === "es"
+                        ? "Escribe tu pregunta aquí..."
+                        : "Type your question here..."
+                    }
+                    className="min-h-[42px] flex-1 rounded-xl border border-vault-border bg-vault-elevated px-3 text-xs text-vault-text placeholder-vault-muted"
+                  />
+                  <button
+                    type="submit"
+                    aria-label={lang === "es" ? "Enviar pregunta" : "Send"}
+                    className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl bg-[#5B6CFF] text-white transition hover:brightness-110"
+                  >
+                    <Send className="h-4 w-4" strokeWidth={1.75} />
+                  </button>
+                </form>
+              </div>
+            )}
+          </motion.aside>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}

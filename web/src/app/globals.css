@@ -1,0 +1,157 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ==========================================================================
+   DESIGN TOKENS — "BÓVEDA ESTELAR" (Light Mode + Dark Mode Default)
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+  --font-inter: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-space: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-jetbrains: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Complete Light Theme Tokens */
+  --vault-bg: #F4F6FB;
+  --vault-surface: #FFFFFF;
+  --vault-elevated: #EBF0FA;
+  --vault-border: rgba(15, 23, 42, 0.1);
+  --vault-border-strong: rgba(91, 108, 255, 0.28);
+  --vault-text: #0B1020;
+  --vault-muted: #516082;
+  --vault-primary: #4B5CF0;
+  --vault-primary-fg: #FFFFFF;
+  --vault-cyan: #0891B2;
+  --vault-amber: #D99014;
+  --vault-success: #059669;
+  --vault-danger: #E5484D;
+  --vault-dot: rgba(15, 23, 42, 0.085);
+  --vault-shadow: 0 16px 40px -16px rgba(11, 16, 32, 0.1);
+}
+
+.dark {
+  color-scheme: dark;
+
+  /* Exact Spec Dark Theme Tokens ("Bóveda Estelar") */
+  --vault-bg: #05070F;
+  --vault-surface: #0B1020;
+  --vault-elevated: #121A33;
+  --vault-border: rgba(234, 240, 255, 0.09);
+  --vault-border-strong: rgba(91, 108, 255, 0.38);
+  --vault-text: #EAF0FF;
+  --vault-muted: #93A0C2;
+  --vault-primary: #5B6CFF;
+  --vault-primary-fg: #FFFFFF;
+  --vault-cyan: #22D3EE;
+  --vault-amber: #F5B84B;
+  --vault-success: #34D399;
+  --vault-danger: #FF6B6B;
+  --vault-dot: rgba(147, 160, 194, 0.13);
+  --vault-shadow: 0 22px 50px -18px rgba(0, 0, 0, 0.72);
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--vault-bg);
+  color: var(--vault-text);
+}
+
+body {
+  background-color: var(--vault-bg);
+  color: var(--vault-text);
+  overflow-x: hidden;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  transition: background-color 220ms ease, color 220ms ease;
+}
+
+/* Accessible visible keyboard focus */
+*:focus-visible {
+  outline: 2px solid var(--vault-cyan);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+::selection {
+  background: rgba(91, 108, 255, 0.28);
+  color: var(--vault-text);
+}
+
+/* Faint Orbital Dot Matrix Background */
+.vault-dot-grid {
+  background-image: radial-gradient(var(--vault-dot) 1px, transparent 1px);
+  background-size: 24px 24px;
+  mask-image: radial-gradient(
+    ellipse 85% 70% at 50% 20%,
+    #000 45%,
+    transparent 100%
+  );
+}
+
+/* Fine Tactile Noise Grain */
+.vault-noise {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.026'/%3E%3C/svg%3E");
+}
+
+/* Surface & Controlled Glass Cards (16-24px radii, 1px subtle border glow) */
+.vault-card {
+  background-color: var(--vault-surface);
+  border: 1px solid var(--vault-border);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.06), var(--vault-shadow);
+}
+
+.vault-glass {
+  background-color: color-mix(in srgb, var(--vault-surface) 84%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--vault-border);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.07), var(--vault-shadow);
+}
+
+/* Custom Tactile Range Slider */
+input[type="range"].vault-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--vault-elevated);
+  border: 1px solid var(--vault-border);
+}
+
+input[type="range"].vault-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--vault-primary);
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 4px rgba(91, 108, 255, 0.22);
+  cursor: pointer;
+  transition: transform 150ms ease;
+}
+
+input[type="range"].vault-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}
+
+/* Respect prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Print Styles for Official Settlement Receipt */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
