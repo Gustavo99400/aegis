@@ -20,11 +20,13 @@ import {
   IconFileSeal,
   IconPrivacyShield,
 } from "@/components/brand/AegisIcons";
+import { useEscapeKey } from "@/lib/useEscapeKey";
 
 export default function AnchorProofModal() {
   const { anchorModalTarget, setAnchorModalTarget, vaults, anchorProof } =
     useMockVaults();
   const { lang, t } = useLanguage();
+  useEscapeKey(!!anchorModalTarget, () => setAnchorModalTarget(null));
 
   const [phase, setPhase] = useState<
     "drop" | "hashing" | "ready" | "anchoring" | "sealed"
@@ -136,7 +138,7 @@ export default function AnchorProofModal() {
                     <IconFileSeal size={24} />
                   </IconBadge>
                   <div>
-                    <div className="text-xs font-semibold text-[#22D3EE]">
+                    <div className="text-xs font-medium text-vault-muted">
                       {targetVault?.title} ·{" "}
                       {lang === "es"
                         ? `Entrega ${targetMs?.number || 1}`
@@ -144,7 +146,7 @@ export default function AnchorProofModal() {
                     </div>
                     <h2
                       id="anchor-proof-title"
-                      className="mt-0.5 font-display text-xl font-bold text-vault-text"
+                      className="mt-0.5 font-display text-xl font-extrabold text-vault-text"
                     >
                       {lang === "es"
                         ? "Registrar tu entrega terminada"
@@ -163,7 +165,7 @@ export default function AnchorProofModal() {
           </div>
 
           {/* Privacy Guarantee Banner */}
-          <div className="mt-4 flex items-center gap-2 rounded-2xl border border-[#34D399]/30 bg-[#34D399]/10 px-4 py-2.5 text-xs font-semibold text-[#34D399]">
+          <div className="mt-4 flex items-center gap-2 rounded-2xl border border-vault-success/30 bg-vault-success/10 px-4 py-2.5 text-xs font-semibold text-vault-success">
             <Lock className="h-4 w-4 shrink-0" strokeWidth={1.75} />
             <span>{t.common.fileNeverLeaves}</span>
           </div>
@@ -171,11 +173,11 @@ export default function AnchorProofModal() {
           {/* Phase 1: Dropzone */}
           {phase === "drop" && (
             <div className="mt-5">
-              <label className="group flex min-h-[190px] cursor-pointer flex-col items-center justify-center rounded-3xl border-2 border-dashed border-vault-border bg-vault-elevated/45 p-6 text-center transition hover:border-[#22D3EE] hover:bg-vault-elevated/80">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#22D3EE]/15 text-[#22D3EE] transition group-hover:scale-105">
+              <label className="group flex min-h-[190px] cursor-pointer flex-col items-center justify-center rounded-3xl border-2 border-dashed border-vault-border bg-vault-elevated/45 p-6 text-center transition hover:border-vault-cyan hover:bg-vault-elevated/80">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-vault-cyan/15 text-vault-cyan transition group-hover:scale-105">
                   <Upload className="h-6 w-6" strokeWidth={1.5} />
                 </div>
-                <span className="mt-3 font-display text-base font-bold text-vault-text">
+                <span className="mt-3 font-display text-base font-extrabold text-vault-text">
                   {lang === "es"
                     ? "Selecciona o arrastra aquí el archivo que entregaste"
                     : "Choose or drop the file you delivered here"}
@@ -196,7 +198,7 @@ export default function AnchorProofModal() {
                 <button
                   type="button"
                   onClick={handleSampleFile}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-2xl border border-vault-border bg-vault-elevated px-4 py-2 text-xs font-semibold text-[#22D3EE] transition hover:border-[#22D3EE]"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-2xl border border-vault-border bg-vault-elevated px-4 py-2 text-xs font-semibold text-vault-cyan transition hover:border-vault-cyan"
                 >
                   <Sparkles className="h-3.5 w-3.5" strokeWidth={1.75} />
                   {lang === "es"
@@ -214,11 +216,11 @@ export default function AnchorProofModal() {
                 <motion.div
                   animate={{ rotate: 360 }}
                   transition={{ repeat: Infinity, duration: 2.2, ease: "linear" }}
-                  className="absolute inset-0 rounded-full border-2 border-dashed border-[#22D3EE]"
+                  className="absolute inset-0 rounded-full border-2 border-dashed border-vault-cyan"
                 />
-                <FileCheck2 className="h-7 w-7 text-[#22D3EE]" strokeWidth={1.5} />
+                <FileCheck2 className="h-7 w-7 text-vault-text" strokeWidth={1.5} />
               </div>
-              <div className="mt-4 font-display text-base font-bold text-vault-text">
+              <div className="mt-4 font-display text-base font-extrabold text-vault-text">
                 {lang === "es"
                   ? "Creando el sello único de tu archivo..."
                   : "Creating your file's unique digital stamp..."}
@@ -226,7 +228,7 @@ export default function AnchorProofModal() {
               <div className="mx-auto mt-4 h-2 max-w-xs overflow-hidden rounded-full bg-vault-bg">
                 <motion.div
                   animate={{ width: `${hashProgress}%` }}
-                  className="h-full rounded-full bg-gradient-to-r from-[#5B6CFF] to-[#22D3EE]"
+                  className="h-full rounded-full bg-vault-cyan"
                 />
               </div>
             </div>
@@ -238,12 +240,12 @@ export default function AnchorProofModal() {
               <div className="flex items-center gap-4 rounded-2xl border border-vault-border bg-vault-elevated/40 p-4">
                 <HashIdenticon hash={fileInfo.sha256} size={64} />
                 <div className="min-w-0 flex-1">
-                  <span className="rounded-full bg-[#22D3EE]/15 px-2.5 py-0.5 text-[10px] font-semibold text-[#22D3EE]">
+                  <span className="rounded-full bg-vault-cyan/15 px-2.5 py-0.5 text-[10px] font-semibold text-vault-cyan">
                     {lang === "es"
                       ? "Sello Visual de Autenticidad"
                       : "Visual Authenticity Stamp"}
                   </span>
-                  <div className="mt-1 truncate font-display text-base font-bold text-vault-text">
+                  <div className="mt-1 truncate font-display text-base font-extrabold text-vault-text">
                     {fileInfo.name}
                   </div>
                   <div className="text-xs text-vault-muted">{fileInfo.size}</div>
@@ -260,7 +262,7 @@ export default function AnchorProofModal() {
               />
 
               {/* Plain-language Confidential Mode */}
-              <label className="flex cursor-pointer items-start justify-between gap-3 rounded-2xl border border-[#5B6CFF]/40 bg-[#5B6CFF]/10 p-3.5 text-xs">
+              <label className="flex cursor-pointer items-start justify-between gap-3 rounded-2xl border border-vault-border-strong bg-vault-elevated p-3.5 text-xs">
                 <div className="flex items-start gap-2.5">
                   <IconPrivacyShield size={22} className="mt-0.5 shrink-0" />
                   <div>
@@ -280,7 +282,7 @@ export default function AnchorProofModal() {
                   type="checkbox"
                   checked={privateMode}
                   onChange={(e) => setPrivateMode(e.target.checked)}
-                  className="mt-1 h-5 w-5 rounded accent-[#22D3EE]"
+                  className="mt-1 h-5 w-5 rounded accent-vault-cyan"
                 />
               </label>
 
@@ -310,19 +312,19 @@ export default function AnchorProofModal() {
               <motion.div
                 animate={{ scale: [1, 1.08, 1] }}
                 transition={{ repeat: Infinity, duration: 1.1 }}
-                className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#5B6CFF]/20 text-[#5B6CFF]"
+                className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-vault-elevated text-vault-text"
               >
                 <FileCheck2 className="h-7 w-7" strokeWidth={1.75} />
               </motion.div>
-              <div className="mt-4 font-display text-lg font-bold text-vault-text">
+              <div className="mt-4 font-display text-lg font-extrabold text-vault-text">
                 {lang === "es"
                   ? "Guardando tu comprobante de entrega..."
                   : "Saving your delivery receipt..."}
               </div>
               <p className="mt-1 text-xs text-vault-muted">
                 {lang === "es"
-                  ? "Avisando al cliente y activando la cuenta regresiva de pago"
-                  : "Notifying client and starting your automatic payout timer"}
+                  ? "Avisando al cliente y abriendo su plazo de revisión"
+                  : "Notifying the client and opening their review window"}
               </p>
             </div>
           )}
@@ -334,17 +336,17 @@ export default function AnchorProofModal() {
               animate={{ opacity: 1, scale: 1 }}
               className="mt-5 space-y-4"
             >
-              <div className="rounded-3xl border border-[#34D399]/40 bg-[#34D399]/10 p-5 text-center">
+              <div className="rounded-3xl border border-vault-success/40 bg-vault-success/10 p-5 text-center">
                 <CheckCircle2
-                  className="mx-auto h-11 w-11 text-[#34D399]"
+                  className="mx-auto h-11 w-11 text-vault-success"
                   strokeWidth={1.75}
                 />
-                <h3 className="mt-2.5 font-display text-xl font-bold text-vault-text">
+                <h3 className="mt-2.5 font-display text-xl font-extrabold text-vault-text">
                   {lang === "es"
                     ? "¡Entrega registrada! Tu reloj de cobro ya empezó."
                     : "Delivery logged! Your payout countdown has started."}
                 </h3>
-                <p className="mt-1 text-xs text-[#22D3EE]">
+                <p className="mt-1 text-xs text-vault-cyan">
                   {lang === "es" ? "Comprobante" : "Receipt"} #
                   {sealedMeta.ledger.toLocaleString("en-US")} ·{" "}
                   {new Date(sealedMeta.timestamp).toLocaleString(

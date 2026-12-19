@@ -49,7 +49,7 @@ export default function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
-      <h1 className="font-display text-3xl font-bold text-vault-text">
+      <h1 className="font-display text-3xl font-extrabold text-vault-text">
         {lang === "es" ? "Ajustes de tu cuenta" : "Your account settings"}
       </h1>
       <p className="mt-1 text-sm text-vault-muted">
@@ -61,8 +61,8 @@ export default function SettingsPage() {
       <form onSubmit={handleSave} className="mt-8 space-y-6">
         {/* 1. Perfil */}
         <section className="vault-card rounded-3xl p-6">
-          <div className="flex items-center gap-2.5 font-display text-lg font-bold text-vault-text">
-            <User className="h-5 w-5 text-[#22D3EE]" strokeWidth={1.75} />
+          <div className="flex items-center gap-2.5 font-display text-lg font-extrabold text-vault-text">
+            <User className="h-5 w-5 text-vault-text" strokeWidth={1.75} />
             <span>{lang === "es" ? "Tus datos" : "Your profile"}</span>
           </div>
           <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -98,7 +98,7 @@ export default function SettingsPage() {
         {/* 2. Cuenta de cobro y pago */}
         <section className="vault-card rounded-3xl p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 font-display text-lg font-bold text-vault-text">
+            <div className="flex items-center gap-2.5 font-display text-lg font-extrabold text-vault-text">
               <IconBiometricKey size={24} />
               <span>
                 {lang === "es"
@@ -155,8 +155,8 @@ export default function SettingsPage() {
 
         {/* 3. Avisos */}
         <section className="vault-card space-y-3 rounded-3xl p-6">
-          <div className="flex items-center gap-2.5 font-display text-lg font-bold text-vault-text">
-            <Bell className="h-5 w-5 text-[#F5B84B]" strokeWidth={1.75} />
+          <div className="flex items-center gap-2.5 font-display text-lg font-extrabold text-vault-text">
+            <Bell className="h-5 w-5 text-vault-amber" strokeWidth={1.75} />
             <span>
               {lang === "es"
                 ? "Avisos automáticos por correo"
@@ -180,8 +180,8 @@ export default function SettingsPage() {
             {
               checked: notifCountdown,
               set: setNotifCountdown,
-              es: "Enviarme un recordatorio amable 24 horas antes de un pago automático",
-              en: "Send a friendly reminder 24 hours before an automatic payout",
+              es: "Avisarme 24 horas antes de que venza un plazo de revisión",
+              en: "Remind me 24 hours before a review window closes",
             },
           ].map((item, idx) => (
             <label
@@ -195,7 +195,7 @@ export default function SettingsPage() {
                 type="checkbox"
                 checked={item.checked}
                 onChange={(e) => item.set(e.target.checked)}
-                className="h-5 w-5 rounded accent-[#5B6CFF]"
+                className="h-5 w-5 rounded accent-vault-primary"
               />
             </label>
           ))}
@@ -214,7 +214,7 @@ export default function SettingsPage() {
                 onClick={() => setLang("es")}
                 className={`min-h-[44px] rounded-2xl border text-xs font-bold ${
                   lang === "es"
-                    ? "border-[#5B6CFF] bg-[#5B6CFF] text-white"
+                    ? "border-vault-text bg-vault-text text-vault-bg"
                     : "border-vault-border bg-vault-elevated text-vault-muted"
                 }`}
               >
@@ -225,7 +225,7 @@ export default function SettingsPage() {
                 onClick={() => setLang("en")}
                 className={`min-h-[44px] rounded-2xl border text-xs font-bold ${
                   lang === "en"
-                    ? "border-[#5B6CFF] bg-[#5B6CFF] text-white"
+                    ? "border-vault-text bg-vault-text text-vault-bg"
                     : "border-vault-border bg-vault-elevated text-vault-muted"
                 }`}
               >
@@ -249,7 +249,7 @@ export default function SettingsPage() {
                 onClick={() => setTheme("dark")}
                 className={`min-h-[44px] rounded-2xl border text-xs font-bold ${
                   theme === "dark"
-                    ? "border-[#5B6CFF] bg-[#5B6CFF] text-white"
+                    ? "border-vault-text bg-vault-text text-vault-bg"
                     : "border-vault-border bg-vault-elevated text-vault-muted"
                 }`}
               >
@@ -260,7 +260,7 @@ export default function SettingsPage() {
                 onClick={() => setTheme("light")}
                 className={`min-h-[44px] rounded-2xl border text-xs font-bold ${
                   theme === "light"
-                    ? "border-[#5B6CFF] bg-[#5B6CFF] text-white"
+                    ? "border-vault-text bg-vault-text text-vault-bg"
                     : "border-vault-border bg-vault-elevated text-vault-muted"
                 }`}
               >
@@ -279,7 +279,7 @@ export default function SettingsPage() {
             <select
               value={preferredFiat}
               onChange={(e) => setPreferredFiat(e.target.value as SupportedFiat)}
-              className="min-h-[44px] w-full rounded-2xl border border-vault-border bg-vault-elevated px-3 text-xs font-bold text-[#22D3EE]"
+              className="min-h-[44px] w-full rounded-2xl border border-vault-border bg-vault-elevated px-3 text-xs font-bold text-vault-cyan"
             >
               <option value="PEN">PEN · Sol peruano (S/)</option>
               <option value="COP">COP · Peso colombiano ($)</option>

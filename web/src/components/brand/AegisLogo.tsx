@@ -1,225 +1,93 @@
 "use client";
 
-import React, { useId } from "react";
-import { motion } from "framer-motion";
+import React from "react";
+
+/**
+ * Aegis logo · "la E que avanza" (logo-design skill, round 5, variant B2).
+ * AEGIS in heavy geometric capitals leaning 15° forward. The E's middle arm is the same
+ * piece as the others, moved one module ahead: the milestone that has already been paid.
+ * Solid parts follow currentColor (the ink); the advancing arm takes `armColor`, by default
+ * the brand green (Esmeralda, --vault-primary). Pass armColor="currentColor" for one colour.
+ * Colours, clear space and usage: see DESIGN.md (section Logo).
+ */
+
+export const WORDMARK = {
+  viewBox: "0 64 696 128",
+  solid: "M4 188L88.15 68L124.15 68L144 188L106 188L102.03 164L58.83 164L42 188ZM93.83 114L75.66 140L98.06 140ZM208.15 68L244.15 68L212 188L176 188ZM208.15 68L304.15 68L296.65 96L200.65 96ZM183.5 160L279.5 160L272 188L176 188ZM476.08 128C467.98 158.22 439.85 184.32 408.61 190.6C377.37 196.88 351.53 181.64 346.64 154.03C341.74 126.43 359.13 93.98 388.33 76.22C417.54 58.46 450.61 60.22 467.65 80.44L436.39 107.19C428.93 98.35 414.47 97.58 401.69 105.35C388.91 113.12 381.31 127.31 383.45 139.39C385.59 151.47 396.89 158.14 410.56 155.39C424.23 152.64 436.53 141.22 440.08 128ZM414.61 126L476.61 126L468.57 156L406.57 156ZM520.15 68L556.15 68L524 188L488 188ZM616.86 140C591.72 140 573 128.43 571.72 112.1C570.44 95.77 586.94 78.99 611.51 71.64C636.07 64.3 662.21 68.32 674.54 81.34L644.07 96.45C639.38 92.11 629.66 90.77 620.63 93.21C611.6 95.66 605.66 101.26 606.3 106.7C606.93 112.14 613.98 116 623.29 116ZM623.29 116C648.44 116 667.15 127.57 668.43 143.9C669.71 160.23 653.22 177.01 628.65 184.36C604.08 191.7 577.94 187.68 565.61 174.66L596.08 159.55C600.78 163.89 610.5 165.23 619.52 162.79C628.55 160.34 634.49 154.74 633.86 149.3C633.22 143.86 626.17 140 616.86 140Z",
+  arm: "M247.83 114L307.83 114L300.33 142L240.33 142Z",
+};
+
+export const SYMBOL = {
+  viewBox: "0 0 256 256",
+  solid: "M78.87 48L118.87 48L76 208L36 208ZM78.87 48L198.87 48L189.23 84L69.23 84ZM45.65 172L165.65 172L156 208L36 208Z",
+  arm: "M118.26 110L218.26 110L208.61 146L108.61 146Z",
+};
+
+/** Cap height in px for each size (the tight wordmark viewBox is 696 × 128). */
+const WORD_HEIGHT = { sm: 16, md: 20, lg: 30, xl: 44 } as const;
+const MARK_PX = { sm: 24, md: 28, lg: 40, xl: 56 } as const;
 
 interface AegisLogoProps {
   variant?: "full" | "mark";
-  size?: "sm" | "md" | "lg" | "xl";
+  size?: keyof typeof WORD_HEIGHT;
+  /** Kept for compatibility with older call sites; ignored. */
   subtitle?: string;
+  /** Kept for compatibility; the logo does not animate. */
   animated?: boolean;
+  /** Colour of the advancing arm. Defaults to the brand green; "currentColor" gives one colour. */
+  armColor?: string;
   className?: string;
 }
 
-const MARK_PX = {
-  sm: 34,
-  md: 42,
-  lg: 56,
-  xl: 84,
-} as const;
+export function AegisMark({
+  size = 28,
+  armColor = "var(--vault-primary)",
+  className = "",
+}: {
+  size?: number;
+  armColor?: string;
+  className?: string;
+}) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox={SYMBOL.viewBox}
+      aria-hidden="true"
+      className={`shrink-0 text-vault-text ${className}`}
+    >
+      <path fill="currentColor" d={SYMBOL.solid} />
+      <path fill={armColor} d={SYMBOL.arm} />
+    </svg>
+  );
+}
 
-/**
- * AEGIS Official Brand Emblem & Wordmark ("El Escudo Orbital")
- * Combines a faceted protective shield, an architectural 'A' vault pillar,
- * an emerald settlement meridian arc, and a golden 4-point Stellar keystone star.
- */
 export default function AegisLogo({
   variant = "full",
   size = "md",
-  subtitle,
-  animated = false,
+  armColor = "var(--vault-primary)",
   className = "",
 }: AegisLogoProps) {
-  const uid = useId().replace(/:/g, "");
-  const px = MARK_PX[size];
-
-  const mark = (
-    <motion.div
-      whileHover={animated ? { scale: 1.05, rotate: -1 } : undefined}
-      transition={{ duration: 0.22 }}
-      className="relative inline-flex shrink-0 items-center justify-center"
-      style={{ width: px, height: px }}
-    >
-      {/* Subtle Ambient Aura Behind Emblem */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 rounded-2xl bg-gradient-to-tr from-[#5B6CFF]/30 via-[#22D3EE]/25 to-[#34D399]/20 blur-md"
-      />
-
-      <svg
-        width={px}
-        height={px}
-        viewBox="0 0 64 64"
-        fill="none"
-        role="img"
-        aria-label="Aegis Logo"
-        className="relative z-10 drop-shadow-[0_6px_16px_rgba(34,211,238,0.22)]"
-      >
-        <defs>
-          <linearGradient
-            id={`bg-${uid}`}
-            x1="8"
-            y1="4"
-            x2="56"
-            y2="60"
-            gradientUnits="userSpaceOnUse"
-          >
-            <stop offset="0%" stopColor="#162142" />
-            <stop offset="55%" stopColor="#0C1328" />
-            <stop offset="100%" stopColor="#060914" />
-          </linearGradient>
-
-          <linearGradient
-            id={`rim-${uid}`}
-            x1="10"
-            y1="5"
-            x2="54"
-            y2="59"
-            gradientUnits="userSpaceOnUse"
-          >
-            <stop offset="0%" stopColor="#22D3EE" />
-            <stop offset="48%" stopColor="#5B6CFF" />
-            <stop offset="100%" stopColor="#34D399" />
-          </linearGradient>
-
-          <linearGradient
-            id={`beam-${uid}`}
-            x1="32"
-            y1="17"
-            x2="32"
-            y2="47"
-            gradientUnits="userSpaceOnUse"
-          >
-            <stop offset="0%" stopColor="#F8FAFC" />
-            <stop offset="52%" stopColor="#22D3EE" />
-            <stop offset="100%" stopColor="#5B6CFF" />
-          </linearGradient>
-
-          <linearGradient
-            id={`arc-${uid}`}
-            x1="18"
-            y1="36"
-            x2="46"
-            y2="41"
-            gradientUnits="userSpaceOnUse"
-          >
-            <stop offset="0%" stopColor="#22D3EE" />
-            <stop offset="50%" stopColor="#34D399" />
-            <stop offset="100%" stopColor="#F5B84B" />
-          </linearGradient>
-
-          <linearGradient
-            id={`star-${uid}`}
-            x1="27"
-            y1="13"
-            x2="37"
-            y2="24"
-            gradientUnits="userSpaceOnUse"
-          >
-            <stop offset="0%" stopColor="#FFF6D6" />
-            <stop offset="100%" stopColor="#F5B84B" />
-          </linearGradient>
-        </defs>
-
-        {/* Outer Segmented Vault Orbit Halo */}
-        <path
-          d="M14 9.5C19.4 6.1 25.5 4.2 32 4.2C38.5 4.2 44.6 6.1 50 9.5"
-          stroke="#22D3EE"
-          strokeOpacity="0.45"
-          strokeWidth="1.3"
-          strokeLinecap="round"
-          strokeDasharray="3 3"
-        />
-
-        {/* Faceted Main Shield */}
-        <path
-          d="M32 6L52.5 14.2V30.4C52.5 44.1 43.8 54.2 32 58.6C20.2 54.2 11.5 44.1 11.5 30.4V14.2L32 6Z"
-          fill={`url(#bg-${uid})`}
-          stroke={`url(#rim-${uid})`}
-          strokeWidth="2.5"
-          strokeLinejoin="round"
-        />
-
-        {/* Subtle Left Glass Facet Sheen */}
-        <path
-          d="M32 7.4L12.9 15V30.3C12.9 42.8 20.5 52.2 32 56.9V7.4Z"
-          fill="#FFFFFF"
-          fillOpacity="0.035"
-        />
-
-        {/* Inner Precision Bevel */}
-        <path
-          d="M32 10.6L48 17V30.1C48 41.1 41.1 49.4 32 53.2C22.9 49.4 16 41.1 16 30.1V17L32 10.6Z"
-          stroke="#22D3EE"
-          strokeOpacity="0.24"
-          strokeWidth="1.15"
-        />
-
-        {/* Architectural 'A' Twin Pillars */}
-        <path
-          d="M32 19.5L20.8 45.2H25.9L32 30.9L38.1 45.2H43.2L32 19.5Z"
-          fill={`url(#beam-${uid})`}
-        />
-
-        {/* Vault Lock Keyhole Core Dot */}
-        <circle cx="32" cy="36.2" r="2.1" fill="#0B1020" />
-
-        {/* Orbital Settlement Meridian Crossbar */}
-        <path
-          d="M19.2 36.2C23.3 39.2 27.5 40.6 32 40.6C36.5 40.6 40.7 39.2 44.8 36.2"
-          stroke={`url(#arc-${uid})`}
-          strokeWidth="2.4"
-          strokeLinecap="round"
-        />
-
-        {/* Golden 4-Point Stellar Keystone Star */}
-        <motion.path
-          animate={
-            animated
-              ? { scale: [1, 1.14, 1], opacity: [0.92, 1, 0.92] }
-              : undefined
-          }
-          transition={{ repeat: Infinity, duration: 2.8, ease: "easeInOut" }}
-          style={{ transformOrigin: "32px 18.5px" }}
-          d="M32 12.6L33.7 16.8L37.9 18.5L33.7 20.2L32 24.4L30.3 20.2L26.1 18.5L30.3 16.8L32 12.6Z"
-          fill={`url(#star-${uid})`}
-        />
-      </svg>
-    </motion.div>
-  );
-
   if (variant === "mark") {
-    return <div className={`inline-flex items-center ${className}`}>{mark}</div>;
+    return (
+      <span className={`inline-flex items-center ${className}`}>
+        <AegisMark size={MARK_PX[size]} armColor={armColor} />
+      </span>
+    );
   }
-
-  const wordSizes = {
-    sm: "text-base tracking-[0.14em]",
-    md: "text-lg tracking-[0.15em]",
-    lg: "text-2xl tracking-[0.16em]",
-    xl: "text-3xl tracking-[0.18em]",
-  } as const;
-
+  const h = WORD_HEIGHT[size];
   return (
-    <div className={`inline-flex items-center gap-3 ${className}`}>
-      {mark}
-      <div className="flex flex-col">
-        <div className="flex items-center gap-1.5">
-          <span
-            className={`font-display font-bold leading-none text-vault-text ${wordSizes[size]}`}
-          >
-            AEGIS
-          </span>
-          <span
-            aria-hidden="true"
-            className="h-1.5 w-1.5 rounded-full bg-gradient-to-r from-[#22D3EE] to-[#34D399] shadow-[0_0_8px_#22D3EE]"
-          />
-        </div>
-        {subtitle && (
-          <span className="mt-1 text-[11px] font-semibold tracking-wide text-vault-muted">
-            {subtitle}
-          </span>
-        )}
-      </div>
-    </div>
+    <span className={`inline-flex items-center text-vault-text ${className}`}>
+      <svg
+        height={h}
+        width={Math.round((h * 696) / 128)}
+        viewBox={WORDMARK.viewBox}
+        role="img"
+        aria-label="Aegis"
+      >
+        <path fill="currentColor" d={WORDMARK.solid} />
+        <path fill={armColor} d={WORDMARK.arm} />
+      </svg>
+    </span>
   );
 }

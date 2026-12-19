@@ -17,6 +17,7 @@ import {
 import { IconGuideConcierge } from "@/components/brand/AegisIcons";
 import { useLanguage } from "@/context/LanguageContext";
 import { useMockVaults } from "@/context/MockVaultContext";
+import { useEscapeKey } from "@/lib/useEscapeKey";
 
 interface ChatAction {
   labelEs: string;
@@ -46,6 +47,7 @@ export default function AegisGuideBot() {
     setGuideOpen,
     journeyProgress,
   } = useMockVaults();
+  useEscapeKey(guideOpen, () => setGuideOpen(false));
 
   const [activeTab, setActiveTab] = useState<"steps" | "chat">("steps");
   const [showWelcomeNudge, setShowWelcomeNudge] = useState(false);
@@ -53,18 +55,23 @@ export default function AegisGuideBot() {
   const [messages, setMessages] = useState<BotMessage[]>([]);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
 
-  // Show gentle welcome bubble once on first visit
+  // Show the welcome bubble once per browser, inside the app only: on the landing page
+  // it would sit on top of the product mock-up, and the page has its own calls to action.
   useEffect(() => {
+    if (pathname === "/") {
+      setShowWelcomeNudge(false);
+      return;
+    }
     try {
-      const dismissed = window.sessionStorage.getItem("aegis_guide_nudge_seen");
+      const dismissed = window.localStorage.getItem("aegis_guide_nudge_seen");
       if (!dismissed) {
-        const timer = setTimeout(() => setShowWelcomeNudge(true), 1200);
+        const timer = setTimeout(() => setShowWelcomeNudge(true), 6000);
         return () => clearTimeout(timer);
       }
     } catch {
       setShowWelcomeNudge(true);
     }
-  }, []);
+  }, [pathname]);
 
   // Reset initial greeting when language changes if no user messages yet
   useEffect(() => {
@@ -93,7 +100,7 @@ export default function AegisGuideBot() {
   const dismissNudge = () => {
     setShowWelcomeNudge(false);
     try {
-      window.sessionStorage.setItem("aegis_guide_nudge_seen", "1");
+      window.localStorage.setItem("aegis_guide_nudge_seen", "1");
     } catch {
       // ignore
     }
@@ -205,9 +212,9 @@ export default function AegisGuideBot() {
       titleEs: "Registra tu trabajo entregado (sin subir archivos)",
       titleEn: "Log your finished work (without uploading files)",
       descEs:
-        "Si eres quien cobra, eliges el archivo que terminaste para dejar constancia exacta de fecha y hora. Esto inicia el reloj de pago.",
+        "Si eres quien cobra, eliges el archivo que terminaste para dejar constancia de fecha y hora. Así empieza el plazo de revisión del cliente.",
       descEn:
-        "If you're getting paid, pick your finished file to stamp the exact date and time—starting your automatic payout timer.",
+        "If you're getting paid, pick your finished file to record the exact date and time. That starts the client's review window.",
       ctaEs: "4. Registrar una entrega",
       ctaEn: "4. Log a delivery now",
       action: goLogDelivery,
@@ -218,9 +225,9 @@ export default function AegisGuideBot() {
       titleEs: "Aprueba la entrega y recibe el pago en 5 segundos",
       titleEn: "Approve delivery & get paid in 5 seconds",
       descEs:
-        "Quien paga aprueba en un clic (o el sistema paga solo si vence el plazo sin respuesta) y se descarga el recibo oficial.",
+        "Quien paga aprueba en un clic, o quien cobra reclama el pago si vence el plazo sin respuesta. Después se descarga el recibo.",
       descEn:
-        "The payer approves in one click (or payout releases automatically if the timer expires) with an instant official receipt.",
+        "The payer approves in one click, or the payee claims the payment if the window expires with no reply. Then the receipt is ready to download.",
       ctaEs: "5. Revisar y liberar un pago",
       ctaEn: "5. Review & release a payment",
       action: goReviewAndPay,
@@ -294,11 +301,11 @@ export default function AegisGuideBot() {
           tipEs:
             roleView === "client"
               ? `Hay $${reviewMs.amountUsdc.toLocaleString("en-US")} esperando tu aprobación en la Entrega ${reviewMs.number}. Pulsa el botón verde "Liberar" a la derecha para pagar en 5 segundos.`
-              : `Tu Entrega ${reviewMs.number} ya está registrada. La cuenta regresiva está activa: si el cliente no responde a tiempo, recibirás tus $${reviewMs.amountUsdc.toLocaleString("en-US")} automáticamente.`,
+              : `Tu Entrega ${reviewMs.number} ya está registrada. El plazo de revisión está corriendo: si el cliente no responde a tiempo, podrás cobrar tus $${reviewMs.amountUsdc.toLocaleString("en-US")}.`,
           tipEn:
             roleView === "client"
               ? `$${reviewMs.amountUsdc.toLocaleString("en-US")} is awaiting your approval on Delivery ${reviewMs.number}. Click the green "Release" button on the right to pay in 5 seconds.`
-              : `Delivery ${reviewMs.number} is logged! Your countdown is running: if the client doesn't reply in time, you'll receive $${reviewMs.amountUsdc.toLocaleString("en-US")} automatically.`,
+              : `Delivery ${reviewMs.number} is logged! The review window is running: if the client doesn't reply in time, you can claim $${reviewMs.amountUsdc.toLocaleString("en-US")}.`,
         };
       }
       if (workMs) {
@@ -397,7 +404,7 @@ export default function AegisGuideBot() {
       return {
         text:
           lang === "es"
-            ? "Si vas a pagar un trabajo: depositas el dinero en la bóveda en vez de enviarlo a ciegas por adelantado. Tu dinero queda guardado y solo se libera entrega por entrega cuando revises el avance (o si necesitas ajustes, puedes pausar el reloj y acordar un reparto justo)."
+            ? "Si vas a pagar un trabajo: depositas el dinero en la bóveda en vez de enviarlo a ciegas por adelantado. Tu dinero queda guardado y solo se libera entrega por entrega cuando revises el avance (si algo no cuadra, abres una disputa y el árbitro del acuerdo decide el reparto)."
             : "If you're paying for work: you deposit funds into the vault instead of wiring money blindly upfront. Your money stays safeguarded and only releases stage by stage as you review deliveries.",
         action: {
           labelEs: "Ver cómo aprobar y liberar un pago →",
@@ -419,8 +426,8 @@ export default function AegisGuideBot() {
       return {
         text:
           lang === "es"
-            ? "Si vas a cobrar por tu trabajo: primero verificas que el cliente ya depositó el dinero en la bóveda antes de empezar. Cuando terminas una etapa, pulsas 'Registrar mi entrega', eliges tu archivo (sin que se suba a internet) y empieza tu reloj de pago garantizado por las reglas del acuerdo."
-            : "If you're getting paid: first confirm the client deposited funds in the vault before starting. When you finish a stage, click 'Log my delivery', select your file (it never uploads online), and your automatic payout timer begins.",
+            ? "Si vas a cobrar por tu trabajo: primero verificas que el cliente ya depositó el dinero en la bóveda antes de empezar. Cuando terminas una etapa, pulsas 'Registrar mi entrega', eliges tu archivo (sin que se suba a internet) y empieza el plazo de revisión del cliente."
+            : "If you're getting paid: first confirm the client deposited funds in the vault before starting. When you finish a stage, click 'Log my delivery', select your file (it never uploads online), and the client's review window starts.",
         action: {
           labelEs: "Probar registrar una entrega →",
           labelEn: "Try logging a delivery →",
@@ -510,8 +517,8 @@ export default function AegisGuideBot() {
       return {
         text:
           lang === "es"
-            ? "Si algo necesita ajustes o deciden cerrar antes, cualquiera puede pulsar 'Pedir cambios / pausar' antes de que termine el reloj. Eso detiene el pago automático y abre una barra muy simple para proponer cómo dividir el dinero (por ejemplo, 70% por lo avanzado y 30% devuelto al cliente sin multas)."
-            : "If adjustments are needed, either person can click 'Request changes / pause' before the timer ends. That pauses automatic payout and opens a calm slider to propose a fair percentage split with zero penalties.",
+            ? "Si algo necesita ajustes o deciden cerrar antes, cualquiera puede pulsar 'Abrir una disputa' antes de que venza el plazo. Esa entrega se congela, se propone cómo dividir el dinero (por ejemplo, 70% por lo avanzado y 30% devuelto al cliente) y el árbitro del acuerdo decide."
+            : "If adjustments are needed, either person can click 'Open a dispute' before the window closes. That milestone is frozen, a percentage split is proposed and the agreement's arbiter decides.",
       };
     }
 
@@ -599,10 +606,10 @@ export default function AegisGuideBot() {
             initial={{ opacity: 0, y: 14, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.96 }}
-            className="vault-card fixed bottom-40 right-4 z-40 max-w-[300px] rounded-3xl border border-[#22D3EE]/45 p-4 shadow-2xl lg:bottom-24 lg:right-6"
+            className="vault-card fixed bottom-40 right-4 z-40 max-w-[300px] rounded-3xl border border-vault-cyan/45 p-4 shadow-2xl lg:bottom-24 lg:right-6"
           >
             <div className="flex items-start justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#22D3EE]">
+              <div className="flex items-center gap-2 text-xs font-bold text-vault-cyan">
                 <Sparkles className="h-4 w-4 shrink-0" strokeWidth={1.75} />
                 <span>
                   {lang === "es"
@@ -627,7 +634,7 @@ export default function AegisGuideBot() {
             <button
               type="button"
               onClick={() => openGuide("steps")}
-              className="mt-3 inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-2xl bg-[#5B6CFF] px-3.5 py-2 text-xs font-bold text-white transition hover:brightness-110"
+              className="mt-3 inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-2xl bg-vault-primary px-3.5 py-2 text-xs font-bold text-vault-on-primary transition hover:brightness-105"
             >
               <span>
                 {lang === "es"
@@ -649,16 +656,17 @@ export default function AegisGuideBot() {
             ? "Abrir asistente guía paso a paso"
             : "Open step-by-step guide assistant"
         }
-        className="no-print fixed bottom-24 right-4 z-40 inline-flex min-h-[52px] items-center gap-2.5 rounded-full border border-[#22D3EE]/50 bg-gradient-to-r from-[#5B6CFF] to-[#1B9AAA] px-4 py-3 text-xs font-bold text-white shadow-[0_12px_30px_-6px_rgba(34,211,238,0.55)] transition hover:scale-[1.02] active:scale-[0.98] lg:bottom-6 lg:right-6"
+        className="no-print fixed bottom-24 right-4 z-40 inline-flex min-h-[52px] items-center gap-2.5 rounded-full border border-vault-text/10 bg-vault-text px-4 py-3 text-xs font-bold text-vault-bg vault-overlay transition hover:scale-[1.02] active:scale-[0.98] lg:bottom-6 lg:right-6"
       >
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15">
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-vault-bg/15">
           {guideOpen ? (
             <X className="h-4 w-4" strokeWidth={2} />
           ) : (
             <IconGuideConcierge size={22} />
           )}
         </span>
-        <span>
+        {/* Icon-only on phones so the pill does not cover content */}
+        <span className="hidden sm:inline">
           {guideOpen
             ? lang === "es"
               ? "Cerrar guía"
@@ -683,23 +691,23 @@ export default function AegisGuideBot() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.96 }}
             transition={{ duration: 0.22 }}
-            className="no-print vault-card fixed bottom-40 right-3 left-3 z-50 flex max-h-[76vh] flex-col overflow-hidden rounded-3xl border border-[#22D3EE]/45 shadow-2xl sm:left-auto sm:right-6 sm:w-[420px] lg:bottom-24"
+            className="no-print vault-card fixed bottom-40 right-3 left-3 z-50 flex max-h-[76vh] flex-col overflow-hidden rounded-3xl border border-vault-cyan/45 shadow-2xl sm:left-auto sm:right-6 sm:w-[420px] lg:bottom-24"
           >
             {/* Bot Header */}
-            <div className="border-b border-vault-border bg-gradient-to-r from-[#5B6CFF]/20 to-[#22D3EE]/10 px-5 py-4">
+            <div className="border-b border-vault-border bg-vault-elevated px-5 py-4">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#22D3EE]/35 bg-[#22D3EE]/15">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-vault-cyan/35 bg-vault-cyan/15">
                     <IconGuideConcierge size={26} />
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h2 className="font-display text-base font-bold text-vault-text">
+                      <h2 className="font-display text-base font-extrabold text-vault-text">
                         {lang === "es"
                           ? "Guía Aegis · Paso a Paso"
                           : "Aegis Step-by-Step Guide"}
                       </h2>
-                      <span className="h-2 w-2 rounded-full bg-[#34D399]" />
+                      <span className="h-2 w-2 rounded-full bg-vault-success" />
                     </div>
                     <p className="text-[11px] text-vault-muted">
                       {lang === "es"
@@ -725,7 +733,7 @@ export default function AegisGuideBot() {
                   onClick={() => setActiveTab("steps")}
                   className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl px-2.5 font-bold transition ${
                     activeTab === "steps"
-                      ? "bg-[#5B6CFF] text-white"
+                      ? "bg-vault-text text-vault-bg"
                       : "text-vault-muted hover:text-vault-text"
                   }`}
                 >
@@ -741,7 +749,7 @@ export default function AegisGuideBot() {
                   onClick={() => setActiveTab("chat")}
                   className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl px-2.5 font-bold transition ${
                     activeTab === "chat"
-                      ? "bg-[#5B6CFF] text-white"
+                      ? "bg-vault-text text-vault-bg"
                       : "text-vault-muted hover:text-vault-text"
                   }`}
                 >
@@ -755,7 +763,7 @@ export default function AegisGuideBot() {
 
             {/* Live Current Screen Advice Strip */}
             <div className="border-b border-vault-border bg-vault-elevated/65 px-5 py-3 text-xs">
-              <div className="flex items-center gap-1.5 font-bold text-[#22D3EE]">
+              <div className="flex items-center gap-1.5 font-bold text-vault-cyan">
                 <MapPin className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
                 <span>{lang === "es" ? advice.whereEs : advice.whereEn}</span>
               </div>
@@ -775,7 +783,7 @@ export default function AegisGuideBot() {
                         ? "Tu recorrido completo en Aegis"
                         : "Your complete Aegis walkthrough"}
                     </span>
-                    <span className="text-[#34D399]">
+                    <span className="text-vault-success">
                       {completedCount} / 5{" "}
                       {lang === "es" ? "listos" : "completed"}
                     </span>
@@ -785,7 +793,7 @@ export default function AegisGuideBot() {
                       style={{
                         width: `${Math.max(10, (completedCount / 5) * 100)}%`,
                       }}
-                      className="h-full rounded-full bg-gradient-to-r from-[#5B6CFF] to-[#34D399] transition-all duration-300"
+                      className="h-full rounded-full bg-vault-success transition-[width] duration-300 ease-out-strong"
                     />
                   </div>
                 </div>
@@ -795,16 +803,16 @@ export default function AegisGuideBot() {
                     key={st.num}
                     className={`rounded-2xl border p-3.5 transition ${
                       st.done
-                        ? "border-[#34D399]/35 bg-[#34D399]/[0.06]"
-                        : "border-vault-border bg-vault-elevated/35 hover:border-[#5B6CFF]/50"
+                        ? "border-vault-success/35 bg-vault-success/[0.06]"
+                        : "border-vault-border bg-vault-elevated/35 hover:border-vault-border-strong"
                     }`}
                   >
                     <div className="flex items-start gap-3">
                       <div
                         className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
                           st.done
-                            ? "bg-[#34D399] text-[#05070F]"
-                            : "bg-[#5B6CFF]/20 text-[#22D3EE]"
+                            ? "bg-vault-success text-vault-on-accent"
+                            : "bg-vault-elevated text-vault-cyan"
                         }`}
                       >
                         {st.done ? (
@@ -814,7 +822,7 @@ export default function AegisGuideBot() {
                         )}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="font-display text-sm font-bold text-vault-text">
+                        <div className="font-display text-sm font-extrabold text-vault-text">
                           {lang === "es" ? st.titleEs : st.titleEn}
                         </div>
                         <p className="mt-1 text-xs leading-relaxed text-vault-muted">
@@ -825,8 +833,8 @@ export default function AegisGuideBot() {
                           onClick={st.action}
                           className={`mt-2.5 inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
                             st.done
-                              ? "border border-[#34D399]/40 bg-[#34D399]/10 text-[#34D399]"
-                              : "bg-[#5B6CFF] text-white hover:brightness-110"
+                              ? "border border-vault-success/40 bg-vault-success/10 text-vault-success"
+                              : "bg-vault-primary text-vault-on-primary hover:brightness-105"
                           }`}
                         >
                           <span>{lang === "es" ? st.ctaEs : st.ctaEn}</span>
@@ -853,7 +861,7 @@ export default function AegisGuideBot() {
                       <div
                         className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${
                           msg.sender === "user"
-                            ? "bg-[#5B6CFF] font-medium text-white"
+                            ? "bg-vault-text font-medium text-vault-bg"
                             : "border border-vault-border bg-vault-elevated/80 text-vault-text"
                         }`}
                       >
@@ -862,7 +870,7 @@ export default function AegisGuideBot() {
                           <button
                             type="button"
                             onClick={msg.action.onClick}
-                            className="mt-2.5 inline-flex min-h-[34px] items-center gap-1 rounded-xl bg-[#22D3EE]/15 px-3 py-1.5 font-bold text-[#22D3EE] transition hover:bg-[#22D3EE]/25"
+                            className="mt-2.5 inline-flex min-h-[34px] items-center gap-1 rounded-xl bg-vault-cyan/15 px-3 py-1.5 font-bold text-vault-cyan transition hover:bg-vault-cyan/25"
                           >
                             <span>
                               {lang === "es"
@@ -891,7 +899,7 @@ export default function AegisGuideBot() {
                           key={qq}
                           type="button"
                           onClick={() => askQuestion(qq)}
-                          className="rounded-xl border border-vault-border bg-vault-surface px-2.5 py-1.5 text-left text-[11px] font-medium text-vault-text transition hover:border-[#22D3EE] hover:text-[#22D3EE]"
+                          className="rounded-xl border border-vault-border bg-vault-surface px-2.5 py-1.5 text-left text-[11px] font-medium text-vault-text transition hover:border-vault-cyan hover:text-vault-cyan"
                         >
                           {qq}
                         </button>
@@ -923,7 +931,7 @@ export default function AegisGuideBot() {
                   <button
                     type="submit"
                     aria-label={lang === "es" ? "Enviar pregunta" : "Send"}
-                    className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl bg-[#5B6CFF] text-white transition hover:brightness-110"
+                    className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl bg-vault-primary text-vault-on-primary transition hover:brightness-105"
                   >
                     <Send className="h-4 w-4" strokeWidth={1.75} />
                   </button>

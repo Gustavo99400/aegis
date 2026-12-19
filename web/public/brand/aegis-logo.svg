@@ -1,46 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 64" fill="none">
-  <defs>
-    <linearGradient id="logo-bg" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#131C38" />
-      <stop offset="100%" stop-color="#070B18" />
-    </linearGradient>
-    <linearGradient id="logo-rim" x1="10" y1="6" x2="54" y2="58" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#22D3EE" />
-      <stop offset="52%" stop-color="#5B6CFF" />
-      <stop offset="100%" stop-color="#34D399" />
-    </linearGradient>
-    <linearGradient id="logo-beam" x1="32" y1="15" x2="32" y2="47" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#EAF0FF" />
-      <stop offset="55%" stop-color="#22D3EE" />
-      <stop offset="100%" stop-color="#5B6CFF" />
-    </linearGradient>
-    <linearGradient id="logo-star" x1="27" y1="14" x2="37" y2="24" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFF3C4" />
-      <stop offset="100%" stop-color="#F5B84B" />
-    </linearGradient>
-  </defs>
-  <path
-    d="M32 5L53 13.5V30.5C53 44.4 44.1 54.6 32 59C19.9 54.6 11 44.4 11 30.5V13.5L32 5Z"
-    fill="url(#logo-bg)"
-    stroke="url(#logo-rim)"
-    stroke-width="2.6"
-    stroke-linejoin="round"
-  />
-  <path
-    d="M32 19L20.5 45.5H25.8L32 30.8L38.2 45.5H43.5L32 19Z"
-    fill="url(#logo-beam)"
-  />
-  <path
-    d="M19.5 36.5C23.5 39.3 27.6 40.6 32 40.6C36.4 40.6 40.5 39.3 44.5 36.5"
-    stroke="#34D399"
-    stroke-width="2.4"
-    stroke-linecap="round"
-  />
-  <path
-    d="M32 12.8L33.7 16.8L37.7 18.5L33.7 20.2L32 24.2L30.3 20.2L26.3 18.5L30.3 16.8L32 12.8Z"
-    fill="url(#logo-star)"
-  />
-  <text x="72" y="38" fill="#EAF0FF" font-family="Space Grotesk, system-ui, sans-serif" font-size="28" font-weight="700" letter-spacing="2.5">AEGIS</text>
-  <circle cx="187" cy="29" r="3.5" fill="#22D3EE" />
-  <text x="73" y="52" fill="#93A0C2" font-family="Inter, system-ui, sans-serif" font-size="10.5" font-weight="600" letter-spacing="1.4">PAGOS PROTEGIDOS</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="160" viewBox="-40 48 776 160">
+  <title>Aegis</title>
+  <rect x="-40" y="48" width="776" height="160" rx="16" fill="#F6F6F3"/>
+  <path fill="#0B2620" d="M4 188L88.15 68L124.15 68L144 188L106 188L102.03 164L58.83 164L42 188ZM93.83 114L75.66 140L98.06 140ZM208.15 68L244.15 68L212 188L176 188ZM208.15 68L304.15 68L296.65 96L200.65 96ZM183.5 160L279.5 160L272 188L176 188ZM476.08 128C467.98 158.22 439.85 184.32 408.61 190.6C377.37 196.88 351.53 181.64 346.64 154.03C341.74 126.43 359.13 93.98 388.33 76.22C417.54 58.46 450.61 60.22 467.65 80.44L436.39 107.19C428.93 98.35 414.47 97.58 401.69 105.35C388.91 113.12 381.31 127.31 383.45 139.39C385.59 151.47 396.89 158.14 410.56 155.39C424.23 152.64 436.53 141.22 440.08 128ZM414.61 126L476.61 126L468.57 156L406.57 156ZM520.15 68L556.15 68L524 188L488 188ZM616.86 140C591.72 140 573 128.43 571.72 112.1C570.44 95.77 586.94 78.99 611.51 71.64C636.07 64.3 662.21 68.32 674.54 81.34L644.07 96.45C639.38 92.11 629.66 90.77 620.63 93.21C611.6 95.66 605.66 101.26 606.3 106.7C606.93 112.14 613.98 116 623.29 116ZM623.29 116C648.44 116 667.15 127.57 668.43 143.9C669.71 160.23 653.22 177.01 628.65 184.36C604.08 191.7 577.94 187.68 565.61 174.66L596.08 159.55C600.78 163.89 610.5 165.23 619.52 162.79C628.55 160.34 634.49 154.74 633.86 149.3C633.22 143.86 626.17 140 616.86 140Z"/>
+  <path fill="#0A7A55" d="M247.83 114L307.83 114L300.33 142L240.33 142Z"/>
 </svg>

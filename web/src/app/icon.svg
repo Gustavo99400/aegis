@@ -1,54 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <defs>
-    <linearGradient id="aegis-bg" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#131C38" />
-      <stop offset="100%" stop-color="#070B18" />
-    </linearGradient>
-    <linearGradient id="aegis-rim" x1="10" y1="6" x2="54" y2="58" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#22D3EE" />
-      <stop offset="52%" stop-color="#5B6CFF" />
-      <stop offset="100%" stop-color="#34D399" />
-    </linearGradient>
-    <linearGradient id="aegis-beam" x1="32" y1="15" x2="32" y2="47" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#EAF0FF" />
-      <stop offset="55%" stop-color="#22D3EE" />
-      <stop offset="100%" stop-color="#5B6CFF" />
-    </linearGradient>
-    <linearGradient id="aegis-star" x1="27" y1="14" x2="37" y2="24" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFF3C4" />
-      <stop offset="100%" stop-color="#F5B84B" />
-    </linearGradient>
-  </defs>
-  <!-- Faceted Outer Shield -->
-  <path
-    d="M32 5L53 13.5V30.5C53 44.4 44.1 54.6 32 59C19.9 54.6 11 44.4 11 30.5V13.5L32 5Z"
-    fill="url(#aegis-bg)"
-    stroke="url(#aegis-rim)"
-    stroke-width="2.6"
-    stroke-linejoin="round"
-  />
-  <!-- Inner Precision Chamfer -->
-  <path
-    d="M32 9.8L48.5 16.5V30.2C48.5 41.6 41.3 50.1 32 53.9C22.7 50.1 15.5 41.6 15.5 30.2V16.5L32 9.8Z"
-    stroke="#22D3EE"
-    stroke-opacity="0.24"
-    stroke-width="1.2"
-  />
-  <!-- Architectural 'A' Vault Pillars -->
-  <path
-    d="M32 19L20.5 45.5H25.8L32 30.8L38.2 45.5H43.5L32 19Z"
-    fill="url(#aegis-beam)"
-  />
-  <!-- Orbital Crossbar Arc -->
-  <path
-    d="M19.5 36.5C23.5 39.3 27.6 40.6 32 40.6C36.4 40.6 40.5 39.3 44.5 36.5"
-    stroke="#34D399"
-    stroke-width="2.4"
-    stroke-linecap="round"
-  />
-  <!-- Golden Stellar Keystone Star -->
-  <path
-    d="M32 12.8L33.7 16.8L37.7 18.5L33.7 20.2L32 24.2L30.3 20.2L26.3 18.5L30.3 16.8L32 12.8Z"
-    fill="url(#aegis-star)"
-  />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><title>Aegis</title><rect width="256" height="256" rx="57.6" fill="#0B2620"/><g transform="translate(17.27 16.51) scale(0.871)">
+  
+  <path fill="#FFFFFF" d="M78.87 48L118.87 48L76 208L36 208ZM78.87 48L198.87 48L189.23 84L69.23 84ZM45.65 172L165.65 172L156 208L36 208Z"/>
+  <path fill="#4FD6A2" d="M118.26 110L218.26 110L208.61 146L108.61 146Z"/>
+</g></svg>

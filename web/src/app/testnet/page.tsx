@@ -66,13 +66,13 @@ export default function TestnetVerificationPage() {
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#34D399]/40 bg-[#34D399]/10 px-3.5 py-1 font-mono text-xs font-bold text-[#34D399]">
-            <span className="h-2 w-2 rounded-full bg-[#34D399]" />
+          <span className="inline-flex items-center gap-2 rounded-full border border-vault-success/40 bg-vault-success/10 px-3.5 py-1 font-mono text-xs font-bold text-vault-success">
+            <span className="h-2 w-2 rounded-full bg-vault-success" />
             {lang === "es"
               ? "Evidencia Verificable en Stellar Testnet"
               : "Verifiable Evidence on Stellar Testnet"}
           </span>
-          <h1 className="mt-3 font-display text-3xl font-bold text-vault-text sm:text-4xl">
+          <h1 className="mt-3 font-display text-3xl font-extrabold text-vault-text sm:text-4xl">
             {lang === "es"
               ? "Contratos desplegados, transacciones e integraciones en vivo"
               : "Deployed contracts, live transactions & verified integrations"}
@@ -112,7 +112,7 @@ export default function TestnetVerificationPage() {
           <div className="text-vault-muted">
             {lang === "es" ? "Estado Soroban Testnet RPC" : "Soroban Testnet RPC"}
           </div>
-          <div className="mt-1.5 flex items-center gap-2 font-mono text-base font-bold text-[#34D399]">
+          <div className="mt-1.5 flex items-center gap-2 font-mono text-base font-bold text-vault-success">
             <CheckCircle2 className="h-4 w-4" />
             <span>
               {live?.rpcHealthy
@@ -131,7 +131,7 @@ export default function TestnetVerificationPage() {
           <div className="text-vault-muted">
             {lang === "es" ? "Tiempo observado (aprobación)" : "Observed finality (approval)"}
           </div>
-          <div className="mt-1.5 font-mono text-base font-bold text-[#22D3EE]">
+          <div className="mt-1.5 font-mono text-base font-bold text-vault-cyan">
             4,85 s{" "}
             <span className="text-[11px] font-normal text-vault-muted">
               (Testnet)
@@ -157,7 +157,7 @@ export default function TestnetVerificationPage() {
             href={`${ev.explorerBaseUrl}/account/${ev.accounts.client}`}
             target="_blank"
             rel="noreferrer"
-            className="mt-1 inline-flex items-center gap-1 font-mono text-[11px] text-[#22D3EE] hover:underline"
+            className="mt-1 inline-flex items-center gap-1 font-mono text-[11px] text-vault-cyan hover:underline"
           >
             <span>Stellar Expert</span>
             <ExternalLink className="h-3 w-3" />
@@ -170,7 +170,7 @@ export default function TestnetVerificationPage() {
               ? "Balance profesional (Testnet)"
               : "Freelancer balance (Testnet)"}
           </div>
-          <div className="mt-1.5 font-mono text-base font-bold text-[#34D399]">
+          <div className="mt-1.5 font-mono text-base font-bold text-vault-success">
             {live?.liveBalances?.freelancerXlm
               ? `${live.liveBalances.freelancerXlm} XLM`
               : "GA3XI…X6LE"}
@@ -179,7 +179,7 @@ export default function TestnetVerificationPage() {
             href={`${ev.explorerBaseUrl}/account/${ev.accounts.freelancer}`}
             target="_blank"
             rel="noreferrer"
-            className="mt-1 inline-flex items-center gap-1 font-mono text-[11px] text-[#22D3EE] hover:underline"
+            className="mt-1 inline-flex items-center gap-1 font-mono text-[11px] text-vault-cyan hover:underline"
           >
             <span>Stellar Expert</span>
             <ExternalLink className="h-3 w-3" />
@@ -189,7 +189,7 @@ export default function TestnetVerificationPage() {
 
       {/* SECTION 1: 3 Live-Verified Contracts & Integrations */}
       <section className="mt-8">
-        <h2 className="font-display text-2xl font-bold text-vault-text">
+        <h2 className="font-display text-2xl font-extrabold text-vault-text">
           {lang === "es"
             ? "1. Contratos desplegados e integraciones acreditadas en Testnet"
             : "1. Deployed contracts & verified Testnet integrations"}
@@ -203,10 +203,10 @@ export default function TestnetVerificationPage() {
                   <IconVaultLock size={20} />
                 </IconBadge>
                 <div>
-                  <h3 className="font-display text-base font-bold text-vault-text">
+                  <h3 className="font-display text-base font-extrabold text-vault-text">
                     AegisCore (SEP-41)
                   </h3>
-                  <span className="text-[11px] text-[#34D399] font-semibold">
+                  <span className="text-[11px] text-vault-success font-semibold">
                     {lang === "es" ? "Desplegado y activo" : "Deployed & live"}
                   </span>
                 </div>
@@ -215,7 +215,7 @@ export default function TestnetVerificationPage() {
                 href={ev.contracts.aegisCore.explorerUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 rounded-xl border border-[#22D3EE]/35 bg-[#22D3EE]/10 px-2.5 py-1 text-[11px] font-semibold text-[#22D3EE] hover:bg-[#22D3EE]/20"
+                className="inline-flex items-center gap-1 rounded-xl border border-vault-cyan/35 bg-vault-cyan/10 px-2.5 py-1 text-[11px] font-semibold text-vault-cyan hover:bg-vault-cyan/20"
               >
                 <span>Explorer</span>
                 <ExternalLink className="h-3 w-3" />
@@ -243,10 +243,10 @@ export default function TestnetVerificationPage() {
                   <IconBiometricKey size={20} />
                 </IconBadge>
                 <div>
-                  <h3 className="font-display text-base font-bold text-vault-text">
+                  <h3 className="font-display text-base font-extrabold text-vault-text">
                     AegisSmartWallet (Passkey)
                   </h3>
-                  <span className="text-[11px] text-[#34D399] font-semibold">
+                  <span className="text-[11px] text-vault-success font-semibold">
                     secp256r1 + Guardián
                   </span>
                 </div>
@@ -255,7 +255,7 @@ export default function TestnetVerificationPage() {
                 href={ev.contracts.aegisSmartWallet.explorerUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 rounded-xl border border-[#22D3EE]/35 bg-[#22D3EE]/10 px-2.5 py-1 text-[11px] font-semibold text-[#22D3EE] hover:bg-[#22D3EE]/20"
+                className="inline-flex items-center gap-1 rounded-xl border border-vault-cyan/35 bg-vault-cyan/10 px-2.5 py-1 text-[11px] font-semibold text-vault-cyan hover:bg-vault-cyan/20"
               >
                 <span>Explorer</span>
                 <ExternalLink className="h-3 w-3" />
@@ -283,10 +283,10 @@ export default function TestnetVerificationPage() {
                   <IconLocalCurrency size={20} />
                 </IconBadge>
                 <div>
-                  <h3 className="font-display text-base font-bold text-vault-text">
+                  <h3 className="font-display text-base font-extrabold text-vault-text">
                     Reflector FX (SEP-0040)
                   </h3>
-                  <span className="text-[11px] text-[#34D399] font-semibold">
+                  <span className="text-[11px] text-vault-success font-semibold">
                     {lang === "es"
                       ? "Consulta real en Testnet"
                       : "Live Testnet query"}
@@ -297,7 +297,7 @@ export default function TestnetVerificationPage() {
                 href={ev.contracts.reflectorFxOracle.explorerUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 rounded-xl border border-[#22D3EE]/35 bg-[#22D3EE]/10 px-2.5 py-1 text-[11px] font-semibold text-[#22D3EE] hover:bg-[#22D3EE]/20"
+                className="inline-flex items-center gap-1 rounded-xl border border-vault-cyan/35 bg-vault-cyan/10 px-2.5 py-1 text-[11px] font-semibold text-vault-cyan hover:bg-vault-cyan/20"
               >
                 <span>Explorer</span>
                 <ExternalLink className="h-3 w-3" />
@@ -323,7 +323,7 @@ export default function TestnetVerificationPage() {
       <section className="mt-10">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="font-display text-2xl font-bold text-vault-text">
+            <h2 className="font-display text-2xl font-extrabold text-vault-text">
               {lang === "es"
                 ? "2. Flujo completo en Testnet: Deal #1 (500 XLM en 2 entregas)"
                 : "2. Complete Testnet flow: Deal #1 (500 XLM in 2 deliveries)"}
@@ -334,7 +334,7 @@ export default function TestnetVerificationPage() {
                 : "Includes direct client approval on Delivery 1 and a real 60-second deadline expiration on Delivery 2 initiated by the professional's account."}
             </p>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#34D399]/40 bg-[#34D399]/10 px-3 py-1 font-mono text-xs font-bold text-[#34D399]">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-vault-success/40 bg-vault-success/10 px-3 py-1 font-mono text-xs font-bold text-vault-success">
             <IconInstantBolt size={16} />
             Deal #1 Status: Completed
           </span>
@@ -366,7 +366,7 @@ export default function TestnetVerificationPage() {
                     <div className="font-semibold text-vault-text">
                       {lang === "es" ? s.labelEs : s.labelEn}
                     </div>
-                    <div className="mt-0.5 font-mono text-[11px] text-[#22D3EE]">
+                    <div className="mt-0.5 font-mono text-[11px] text-vault-cyan">
                       {s.fnName}
                     </div>
                   </td>
@@ -377,7 +377,7 @@ export default function TestnetVerificationPage() {
                     <div>#{s.ledger.toLocaleString("en-US")}</div>
                     <div className="text-[10px]">{s.createdAt}</div>
                   </td>
-                  <td className="px-5 py-4 font-mono font-bold text-[#34D399]">
+                  <td className="px-5 py-4 font-mono font-bold text-vault-success">
                     {s.observedSecs.toFixed(2)} s
                   </td>
                   <td className="px-5 py-4">
@@ -385,7 +385,7 @@ export default function TestnetVerificationPage() {
                       href={s.explorerUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-vault-border bg-vault-elevated px-3 py-1.5 font-mono text-[11px] font-semibold text-[#22D3EE] hover:border-[#22D3EE]"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-vault-border bg-vault-elevated px-3 py-1.5 font-mono text-[11px] font-semibold text-vault-cyan hover:border-vault-cyan"
                     >
                       <span>{s.hash.slice(0, 10)}…</span>
                       <ExternalLink className="h-3.5 w-3.5" />
@@ -403,12 +403,12 @@ export default function TestnetVerificationPage() {
         {/* Reflector Live Quotes Table */}
         <div className="vault-card rounded-3xl p-6 lg:col-span-6">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-display text-xl font-bold text-vault-text">
+            <h2 className="font-display text-xl font-extrabold text-vault-text">
               {lang === "es"
                 ? "3. Consulta real a Reflector Testnet"
                 : "3. Live Reflector Testnet Oracle query"}
             </h2>
-            <span className="font-mono text-[11px] text-[#22D3EE]">
+            <span className="font-mono text-[11px] text-vault-cyan">
               decimals = 14
             </span>
           </div>
@@ -431,13 +431,13 @@ export default function TestnetVerificationPage() {
               <tbody className="divide-y divide-vault-border font-mono">
                 {ev.contracts.reflectorFxOracle.verifiedQuotes.map((q) => (
                   <tr key={q.symbol}>
-                    <td className="px-3.5 py-2.5 font-bold text-[#22D3EE]">
+                    <td className="px-3.5 py-2.5 font-bold text-vault-cyan">
                       {q.pair}
                     </td>
                     <td className="px-3.5 py-2.5 text-vault-text">
                       ${q.unitPriceUsd}
                     </td>
-                    <td className="px-3.5 py-2.5 font-bold text-[#34D399]">
+                    <td className="px-3.5 py-2.5 font-bold text-vault-success">
                       {q.localEquivalent.toLocaleString("en-US")} {q.symbol}
                     </td>
                     <td className="px-3.5 py-2.5 text-[10px] text-vault-muted">
@@ -449,8 +449,8 @@ export default function TestnetVerificationPage() {
             </table>
           </div>
 
-          <div className="mt-4 flex items-start gap-2 rounded-2xl border border-[#F5B84B]/30 bg-[#F5B84B]/10 p-3 text-[11px] text-vault-muted">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#F5B84B]" />
+          <div className="mt-4 flex items-start gap-2 rounded-2xl border border-vault-amber/30 bg-vault-amber/10 p-3 text-[11px] text-vault-muted">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-vault-amber" />
             <span>
               {lang === "es"
                 ? "Nota de precisión: esta es una cotización informativa on-chain. No equivale a un retiro bancario directo ni incluye comisiones de conversión externa."
@@ -466,13 +466,13 @@ export default function TestnetVerificationPage() {
               <IconBadge tone="indigo" size="sm">
                 <IconPrivacyShield size={20} />
               </IconBadge>
-              <h2 className="font-display text-xl font-bold text-vault-text">
+              <h2 className="font-display text-xl font-extrabold text-vault-text">
                 {lang === "es"
                   ? "4. Prueba ZK BN254 verificada en Testnet"
                   : "4. BN254 Groth16 ZK proof verified on Testnet"}
               </h2>
             </div>
-            <span className="rounded-full bg-[#34D399]/15 px-2.5 py-1 font-mono text-[11px] font-bold text-[#34D399]">
+            <span className="rounded-full bg-vault-success/15 px-2.5 py-1 font-mono text-[11px] font-bold text-vault-success">
               zk_verified = true
             </span>
           </div>
@@ -493,13 +493,13 @@ export default function TestnetVerificationPage() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#34D399]/35 bg-[#34D399]/[0.07] p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-vault-success/35 bg-vault-success/[0.07] p-3.5">
               <div>
                 <div className="font-semibold text-vault-text">
                   submit_zk_milestone · Deal #{ev.zkVerificationFlow.dealId}
                 </div>
                 <div className="mt-0.5 flex items-center gap-2 font-mono text-[11px] text-vault-muted">
-                  <Clock className="h-3.5 w-3.5 text-[#34D399]" />
+                  <Clock className="h-3.5 w-3.5 text-vault-success" />
                   <span>
                     Ledger #{ev.zkVerificationFlow.submitZkLedger.toLocaleString("en-US")} ·{" "}
                     {ev.zkVerificationFlow.submitZkObservedSecs} s observados
@@ -510,7 +510,7 @@ export default function TestnetVerificationPage() {
                 href={ev.zkVerificationFlow.submitZkExplorerUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#5B6CFF] px-3 py-2 font-mono text-xs font-bold text-white hover:brightness-110"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-vault-primary px-3 py-2 font-mono text-xs font-bold text-vault-on-primary hover:brightness-105"
               >
                 <span>{ev.zkVerificationFlow.submitZkHash.slice(0, 10)}…</span>
                 <ExternalLink className="h-3.5 w-3.5" />
@@ -518,7 +518,7 @@ export default function TestnetVerificationPage() {
             </div>
 
             <div className="flex items-start gap-2 rounded-2xl border border-vault-border bg-vault-elevated/40 p-3 text-[11px] text-vault-muted">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#22D3EE]" />
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-vault-cyan" />
               <span>
                 {lang === "es"
                   ? "Transparencia sobre Trustless Work: AegisCore exporta un esquema de 5 roles compatible mediante get_trustless_work_view, pero no utiliza la API externa de Trustless Work; las 3 integraciones verificadas en vivo en Testnet son Reflector SEP-0040, Smart Wallet Passkey secp256r1 y ZK BN254 Groth16."

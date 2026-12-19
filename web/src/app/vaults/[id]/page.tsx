@@ -100,7 +100,7 @@ export default function VaultDetailPage() {
             onClick={() => setRoleView("freelancer")}
             className={`min-h-[38px] rounded-xl px-3.5 font-semibold transition ${
               roleView === "freelancer"
-                ? "bg-[#5B6CFF] text-white"
+                ? "bg-vault-text text-vault-bg"
                 : "text-vault-muted hover:text-vault-text"
             }`}
           >
@@ -111,7 +111,7 @@ export default function VaultDetailPage() {
             onClick={() => setRoleView("client")}
             className={`min-h-[38px] rounded-xl px-3.5 font-semibold transition ${
               roleView === "client"
-                ? "bg-[#5B6CFF] text-white"
+                ? "bg-vault-text text-vault-bg"
                 : "text-vault-muted hover:text-vault-text"
             }`}
           >
@@ -145,7 +145,7 @@ export default function VaultDetailPage() {
                 </span>
                 <StatusChip state={overallState} />
               </div>
-              <h1 className="mt-2 font-display text-2xl font-bold text-vault-text sm:text-3xl">
+              <h1 className="mt-2 font-display text-2xl font-extrabold text-vault-text sm:text-3xl">
                 {vault.title}
               </h1>
               <p className="mt-1 text-xs text-vault-muted">
@@ -161,8 +161,8 @@ export default function VaultDetailPage() {
 
           {/* Where Is My Money Readout */}
           <div className="grid w-full grid-cols-2 gap-3 md:w-auto">
-            <div className="rounded-2xl border border-[#F5B84B]/30 bg-[#F5B84B]/10 px-4 py-3">
-              <div className="text-[11px] font-semibold text-[#F5B84B]">
+            <div className="rounded-2xl border border-vault-amber/30 bg-vault-amber/10 px-4 py-3">
+              <div className="text-[11px] font-semibold text-vault-amber">
                 {lang === "es" ? "Protegido en bóveda" : "Protected in vault"}
               </div>
               <div className="mt-1 font-mono text-xl font-bold tabular-nums text-vault-text">
@@ -180,8 +180,8 @@ export default function VaultDetailPage() {
                   : "Informative ref."}
               </div>
             </div>
-            <div className="rounded-2xl border border-[#34D399]/30 bg-[#34D399]/10 px-4 py-3">
-              <div className="text-[11px] font-semibold text-[#34D399]">
+            <div className="rounded-2xl border border-vault-success/30 bg-vault-success/10 px-4 py-3">
+              <div className="text-[11px] font-semibold text-vault-success">
                 {lang === "es" ? "Ya liberado" : "Already released"}
               </div>
               <div className="mt-1 font-mono text-xl font-bold tabular-nums text-vault-text">
@@ -226,7 +226,7 @@ export default function VaultDetailPage() {
                 onClick={() => setTab(tItem.id)}
                 className={`min-h-[40px] rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
                   tab === tItem.id
-                    ? "bg-[#5B6CFF] text-white"
+                    ? "bg-vault-text text-vault-bg"
                     : "text-vault-muted hover:text-vault-text"
                 }`}
               >
@@ -246,12 +246,12 @@ export default function VaultDetailPage() {
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-xs font-bold text-[#22D3EE]">
-                          {lang === "es" ? `ENTREGA 0${ms.number}` : `DELIVERY 0${ms.number}`}
+                        <span className="font-mono text-xs font-medium text-vault-primary-ink">
+                          {lang === "es" ? `N.º ${ms.number}` : `No. ${ms.number}`}
                         </span>
                         <StatusChip state={ms.state} />
                       </div>
-                      <h3 className="mt-2 font-display text-lg font-bold text-vault-text">
+                      <h3 className="mt-2 font-display text-lg font-extrabold text-vault-text">
                         {ms.title}
                       </h3>
                       <p className="mt-1 text-xs leading-relaxed text-vault-muted sm:text-sm">
@@ -308,13 +308,13 @@ export default function VaultDetailPage() {
 
                   {/* Calm Dispute Card when Disputed */}
                   {ms.state === "disputed" && ms.dispute && (
-                    <div className="mt-4 rounded-2xl border border-[#FF6B6B]/35 bg-[#FF6B6B]/[0.07] p-4 text-xs">
+                    <div className="mt-4 rounded-2xl border border-vault-danger/35 bg-vault-danger/[0.07] p-4 text-xs">
                       <div className="flex items-center justify-between font-semibold text-vault-text">
-                        <span className="flex items-center gap-2 text-[#FF6B6B]">
+                        <span className="flex items-center gap-2 text-vault-danger">
                           <Scale className="h-4 w-4" strokeWidth={1.75} />
                           {ms.dispute.reason}
                         </span>
-                        <span className="font-mono text-[#F5B84B]">
+                        <span className="font-mono text-vault-amber">
                           Propuesta: {ms.dispute.proposedFreelancerPct}% /{" "}
                           {100 - ms.dispute.proposedFreelancerPct}%
                         </span>
@@ -373,7 +373,7 @@ export default function VaultDetailPage() {
                           }
                           icon={
                             <FileCheck2
-                              className="h-4 w-4 text-[#22D3EE]"
+                              className="h-4 w-4 text-vault-cyan"
                               strokeWidth={1.75}
                             />
                           }
@@ -405,7 +405,7 @@ export default function VaultDetailPage() {
                       <span className="font-semibold text-vault-text">
                         {prf.milestoneTitle} · {prf.fileName} ({prf.fileSize})
                       </span>
-                      <span className="font-mono text-[#22D3EE]">
+                      <span className="font-mono text-vault-cyan">
                         {lang === "es" ? "Registro" : "Record"} #{prf.ledgerNumber.toLocaleString("en-US")}
                       </span>
                     </div>
@@ -435,7 +435,7 @@ export default function VaultDetailPage() {
                       )}
                     </span>
                     {act.ledger && (
-                      <span className="font-mono text-[#22D3EE]">
+                      <span className="font-mono text-vault-cyan">
                         Ledger #{act.ledger.toLocaleString("en-US")}
                       </span>
                     )}
@@ -450,7 +450,7 @@ export default function VaultDetailPage() {
             <div className="vault-card space-y-4 rounded-3xl p-6 text-sm">
               <div className="flex items-start gap-3">
                 <Clock
-                  className="mt-0.5 h-5 w-5 shrink-0 text-[#22D3EE]"
+                  className="mt-0.5 h-5 w-5 shrink-0 text-vault-cyan"
                   strokeWidth={1.75}
                 />
                 <div>
@@ -469,7 +469,7 @@ export default function VaultDetailPage() {
 
               <div className="flex items-start gap-3 border-t border-vault-border pt-4">
                 <Lock
-                  className="mt-0.5 h-5 w-5 shrink-0 text-[#F5B84B]"
+                  className="mt-0.5 h-5 w-5 shrink-0 text-vault-amber"
                   strokeWidth={1.75}
                 />
                 <div>
@@ -490,24 +490,24 @@ export default function VaultDetailPage() {
           {tab === "blockchain" && (
             <div className="vault-card space-y-4 rounded-3xl p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-display text-sm font-bold text-vault-text">
+                <span className="font-display text-sm font-extrabold text-vault-text">
                   {lang === "es"
                     ? "Certificado de Seguridad y Custodia Digital"
                     : "Digital Custody & Security Certificate"}
                 </span>
-                <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#34D399]">
+                <span className="inline-flex items-center gap-2 text-xs font-semibold text-vault-success">
                   <a
                     href={`https://stellar.expert/explorer/testnet/contract/${AEGIS_CORE_TESTNET_CONTRACT}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 rounded-xl border border-[#22D3EE]/35 bg-[#22D3EE]/10 px-2.5 py-1 text-[#22D3EE] hover:bg-[#22D3EE]/20"
+                    className="inline-flex items-center gap-1 rounded-xl border border-vault-border px-2.5 py-1 text-vault-text hover:bg-vault-elevated"
                   >
                     <span>Stellar Expert Testnet</span>
                     <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                   <Link
                     href="/testnet"
-                    className="underline decoration-[#34D399]/60 underline-offset-4 hover:text-white"
+                    className="underline decoration-vault-success/60 underline-offset-4 hover:text-vault-text"
                   >
                     {lang === "es" ? "Ver txs reales" : "View live txs"}
                   </Link>
@@ -515,8 +515,8 @@ export default function VaultDetailPage() {
               </div>
 
               <div className="grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-2">
-                <div className="rounded-2xl border border-[#22D3EE]/30 bg-[#22D3EE]/[0.06] p-3.5">
-                  <div className="font-bold text-[#22D3EE]">
+                <div className="rounded-2xl border border-vault-cyan/30 bg-vault-cyan/[0.06] p-3.5">
+                  <div className="font-bold text-vault-cyan">
                     {lang === "es"
                       ? "Acceso protegido con huella o rostro"
                       : "Biometric sign-in protection"}
@@ -527,8 +527,8 @@ export default function VaultDetailPage() {
                       : "Only the authorized people in this agreement can approve payments or log deliveries."}
                   </p>
                 </div>
-                <div className="rounded-2xl border border-[#F5B84B]/30 bg-[#F5B84B]/[0.06] p-3.5">
-                  <div className="font-bold text-[#F5B84B]">
+                <div className="rounded-2xl border border-vault-amber/30 bg-vault-amber/[0.06] p-3.5">
+                  <div className="font-bold text-vault-amber">
                     {lang === "es"
                       ? "Equivalencia verificada en tu moneda"
                       : "Verified local currency value"}
@@ -538,8 +538,8 @@ export default function VaultDetailPage() {
                     {formatReflectorLocalEquivalent(vault.totalUsdc, preferredFiat)}
                   </p>
                 </div>
-                <div className="rounded-2xl border border-[#34D399]/30 bg-[#34D399]/[0.06] p-3.5">
-                  <div className="font-bold text-[#34D399]">
+                <div className="rounded-2xl border border-vault-success/30 bg-vault-success/[0.06] p-3.5">
+                  <div className="font-bold text-vault-success">
                     {lang === "es"
                       ? "Reglas claras e imparciales"
                       : "Clear & impartial rules"}
@@ -550,7 +550,7 @@ export default function VaultDetailPage() {
                       : "Funds stay reserved until each delivery is reviewed or the agreed timer completes."}
                   </p>
                 </div>
-                <div className="rounded-2xl border border-[#5B6CFF]/40 bg-[#5B6CFF]/10 p-3.5">
+                <div className="rounded-2xl border border-vault-border-strong bg-vault-elevated p-3.5">
                   <div className="font-bold text-vault-text">
                     {lang === "es"
                       ? "Privacidad total de tus archivos"
@@ -606,14 +606,14 @@ export default function VaultDetailPage() {
 
         {/* Right 4 Columns: Sticky "¿Qué sigue?" Single Recommended Action Panel */}
         <aside className="vault-card rounded-3xl p-6 lg:sticky lg:top-24 lg:col-span-4">
-          <div className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-[#22D3EE]">
+          <div className="flex items-center gap-2 text-sm font-semibold text-vault-text">
             <ShieldCheck className="h-4 w-4" strokeWidth={1.75} />
             <span>{lang === "es" ? "¿Qué sigue?" : "What happens next?"}</span>
           </div>
 
           {disputedMs ? (
             <div className="mt-4">
-              <h2 className="font-display text-lg font-bold text-vault-text">
+              <h2 className="font-display text-lg font-extrabold text-vault-text">
                 {lang === "es"
                   ? `Resolver acuerdo en Hito ${disputedMs.number}`
                   : `Resolve split on Milestone ${disputedMs.number}`}
@@ -642,7 +642,7 @@ export default function VaultDetailPage() {
           ) : reviewMs ? (
             roleView === "client" ? (
               <div className="mt-4">
-                <h2 className="font-display text-lg font-bold text-vault-text">
+                <h2 className="font-display text-lg font-extrabold text-vault-text">
                   {lang === "es"
                     ? `Revisar Entrega ${reviewMs.number}`
                     : `Review Delivery ${reviewMs.number}`}
@@ -674,7 +674,7 @@ export default function VaultDetailPage() {
                       milestoneId: reviewMs.id,
                     })
                   }
-                  className="mt-2.5 flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-2xl text-xs font-semibold text-vault-muted hover:text-[#FF6B6B]"
+                  className="mt-2.5 flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-2xl text-xs font-semibold text-vault-muted hover:text-vault-danger"
                 >
                   <AlertTriangle className="h-3.5 w-3.5" />
                   {lang === "es"
@@ -684,7 +684,7 @@ export default function VaultDetailPage() {
               </div>
             ) : (
               <div className="mt-4">
-                <h2 className="font-display text-lg font-bold text-vault-text">
+                <h2 className="font-display text-lg font-extrabold text-vault-text">
                   {lang === "es"
                     ? "Tu entrega está en revisión"
                     : "Your delivery is under review"}
@@ -695,12 +695,12 @@ export default function VaultDetailPage() {
                         "en-US"
                       )} ${
                         vault.currency
-                      } se liberarán solos si el cliente no responde a tiempo.`
+                      } podrás cobrarlos si el cliente no responde a tiempo.`
                     : `Your proof is sealed and $${reviewMs.amountUsdc.toLocaleString(
                         "en-US"
                       )} ${
                         vault.currency
-                      } will auto-release if the client does not respond.`}
+                      } can be claimed if the client does not respond in time.`}
                 </p>
                 <VaultButton
                   variant="primary"
@@ -716,7 +716,7 @@ export default function VaultDetailPage() {
           ) : actionableWorkMs ? (
             roleView === "freelancer" ? (
               <div className="mt-4">
-                <h2 className="font-display text-lg font-bold text-vault-text">
+                <h2 className="font-display text-lg font-extrabold text-vault-text">
                   {lang === "es"
                     ? `Registrar Entrega ${actionableWorkMs.number}`
                     : `Log Delivery ${actionableWorkMs.number}`}
@@ -748,7 +748,7 @@ export default function VaultDetailPage() {
               </div>
             ) : (
               <div className="mt-4">
-                <h2 className="font-display text-lg font-bold text-vault-text">
+                <h2 className="font-display text-lg font-extrabold text-vault-text">
                   {lang === "es"
                     ? `Esperando entrega del Hito ${actionableWorkMs.number}`
                     : `Awaiting Milestone ${actionableWorkMs.number} delivery`}
@@ -762,7 +762,7 @@ export default function VaultDetailPage() {
             )
           ) : (
             <div className="mt-4">
-              <h2 className="font-display text-lg font-bold text-[#34D399]">
+              <h2 className="font-display text-lg font-extrabold text-vault-success">
                 {lang === "es"
                   ? "Proyecto 100% liquidado"
                   : "Project 100% settled"}

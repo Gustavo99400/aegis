@@ -79,22 +79,22 @@ export default function VerifyProofPage() {
             <IconVerifyScanner size={30} />
           </IconBadge>
         </div>
-        <span className="inline-flex items-center gap-2 rounded-full border border-[#22D3EE]/35 bg-[#22D3EE]/10 px-3.5 py-1 font-mono text-xs font-semibold text-[#22D3EE]">
+        <h1 className="font-display text-4xl font-extrabold text-vault-text sm:text-5xl">
+          {lang === "es"
+            ? "Verificar una entrega"
+            : "Verify a delivery"}
+        </h1>
+        <p className="mx-auto mt-3 max-w-2xl text-[15px] leading-relaxed text-vault-muted">
+          {lang === "es"
+            ? "Comprueba si el archivo que recibiste es el mismo que se registró en el acuerdo. La huella se calcula en tu dispositivo; el documento no se sube."
+            : "Check whether the file you received is the one registered in the agreement. The fingerprint is computed on your device; the document is not uploaded."}
+        </p>
+        <span className="mt-3 inline-flex items-center gap-1.5 text-sm text-vault-muted">
           <Lock className="h-3.5 w-3.5" strokeWidth={1.75} />
           {lang === "es"
-            ? "Verificador Público · Sin inicio de sesión"
-            : "Public Verifier · No login required"}
+            ? "Cualquiera puede verificar, sin iniciar sesión"
+            : "Anyone can verify, no sign-in needed"}
         </span>
-        <h1 className="mt-4 font-display text-3xl font-bold text-vault-text sm:text-4xl">
-          {lang === "es"
-            ? "Verificar autenticidad de una entrega"
-            : "Verify deliverable authenticity"}
-        </h1>
-        <p className="mx-auto mt-2 max-w-2xl text-sm text-vault-muted">
-          {lang === "es"
-            ? "Comprueba al instante si el archivo que recibiste es exactamente el original registrado en el acuerdo. Todo se revisa en tu dispositivo sin subir el documento."
-            : "Instantly check whether a received file matches the exact original registered in the agreement. Everything runs on your device without uploading."}
-        </p>
       </div>
 
       {/* Quick Demo Presets */}
@@ -102,7 +102,7 @@ export default function VerifyProofPage() {
         <button
           type="button"
           onClick={loadAuthenticSample}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-2xl border border-[#34D399]/35 bg-[#34D399]/10 px-4 py-2 text-xs font-semibold text-[#34D399] transition hover:bg-[#34D399]/20"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-2xl border border-vault-success/35 bg-vault-success/10 px-4 py-2 text-xs font-semibold text-vault-success transition hover:bg-vault-success/20"
         >
           <Sparkles className="h-3.5 w-3.5" strokeWidth={1.75} />
           {lang === "es"
@@ -112,7 +112,7 @@ export default function VerifyProofPage() {
         <button
           type="button"
           onClick={loadTamperedSample}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-2xl border border-[#FF6B6B]/35 bg-[#FF6B6B]/10 px-4 py-2 text-xs font-semibold text-[#FF6B6B] transition hover:bg-[#FF6B6B]/20"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-2xl border border-vault-danger/35 bg-vault-danger/10 px-4 py-2 text-xs font-semibold text-vault-danger transition hover:bg-vault-danger/20"
         >
           <FileWarning className="h-3.5 w-3.5" strokeWidth={1.75} />
           {lang === "es"
@@ -123,9 +123,9 @@ export default function VerifyProofPage() {
 
       {/* Dropzone + Manual Hash Input */}
       <div className="vault-card mt-8 rounded-3xl p-6 sm:p-8">
-        <label className="flex min-h-[150px] cursor-pointer flex-col items-center justify-center rounded-3xl border-2 border-dashed border-vault-border bg-vault-elevated/45 p-6 text-center transition hover:border-[#22D3EE]">
-          <Upload className="h-7 w-7 text-[#22D3EE]" strokeWidth={1.5} />
-          <span className="mt-3 font-display text-base font-bold text-vault-text">
+        <label className="flex min-h-[150px] cursor-pointer flex-col items-center justify-center rounded-3xl border-2 border-dashed border-vault-border bg-vault-elevated/45 p-6 text-center transition hover:border-vault-cyan">
+          <Upload className="h-7 w-7 text-vault-text" strokeWidth={1.5} />
+          <span className="mt-3 font-display text-base font-extrabold text-vault-text">
             {lang === "es"
               ? "Arrastra el archivo recibido para comprobar su huella"
               : "Drop the received file to verify its fingerprint"}
@@ -165,15 +165,15 @@ export default function VerifyProofPage() {
           className="mt-8"
         >
           {matchedProof ? (
-            <div className="rounded-3xl border-2 border-[#34D399]/60 bg-[#34D399]/[0.08] p-6 sm:p-8">
+            <div className="rounded-3xl border-2 border-vault-success/60 bg-vault-success/[0.08] p-6 sm:p-8">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-3.5">
                   <CheckCircle2
-                    className="h-11 w-11 shrink-0 text-[#34D399]"
+                    className="h-11 w-11 shrink-0 text-vault-success"
                     strokeWidth={1.75}
                   />
                   <div>
-                    <div className="font-display text-2xl font-bold tracking-tight text-[#34D399] sm:text-3xl">
+                    <div className="font-display text-2xl font-extrabold tracking-tight text-vault-success sm:text-3xl">
                       {lang === "es" ? "COINCIDE" : "MATCH VERIFIED"}
                     </div>
                     <p className="text-sm font-medium text-vault-text">
@@ -217,7 +217,7 @@ export default function VerifyProofPage() {
                 <div className="flex items-end justify-start sm:justify-end">
                   <Link
                     href={`/vaults/${matchedProof.vaultId}`}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#5B6CFF]/15 px-3.5 py-2 font-semibold text-[#22D3EE] transition hover:bg-[#5B6CFF]/25"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-vault-elevated px-3.5 py-2 font-semibold text-vault-cyan transition hover:bg-vault-elevated"
                   >
                     <span>
                       {lang === "es" ? "Abrir bóveda asociada" : "Open associated vault"}
@@ -232,15 +232,15 @@ export default function VerifyProofPage() {
               </div>
             </div>
           ) : (
-            <div className="rounded-3xl border-2 border-[#FF6B6B]/60 bg-[#FF6B6B]/[0.08] p-6 sm:p-8">
+            <div className="rounded-3xl border-2 border-vault-danger/60 bg-vault-danger/[0.08] p-6 sm:p-8">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-3.5">
                   <XCircle
-                    className="h-11 w-11 shrink-0 text-[#FF6B6B]"
+                    className="h-11 w-11 shrink-0 text-vault-danger"
                     strokeWidth={1.75}
                   />
                   <div>
-                    <div className="font-display text-2xl font-bold tracking-tight text-[#FF6B6B] sm:text-3xl">
+                    <div className="font-display text-2xl font-extrabold tracking-tight text-vault-danger sm:text-3xl">
                       {lang === "es" ? "NO COINCIDE" : "NO MATCH"}
                     </div>
                     <p className="text-sm font-medium text-vault-text">

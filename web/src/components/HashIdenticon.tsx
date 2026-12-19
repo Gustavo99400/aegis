@@ -9,11 +9,12 @@ interface HashIdenticonProps {
 }
 
 const PALETTE = [
-  "#5B6CFF", // Electric Indigo
-  "#22D3EE", // Stellar Cyan
-  "#34D399", // Emerald Released
-  "#F5B84B", // Vault Amber
-  "#818CF8", // Soft Periwinkle
+  // Theme tokens only (no violet): ink, brand green, ink blue, ochre, muted ink
+  "var(--vault-text)",
+  "var(--vault-primary)",
+  "var(--vault-cyan)",
+  "var(--vault-amber)",
+  "var(--vault-muted)",
 ];
 
 /**

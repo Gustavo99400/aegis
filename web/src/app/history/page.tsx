@@ -71,28 +71,28 @@ export default function HistoryPage() {
     switch (type) {
       case "funding":
         return (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F5B84B]/15 px-2.5 py-1 text-xs font-semibold text-[#F5B84B]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-vault-amber/15 px-2.5 py-1 text-xs font-semibold text-vault-amber">
             <Lock className="h-3.5 w-3.5" strokeWidth={1.75} />
             {lang === "es" ? "Fondeo" : "Vault funded"}
           </span>
         );
       case "proof_anchored":
         return (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#22D3EE]/15 px-2.5 py-1 text-xs font-semibold text-[#22D3EE]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-vault-cyan/15 px-2.5 py-1 text-xs font-semibold text-vault-cyan">
             <FileCheck2 className="h-3.5 w-3.5" strokeWidth={1.75} />
             {lang === "es" ? "Prueba anclada" : "Proof anchored"}
           </span>
         );
       case "dispute_split":
         return (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#5B6CFF]/20 px-2.5 py-1 text-xs font-semibold text-[#22D3EE]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-vault-elevated px-2.5 py-1 text-xs font-semibold text-vault-cyan">
             <Scale className="h-3.5 w-3.5" strokeWidth={1.75} />
             {lang === "es" ? "Acuerdo parcial" : "Split settlement"}
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#34D399]/15 px-2.5 py-1 text-xs font-semibold text-[#34D399]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-vault-success/15 px-2.5 py-1 text-xs font-semibold text-vault-success">
             <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.75} />
             {lang === "es" ? "Pago liberado" : "Payment released"}
           </span>
@@ -104,7 +104,7 @@ export default function HistoryPage() {
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl font-bold text-vault-text">
+          <h1 className="font-display text-3xl font-extrabold text-vault-text">
             {lang === "es" ? "Historial y Recibos" : "History & Receipts"}
           </h1>
           <p className="mt-1 text-sm text-vault-muted">
@@ -154,7 +154,7 @@ export default function HistoryPage() {
               onClick={() => setTypeFilter(f.id)}
               className={`min-h-[36px] rounded-xl px-3 font-semibold transition ${
                 typeFilter === f.id
-                  ? "bg-[#5B6CFF] text-white"
+                  ? "bg-vault-text text-vault-bg"
                   : "text-vault-muted hover:text-vault-text"
               }`}
             >
@@ -189,7 +189,7 @@ export default function HistoryPage() {
                     onClick={() => setSelectedTx(tx)}
                     className={`cursor-pointer transition ${
                       isSelected
-                        ? "bg-[#5B6CFF]/12"
+                        ? "bg-vault-elevated"
                         : "hover:bg-vault-elevated/50"
                     }`}
                   >
@@ -227,19 +227,19 @@ export default function HistoryPage() {
           {selectedTx ? (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <span className="flex items-center gap-2 font-display text-base font-bold text-vault-text">
+                <span className="flex items-center gap-2 font-display text-base font-extrabold text-vault-text">
                   <IconReceiptCheck size={20} />
                   {selectedTx.id}
                 </span>
-                <span className="font-mono text-xs text-[#34D399]">
+                <span className="font-mono text-xs text-vault-success">
                   {selectedTx.settlementSeconds} s
                 </span>
               </div>
 
               <div>
-                <div className="font-display text-2xl font-bold tabular-nums text-vault-text">
+                <div className="font-display text-2xl font-extrabold tabular-nums text-vault-text">
                   ${selectedTx.amountUsdc.toLocaleString("en-US")}{" "}
-                  <span className="text-sm text-[#22D3EE]">
+                  <span className="text-sm text-vault-cyan">
                     {selectedTx.currency}
                   </span>
                 </div>
@@ -272,7 +272,7 @@ export default function HistoryPage() {
               )}
 
               <div className="flex items-center justify-between pt-2 text-xs">
-                <span className="inline-flex items-center gap-1 font-mono text-[#22D3EE]">
+                <span className="inline-flex items-center gap-1 font-mono text-vault-cyan">
                   {lang === "es" ? "Registro" : "Record"} #{selectedTx.ledgerNumber.toLocaleString("en-US")}
                   <ExternalLink className="h-3.5 w-3.5" />
                 </span>

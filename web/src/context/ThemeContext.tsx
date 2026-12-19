@@ -2,8 +2,9 @@
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { MotionConfig } from "framer-motion";
+import { THEME_STORAGE_KEY, type ThemeMode } from "@/lib/theme";
 
-export type ThemeMode = "dark" | "light";
+export type { ThemeMode };
 
 interface ThemeContextValue {
   theme: ThemeMode;
@@ -12,24 +13,24 @@ interface ThemeContextValue {
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
-  theme: "dark",
+  theme: "light",
   setTheme: () => {},
   toggleTheme: () => {},
 });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  // Spec: Dark mode ("Bóveda estelar" #05070F) by default + full light mode
-  const [theme, setThemeState] = useState<ThemeMode>("dark");
+  // "Talonario": light paper by default, dark as a composed alternative.
+  // The boot script in layout.tsx already applied a saved dark choice before paint.
+  const [theme, setThemeState] = useState<ThemeMode>("light");
 
   useEffect(() => {
     try {
-      const saved = window.localStorage.getItem("aegis_vault_theme");
-      const initial: ThemeMode =
-        saved === "light" || saved === "dark" ? saved : "dark";
+      const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+      const initial: ThemeMode = saved === "dark" ? "dark" : "light";
       setThemeState(initial);
       document.documentElement.classList.toggle("dark", initial === "dark");
     } catch {
-      document.documentElement.classList.add("dark");
+      // Storage unavailable: stay on the light default.
     }
   }, []);
 
@@ -39,7 +40,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       document.documentElement.classList.toggle("dark", next === "dark");
     }
     try {
-      window.localStorage.setItem("aegis_vault_theme", next);
+      window.localStorage.setItem(THEME_STORAGE_KEY, next);
     } catch {
       // ignore
     }

@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import { motion } from "framer-motion";
 
 export type RingSegmentState =
   | "pending"
@@ -31,13 +30,13 @@ interface VaultRingProps {
 }
 
 const STATE_COLOR: Record<RingSegmentState, string> = {
-  pending: "#475569",
-  in_vault: "#F5B84B",
-  in_progress: "#F5B84B",
-  proof_anchored: "#22D3EE",
-  in_review: "#22D3EE",
-  released: "#34D399",
-  disputed: "#FF6B6B",
+  pending: "rgb(var(--vault-muted-rgb) / 0.35)",
+  in_vault: "var(--vault-amber)",
+  in_progress: "var(--vault-amber)",
+  proof_anchored: "var(--vault-cyan)",
+  in_review: "var(--vault-cyan)",
+  released: "var(--vault-success)",
+  disputed: "var(--vault-danger)",
 };
 
 function polarToCartesian(cx: number, cy: number, r: number, angleDeg: number) {
@@ -74,9 +73,8 @@ function describeArc(
 }
 
 /**
- * Elemento Firma 1: "Anillo de Bóveda"
- * Segmented orbital ring where each arc represents a milestone state:
- * Slate = pending, Amber = protected in vault, Cyan = proof anchored, Green = released, Coral = disputed.
+ * Milestone gauge: one flat arc per milestone, coloured by state (pending muted,
+ * held ochre, delivered ink blue, paid green, dispute red). No glow (DESIGN.md).
  */
 export default function VaultRing({
   segments,
@@ -93,9 +91,8 @@ export default function VaultRing({
   const cx = size / 2;
   const cy = size / 2;
   const radius = (size - strokeWidth * 2.4) / 2;
-  const innerOrbit = Math.max(12, radius - strokeWidth * 1.35);
 
-  const gapDeg = count === 1 ? 0 : Math.min(12, 36 / count);
+  const gapDeg = count === 1 ? 0 : Math.min(8, 24 / count);
   const stepDeg = 360 / count;
 
   const activeIdx = highlightIndex !== null ? highlightIndex : hoveredIdx;
@@ -115,17 +112,6 @@ export default function VaultRing({
         aria-label="Anillo de Bóveda por hitos"
         className="overflow-visible"
       >
-        {/* Subtle inner precision orbit */}
-        <circle
-          cx={cx}
-          cy={cy}
-          r={innerOrbit}
-          fill="none"
-          stroke="currentColor"
-          className="text-vault-muted/20"
-          strokeWidth={1}
-          strokeDasharray="3 4"
-        />
 
         {/* Background base track */}
         <circle
@@ -134,7 +120,7 @@ export default function VaultRing({
           r={radius}
           fill="none"
           stroke="currentColor"
-          className="text-vault-muted/15"
+          className="text-vault-muted/10"
           strokeWidth={strokeWidth}
         />
 
@@ -146,7 +132,7 @@ export default function VaultRing({
 
           if (count === 1) {
             return (
-              <motion.circle
+              <circle
                 key={seg.id}
                 cx={cx}
                 cy={cy}
@@ -154,9 +140,6 @@ export default function VaultRing({
                 fill="none"
                 stroke={color}
                 strokeWidth={isFocused ? strokeWidth + 2 : strokeWidth}
-                initial={{ opacity: 0.5 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.35 }}
               />
             );
           }
@@ -170,26 +153,13 @@ export default function VaultRing({
               onMouseLeave={() => interactive && setHoveredIdx(null)}
               className={interactive ? "cursor-pointer" : ""}
             >
-              {/* Soft glow halo for non-pending segments */}
-              {seg.state !== "pending" && (
-                <path
-                  d={pathD}
-                  fill="none"
-                  stroke={color}
-                  strokeWidth={strokeWidth + 4}
-                  strokeLinecap="round"
-                  opacity={isFocused ? 0.38 : 0.16}
-                />
-              )}
-              <motion.path
+              <path
                 d={pathD}
                 fill="none"
                 stroke={color}
-                strokeWidth={isFocused ? strokeWidth + 2.5 : strokeWidth}
-                strokeLinecap="round"
-                initial={{ opacity: 0, scale: 0.96 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.35, delay: idx * 0.05 }}
+                strokeWidth={isFocused ? strokeWidth + 2 : strokeWidth}
+                strokeLinecap="butt"
+                style={{ transition: "stroke-width 160ms var(--ease-out)" }}
               />
             </g>
           );
@@ -212,7 +182,7 @@ export default function VaultRing({
             <>
               {centerLabel && (
                 <span
-                  className={`font-display font-bold tabular-nums text-vault-text ${
+                  className={`font-display font-extrabold tabular-nums text-vault-text ${
                     size >= 180
                       ? "text-xl"
                       : size >= 110

@@ -3,116 +3,233 @@
 @tailwind utilities;
 
 /* ==========================================================================
-   DESIGN TOKENS — "BÓVEDA ESTELAR" (Light Mode + Dark Mode Default)
+   DESIGN TOKENS — "TALONARIO" · palette Esmeralda (see /DESIGN.md)
+   White paper, green-black ink, one brand green (Esmeralda), hairline rules.
+   Paid = the brand green: the same colour as the advancing arm of the logo.
+   Light is the default theme; dark is composed separately, not inverted.
+
+   Every colour exists as a hex value (--vault-cyan) for plain CSS and SVG, and
+   as RGB channels (--vault-cyan-rgb) so Tailwind can apply alpha
+   (`bg-vault-cyan/15`). Components use these tokens, never raw hex.
+
+   Historical token names are kept so every screen follows the new palette:
+   --vault-cyan = delivered / in review (ink blue), --vault-amber = held in
+   the contract (ochre), --vault-success = paid, --vault-danger = dispute.
    ========================================================================== */
 
 :root {
   color-scheme: light;
-  --font-inter: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-space: "Space Grotesk", "Inter", system-ui, sans-serif;
-  --font-jetbrains: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* --font-archivo and --font-plex-mono are set by next/font on <html> (layout.tsx). */
 
-  /* Complete Light Theme Tokens */
-  --vault-bg: #F4F6FB;
+  /* Motion (Emil Kowalski curves): ease-out for enter/feedback, in-out for movement */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  --vault-bg: #F6F6F3;
   --vault-surface: #FFFFFF;
-  --vault-elevated: #EBF0FA;
-  --vault-border: rgba(15, 23, 42, 0.1);
-  --vault-border-strong: rgba(91, 108, 255, 0.28);
-  --vault-text: #0B1020;
-  --vault-muted: #516082;
-  --vault-primary: #4B5CF0;
-  --vault-primary-fg: #FFFFFF;
-  --vault-cyan: #0891B2;
-  --vault-amber: #D99014;
-  --vault-success: #059669;
-  --vault-danger: #E5484D;
-  --vault-dot: rgba(15, 23, 42, 0.085);
-  --vault-shadow: 0 16px 40px -16px rgba(11, 16, 32, 0.1);
+  --vault-elevated: #EEEEEA;
+  --vault-border: rgba(11, 38, 32, 0.12);
+  --vault-border-strong: rgba(11, 38, 32, 0.28);
+  --vault-text: #0B2620;
+  --vault-muted: #55605C;
+  --vault-primary: #0A7A55;
+  --vault-primary-ink: #086A4A;
+  --vault-on-primary: #FFFFFF;
+  --vault-cyan: #1D4ED8;
+  --vault-amber: #9A5800;
+  --vault-success: #0A7A55;
+  --vault-danger: #C0262D;
+  --vault-on-accent: #FFFFFF;
+
+  --vault-text-rgb: 11 38 32;
+  --vault-muted-rgb: 85 96 92;
+  --vault-primary-rgb: 10 122 85;
+  --vault-primary-ink-rgb: 8 106 74;
+  --vault-on-primary-rgb: 255 255 255;
+  --vault-cyan-rgb: 29 78 216;
+  --vault-amber-rgb: 154 88 0;
+  --vault-success-rgb: 10 122 85;
+  --vault-danger-rgb: 192 38 45;
+  --vault-on-accent-rgb: 255 255 255;
+
+  /* Elevation is a hairline border; shadows only for overlays */
+  --vault-shadow: 0 1px 0 rgba(11, 38, 32, 0.04);
+  --vault-shadow-overlay: 0 1px 2px rgba(11, 38, 32, 0.06), 0 16px 40px -12px rgba(11, 38, 32, 0.22);
 }
 
 .dark {
   color-scheme: dark;
 
-  /* Exact Spec Dark Theme Tokens ("Bóveda Estelar") */
-  --vault-bg: #05070F;
-  --vault-surface: #0B1020;
-  --vault-elevated: #121A33;
-  --vault-border: rgba(234, 240, 255, 0.09);
-  --vault-border-strong: rgba(91, 108, 255, 0.38);
-  --vault-text: #EAF0FF;
-  --vault-muted: #93A0C2;
-  --vault-primary: #5B6CFF;
-  --vault-primary-fg: #FFFFFF;
-  --vault-cyan: #22D3EE;
-  --vault-amber: #F5B84B;
-  --vault-success: #34D399;
-  --vault-danger: #FF6B6B;
-  --vault-dot: rgba(147, 160, 194, 0.13);
-  --vault-shadow: 0 22px 50px -18px rgba(0, 0, 0, 0.72);
+  --vault-bg: #0B1412;
+  --vault-surface: #121D1A;
+  --vault-elevated: #1A2824;
+  --vault-border: rgba(238, 243, 240, 0.11);
+  --vault-border-strong: rgba(238, 243, 240, 0.26);
+  --vault-text: #EEF3F0;
+  --vault-muted: #9DAAA5;
+  --vault-primary: #4FD6A2;
+  --vault-primary-ink: #6FE0B4;
+  --vault-on-primary: #0B2620;
+  --vault-cyan: #86A8FF;
+  --vault-amber: #F2B544;
+  --vault-success: #4FD6A2;
+  --vault-danger: #FF7B7B;
+  --vault-on-accent: #0B2620;
+
+  --vault-text-rgb: 238 243 240;
+  --vault-muted-rgb: 157 170 165;
+  --vault-primary-rgb: 79 214 162;
+  --vault-primary-ink-rgb: 111 224 180;
+  --vault-on-primary-rgb: 11 38 32;
+  --vault-cyan-rgb: 134 168 255;
+  --vault-amber-rgb: 242 181 68;
+  --vault-success-rgb: 79 214 162;
+  --vault-danger-rgb: 255 123 123;
+  --vault-on-accent-rgb: 11 38 32;
+
+  --vault-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
+  --vault-shadow-overlay: 0 1px 2px rgba(0, 0, 0, 0.5), 0 20px 48px -16px rgba(0, 0, 0, 0.8);
 }
 
 html {
   scroll-behavior: smooth;
   background-color: var(--vault-bg);
   color: var(--vault-text);
+  accent-color: var(--vault-primary);
+  scrollbar-color: rgb(var(--vault-muted-rgb) / 0.4) transparent;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
   background-color: var(--vault-bg);
   color: var(--vault-text);
+  caret-color: var(--vault-primary-ink);
   overflow-x: hidden;
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  font-variant-numeric: tabular-nums;
   transition: background-color 220ms ease, color 220ms ease;
 }
 
-/* Accessible visible keyboard focus */
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+/* Display voice: Archivo at a condensed width, heavy, tight. Requires the
+   variable font's wdth axis (loaded in layout.tsx). */
+.font-display {
+  font-stretch: 78%;
+  letter-spacing: -0.02em;
+}
+
 *:focus-visible {
-  outline: 2px solid var(--vault-cyan);
+  outline: 2px solid var(--vault-primary);
   outline-offset: 2px;
-  border-radius: 8px;
 }
 
 ::selection {
-  background: rgba(91, 108, 255, 0.28);
+  background: rgb(var(--vault-primary-rgb) / 0.25);
   color: var(--vault-text);
 }
 
-/* Faint Orbital Dot Matrix Background */
+.tabular-nums,
+.font-mono {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Kept as a no-op for old markup: the dot grid was decoration, not a surface */
 .vault-dot-grid {
-  background-image: radial-gradient(var(--vault-dot) 1px, transparent 1px);
-  background-size: 24px 24px;
-  mask-image: radial-gradient(
-    ellipse 85% 70% at 50% 20%,
-    #000 45%,
-    transparent 100%
-  );
+  display: none;
 }
 
-/* Fine Tactile Noise Grain */
-.vault-noise {
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.026'/%3E%3C/svg%3E");
-}
-
-/* Surface & Controlled Glass Cards (16-24px radii, 1px subtle border glow) */
+/* Surface: hairline border, no glow */
 .vault-card {
   background-color: var(--vault-surface);
   border: 1px solid var(--vault-border);
-  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.06), var(--vault-shadow);
+  box-shadow: var(--vault-shadow);
 }
 
+/* The sticky header and mobile bar: solid paper, not frosted glass */
 .vault-glass {
-  background-color: color-mix(in srgb, var(--vault-surface) 84%, transparent);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid var(--vault-border);
-  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.07), var(--vault-shadow);
+  background-color: var(--vault-bg);
 }
 
-/* Custom Tactile Range Slider */
+.vault-overlay {
+  box-shadow: var(--vault-shadow-overlay);
+}
+
+/* Signature: the perforation between milestone stubs (talonario) */
+.vault-perforation {
+  position: relative;
+  border-left: 1.5px dashed var(--vault-border-strong);
+}
+
+.vault-perforation::before,
+.vault-perforation::after {
+  content: "";
+  position: absolute;
+  left: -7px;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--vault-bg);
+  border: 1px solid var(--vault-border);
+}
+
+.vault-perforation::before {
+  top: -7px;
+}
+
+.vault-perforation::after {
+  bottom: -7px;
+}
+
+/* Horizontal variant for stubs stacked in a column */
+.vault-perforation-h {
+  border-top: 1.5px dashed var(--vault-border-strong);
+}
+
+/* Pressable feedback (Emil: scale 0.97 on press, ease-out, specific properties) */
+.vault-press {
+  transition-property: transform, background-color, border-color, color, box-shadow, filter;
+  transition-duration: 160ms;
+  transition-timing-function: var(--ease-out);
+}
+
+.vault-press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* One-time entrance for a page's hero. Runs on first paint (no hydration wait);
+   "backwards" fill: once finished the element drops back to its own styles,
+   so no filter or transform layer is left behind on the text. */
+@keyframes vault-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+.vault-enter {
+  animation: vault-enter 520ms var(--ease-out) backwards;
+}
+
+/* Range slider */
 input[type="range"].vault-slider {
   -webkit-appearance: none;
   appearance: none;
-  height: 8px;
+  height: 6px;
   border-radius: 999px;
   background: var(--vault-elevated);
   border: 1px solid var(--vault-border);
@@ -124,18 +241,30 @@ input[type="range"].vault-slider::-webkit-slider-thumb {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: var(--vault-primary);
-  border: 2px solid #ffffff;
-  box-shadow: 0 0 0 4px rgba(91, 108, 255, 0.22);
+  background: var(--vault-text);
+  border: 3px solid var(--vault-surface);
+  box-shadow: 0 0 0 1px var(--vault-border-strong);
   cursor: pointer;
-  transition: transform 150ms ease;
+  transition: transform 150ms var(--ease-out);
 }
 
-input[type="range"].vault-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.12);
+input[type="range"].vault-slider::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--vault-text);
+  border: 3px solid var(--vault-surface);
+  box-shadow: 0 0 0 1px var(--vault-border-strong);
+  cursor: pointer;
 }
 
-/* Respect prefers-reduced-motion */
+@media (hover: hover) and (pointer: fine) {
+  input[type="range"].vault-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.1);
+  }
+}
+
+/* Reduced motion: movement stops, short opacity/color fades stay */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -145,11 +274,14 @@ input[type="range"].vault-slider::-webkit-slider-thumb:hover {
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-property: opacity, color, background-color, border-color !important;
+    transition-duration: 120ms !important;
+  }
+  .vault-press:active:not(:disabled) {
+    transform: none;
   }
 }
 
-/* Print Styles for Official Settlement Receipt */
 @media print {
   .no-print {
     display: none !important;

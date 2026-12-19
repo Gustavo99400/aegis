@@ -55,8 +55,8 @@ function getNextActionCopy(
         ? `Tu turno: revisar y liberar $${inReview.amountUsdc.toLocaleString("en-US")}`
         : `Your turn: review & release $${inReview.amountUsdc.toLocaleString("en-US")}`
       : lang === "es"
-      ? "Esperando revisión · Cobro automático activo"
-      : "Awaiting review · Auto-payout active";
+      ? "Esperando revisión · el plazo corre a tu favor"
+      : "Awaiting review · the window runs in your favour";
   }
   const active = vault.milestones.find(
     (m) => m.state === "in_progress" || m.state === "in_vault"
@@ -119,8 +119,8 @@ export default function DashboardPage() {
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
       {/* Sign-in Prompt Banner */}
       {!wallet.connected && (
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#F5B84B]/40 bg-[#F5B84B]/10 px-4 py-3 text-xs">
-          <span className="flex items-center gap-2 font-semibold text-[#F5B84B]">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-vault-amber/40 bg-vault-amber/10 px-4 py-3 text-xs">
+          <span className="flex items-center gap-2 font-semibold text-vault-amber">
             <Wallet className="h-4 w-4" strokeWidth={1.75} />
             {t.common.disconnectedBanner}
           </span>
@@ -137,7 +137,7 @@ export default function DashboardPage() {
       {/* Header + Perspective Toggle + Currency + New Agreement */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl font-bold text-vault-text">
+          <h1 className="font-display text-3xl font-extrabold text-vault-text">
             {lang === "es" ? "Mis acuerdos y pagos" : "My agreements & payments"}
           </h1>
           <p className="mt-1 text-sm text-vault-muted">
@@ -159,7 +159,7 @@ export default function DashboardPage() {
               onClick={() => setRoleView("freelancer")}
               className={`min-h-[40px] rounded-xl px-3.5 font-semibold transition ${
                 roleView === "freelancer"
-                  ? "bg-[#5B6CFF] text-white"
+                  ? "bg-vault-text text-vault-bg"
                   : "text-vault-muted hover:text-vault-text"
               }`}
             >
@@ -170,7 +170,7 @@ export default function DashboardPage() {
               onClick={() => setRoleView("client")}
               className={`min-h-[40px] rounded-xl px-3.5 font-semibold transition ${
                 roleView === "client"
-                  ? "bg-[#5B6CFF] text-white"
+                  ? "bg-vault-text text-vault-bg"
                   : "text-vault-muted hover:text-vault-text"
               }`}
             >
@@ -183,7 +183,7 @@ export default function DashboardPage() {
             aria-label={lang === "es" ? "Cotización informativa local" : "Informative local currency"}
             value={preferredFiat}
             onChange={(e) => setPreferredFiat(e.target.value as SupportedFiat)}
-            className="min-h-[42px] rounded-2xl border border-vault-border bg-vault-elevated px-3 text-xs font-bold text-[#22D3EE]"
+            className="min-h-[42px] rounded-2xl border border-vault-border bg-vault-elevated px-3 text-xs font-bold text-vault-cyan"
           >
             <option value="BRL">BRL · Real brasileño (Reflector Testnet)</option>
             <option value="MXN">MXN · Peso mexicano (Reflector Testnet)</option>
@@ -211,17 +211,17 @@ export default function DashboardPage() {
             <IconBadge tone="gold" size="sm">
               <IconVaultLock size={20} />
             </IconBadge>
-            <span className="text-xs font-semibold text-[#F5B84B]">
+            <span className="text-xs font-medium text-vault-muted">
               {lang === "es"
                 ? "Dinero resguardado en bóvedas"
                 : "Money safeguarded in vaults"}
             </span>
           </div>
-          <div className="mt-3 font-display text-3xl font-bold tabular-nums text-vault-text">
+          <div className="mt-3 font-display text-3xl font-extrabold tabular-nums text-vault-text">
             ${totalProtected.toLocaleString("en-US")}{" "}
             <span className="text-sm font-normal text-vault-muted">USD</span>
           </div>
-          <p className="mt-1 text-xs font-medium text-[#22D3EE]">
+          <p className="mt-1 text-xs font-medium text-vault-cyan">
             ≈ {formatReflectorLocalEquivalent(totalProtected, preferredFiat)}{" "}
             <span className="text-vault-muted">
               ·{" "}
@@ -241,13 +241,13 @@ export default function DashboardPage() {
             <IconBadge tone="emerald" size="sm">
               <IconInstantBolt size={20} />
             </IconBadge>
-            <span className="text-xs font-semibold text-[#34D399]">
+            <span className="text-xs font-medium text-vault-muted">
               {lang === "es"
                 ? "Pagos completados este mes"
                 : "Payments completed this month"}
             </span>
           </div>
-          <div className="mt-3 font-display text-3xl font-bold tabular-nums text-vault-text">
+          <div className="mt-3 font-display text-3xl font-extrabold tabular-nums text-vault-text">
             ${totalReleased.toLocaleString("en-US")}{" "}
             <span className="text-sm font-normal text-vault-muted">USD</span>
           </div>
@@ -263,15 +263,15 @@ export default function DashboardPage() {
             <IconBadge tone="cyan" size="sm">
               <IconAutoTimer size={20} />
             </IconBadge>
-            <span className="text-xs font-semibold text-[#22D3EE]">
+            <span className="text-xs font-medium text-vault-muted">
               {lang === "es"
-                ? "Próximo pago automático"
-                : "Next automatic payout"}
+                ? "Próximo plazo que vence"
+                : "Next review window to close"}
             </span>
           </div>
-          <div className="mt-3 font-display text-2xl font-bold tabular-nums text-vault-text">
+          <div className="mt-3 font-display text-2xl font-extrabold tabular-nums text-vault-text">
             $1,800{" "}
-            <span className="font-mono text-sm font-semibold text-[#22D3EE]">
+            <span className="font-mono text-sm font-semibold text-vault-cyan">
               · {lang === "es" ? "en 2 días 14 h" : "in 2d 14h"}
             </span>
           </div>
@@ -320,7 +320,7 @@ export default function DashboardPage() {
                 onClick={() => setFilter(f.id)}
                 className={`min-h-[36px] rounded-xl px-3 font-semibold transition ${
                   filter === f.id
-                    ? "bg-[#5B6CFF]/20 text-[#22D3EE]"
+                    ? "bg-vault-elevated text-vault-cyan"
                     : "text-vault-muted hover:text-vault-text"
                 }`}
               >
@@ -333,7 +333,7 @@ export default function DashboardPage() {
         <button
           type="button"
           onClick={() => setGuideOpen(true)}
-          className="inline-flex min-h-[40px] items-center gap-2 rounded-2xl border border-[#22D3EE]/35 bg-[#22D3EE]/10 px-3.5 py-2 text-xs font-semibold text-[#22D3EE] transition hover:bg-[#22D3EE]/20"
+          className="inline-flex min-h-[40px] items-center gap-2 rounded-2xl border border-vault-border px-3.5 py-2 text-xs font-semibold text-vault-text transition hover:bg-vault-elevated"
         >
           <IconGuideConcierge size={18} />
           <span>
@@ -349,7 +349,7 @@ export default function DashboardPage() {
         {filtered.length === 0 ? (
           <div className="vault-card rounded-3xl p-12 text-center">
             <GeometricVaultIllustration size={116} />
-            <h2 className="mt-4 font-display text-xl font-bold text-vault-text">
+            <h2 className="mt-4 font-display text-xl font-extrabold text-vault-text">
               {lang === "es"
                 ? "No encontramos acuerdos con ese filtro"
                 : "No agreements match that filter"}
@@ -390,7 +390,7 @@ export default function DashboardPage() {
                 <Link
                   key={vault.id}
                   href={`/vaults/${vault.id}`}
-                  className="vault-card group flex flex-col justify-between rounded-3xl p-6 transition hover:-translate-y-0.5 hover:border-[#5B6CFF]/60"
+                  className="vault-card group flex flex-col justify-between rounded-3xl p-6 transition hover:-translate-y-0.5 hover:border-vault-border-strong"
                 >
                   <div>
                     <div className="flex items-start justify-between gap-4">
@@ -416,7 +416,7 @@ export default function DashboardPage() {
                             </span>
                             <StatusChip state={primaryState} />
                           </div>
-                          <h2 className="mt-1.5 font-display text-lg font-bold text-vault-text transition-colors group-hover:text-[#22D3EE]">
+                          <h2 className="mt-1.5 font-display text-lg font-extrabold text-vault-text transition-colors group-hover:text-vault-cyan">
                             {vault.title}
                           </h2>
                         </div>
@@ -442,7 +442,7 @@ export default function DashboardPage() {
                         <span className="text-vault-muted">
                           {lang === "es" ? "Resguardado" : "Safeguarded"}
                         </span>
-                        <div className="mt-0.5 font-mono font-bold tabular-nums text-[#F5B84B]">
+                        <div className="mt-0.5 font-mono font-bold tabular-nums text-vault-amber">
                           $
                           {(vault.totalUsdc - vault.releasedUsdc).toLocaleString(
                             "en-US"
@@ -463,7 +463,7 @@ export default function DashboardPage() {
                   </div>
 
                   <div className="mt-4 flex items-center justify-between gap-2 pt-1 text-xs">
-                    <span className="font-medium text-[#22D3EE]">
+                    <span className="font-medium text-vault-cyan">
                       {nextAction}
                     </span>
                     <span className="inline-flex items-center gap-1 font-semibold text-vault-text transition-transform group-hover:translate-x-1">

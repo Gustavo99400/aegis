@@ -31,7 +31,7 @@ interface DraftMilestone {
   dueDate: string;
 }
 
-const COLORS = ["#5B6CFF", "#22D3EE", "#34D399", "#F5B84B", "#818CF8"];
+const COLORS = ["var(--vault-primary)", "var(--vault-cyan)", "var(--vault-amber)", "var(--vault-text)", "var(--vault-muted)"];
 
 /**
  * Pantalla 4: CREAR BÓVEDA (Wizard de 4 pasos con barra de progreso + animación de cierre de cerradura)
@@ -164,7 +164,7 @@ export default function CreateVaultWizardPage() {
                 disabled={fundingPhase !== "review"}
                 onClick={() => setStep(num)}
                 className={`min-h-[36px] transition ${
-                  active ? "text-[#22D3EE] font-bold" : "text-vault-muted"
+                  active ? "text-vault-cyan font-bold" : "text-vault-muted"
                 }`}
               >
                 {lbl}
@@ -176,7 +176,7 @@ export default function CreateVaultWizardPage() {
           <motion.div
             animate={{ width: `${(step / 4) * 100}%` }}
             transition={{ duration: 0.25 }}
-            className="h-full rounded-full bg-gradient-to-r from-[#5B6CFF] to-[#22D3EE]"
+            className="h-full rounded-full bg-vault-text"
           />
         </div>
       </div>
@@ -186,7 +186,7 @@ export default function CreateVaultWizardPage() {
           ==================================================================== */}
       {step === 1 && (
         <div className="vault-card rounded-3xl p-6 sm:p-8">
-          <h1 className="font-display text-2xl font-bold text-vault-text">
+          <h1 className="font-display text-2xl font-extrabold text-vault-text">
             {lang === "es"
               ? "¿Quiénes participan en este acuerdo?"
               : "Who is participating in this agreement?"}
@@ -205,7 +205,7 @@ export default function CreateVaultWizardPage() {
                 onClick={() => setRole(r)}
                 className={`min-h-[54px] rounded-2xl border p-3.5 text-left text-sm font-bold transition ${
                   role === r
-                    ? "border-[#5B6CFF] bg-[#5B6CFF]/15 text-vault-text"
+                    ? "border-vault-text bg-vault-elevated text-vault-text"
                     : "border-vault-border bg-vault-elevated/40 text-vault-muted"
                 }`}
               >
@@ -288,7 +288,7 @@ export default function CreateVaultWizardPage() {
                       setCounterpartyContact("camila@estudioaustral.cl");
                     }
                   }}
-                  className="font-semibold text-[#22D3EE] underline"
+                  className="font-semibold text-vault-cyan underline"
                 >
                   {inviteMode === "email"
                     ? lang === "es"
@@ -327,7 +327,7 @@ export default function CreateVaultWizardPage() {
         <div className="vault-card rounded-3xl p-6 sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h1 className="font-display text-2xl font-bold text-vault-text">
+              <h1 className="font-display text-2xl font-extrabold text-vault-text">
                 {lang === "es"
                   ? "Divide el pago en entregas claras"
                   : "Split the payment into clear deliveries"}
@@ -369,7 +369,7 @@ export default function CreateVaultWizardPage() {
                       width: `${pct}%`,
                       backgroundColor: COLORS[idx % COLORS.length],
                     }}
-                    className="h-full first:rounded-l-full last:rounded-r-full transition-all"
+                    className="h-full first:rounded-l-full last:rounded-r-full transition-[width] duration-300 ease-out-strong"
                   />
                 );
               })}
@@ -397,7 +397,7 @@ export default function CreateVaultWizardPage() {
                     />
                     <span
                       style={{ backgroundColor: COLORS[idx % COLORS.length] }}
-                      className="inline-flex h-6 w-6 items-center justify-center rounded-full font-mono text-xs font-bold text-[#05070F]"
+                      className="inline-flex h-6 w-6 items-center justify-center rounded-full font-mono text-xs font-bold text-vault-on-accent"
                     >
                       {idx + 1}
                     </span>
@@ -434,7 +434,7 @@ export default function CreateVaultWizardPage() {
                         setMilestones(milestones.filter((x) => x.id !== m.id))
                       }
                       aria-label="Eliminar hito"
-                      className="rounded-lg p-1.5 text-vault-muted hover:text-[#FF6B6B] disabled:opacity-30"
+                      className="rounded-lg p-1.5 text-vault-muted hover:text-vault-danger disabled:opacity-30"
                     >
                       <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                     </button>
@@ -529,10 +529,10 @@ export default function CreateVaultWizardPage() {
           ==================================================================== */}
       {step === 3 && (
         <div className="vault-card rounded-3xl p-6 sm:p-8">
-          <h1 className="font-display text-2xl font-bold text-vault-text">
+          <h1 className="font-display text-2xl font-extrabold text-vault-text">
             {lang === "es"
-              ? "Reglas de protección automática"
-              : "Automatic protection rules"}
+              ? "Plazo de revisión"
+              : "Review window"}
           </h1>
           <p className="mt-1 text-sm text-vault-muted">
             {lang === "es"
@@ -553,9 +553,9 @@ export default function CreateVaultWizardPage() {
                   setShortTestWindow(true);
                   setAutoReleaseDays(1);
                 }}
-                className={`min-h-[48px] rounded-2xl border px-2 font-display text-xs font-bold transition ${
+                className={`min-h-[48px] rounded-2xl border px-2 font-display text-xs font-extrabold transition ${
                   shortTestWindow
-                    ? "border-[#34D399] bg-[#34D399]/15 text-[#34D399]"
+                    ? "border-vault-success bg-vault-success/15 text-vault-success"
                     : "border-vault-border bg-vault-elevated/40 text-vault-muted"
                 }`}
               >
@@ -569,9 +569,9 @@ export default function CreateVaultWizardPage() {
                     setShortTestWindow(false);
                     setAutoReleaseDays(d);
                   }}
-                  className={`min-h-[48px] rounded-2xl border font-display text-sm font-bold transition ${
+                  className={`min-h-[48px] rounded-2xl border font-display text-sm font-extrabold transition ${
                     !shortTestWindow && autoReleaseDays === d
-                      ? "border-[#22D3EE] bg-[#22D3EE]/15 text-[#22D3EE]"
+                      ? "border-vault-cyan bg-vault-cyan/15 text-vault-cyan"
                       : "border-vault-border bg-vault-elevated/40 text-vault-muted"
                   }`}
                 >
@@ -590,7 +590,7 @@ export default function CreateVaultWizardPage() {
             </div>
             <div className="mt-3 grid grid-cols-3 gap-2 text-center">
               <div className="rounded-xl bg-vault-surface p-2.5">
-                <div className="font-mono text-[10px] text-[#22D3EE]">
+                <div className="font-mono text-[10px] text-vault-cyan">
                   {shortTestWindow ? "0 s" : "DÍA 0"}
                 </div>
                 <div className="mt-0.5 font-semibold text-vault-text">
@@ -598,7 +598,7 @@ export default function CreateVaultWizardPage() {
                 </div>
               </div>
               <div className="rounded-xl bg-vault-surface p-2.5">
-                <div className="font-mono text-[10px] text-[#F5B84B]">
+                <div className="font-mono text-[10px] text-vault-amber">
                   {shortTestWindow ? "1 – 60 s" : `DÍAS 1 – ${autoReleaseDays}`}
                 </div>
                 <div className="mt-0.5 font-semibold text-vault-text">
@@ -606,7 +606,7 @@ export default function CreateVaultWizardPage() {
                 </div>
               </div>
               <div className="rounded-xl bg-vault-surface p-2.5">
-                <div className="font-mono text-[10px] text-[#34D399]">
+                <div className="font-mono text-[10px] text-vault-success">
                   {shortTestWindow ? "> 60 s" : `DÍA ${autoReleaseDays}`}
                 </div>
                 <div className="mt-0.5 font-semibold text-vault-text">
@@ -638,7 +638,7 @@ export default function CreateVaultWizardPage() {
                 type="checkbox"
                 checked={requireHashProof}
                 onChange={(e) => setRequireHashProof(e.target.checked)}
-                className="h-5 w-5 rounded accent-[#5B6CFF]"
+                className="h-5 w-5 rounded accent-vault-primary"
               />
             </label>
 
@@ -697,7 +697,7 @@ export default function CreateVaultWizardPage() {
             <>
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <h1 className="font-display text-2xl font-bold text-vault-text">
+                  <h1 className="font-display text-2xl font-extrabold text-vault-text">
                     {lang === "es"
                       ? "Confirma y deposita en la bóveda"
                       : "Confirm & deposit into vault"}
@@ -736,7 +736,7 @@ export default function CreateVaultWizardPage() {
                       ? "Tarifa propuesta del protocolo (0,5% al liberar)"
                       : "Proposed protocol fee (0.5% on release)"}
                   </span>
-                  <span className="font-mono text-[#34D399]">
+                  <span className="font-mono text-vault-success">
                     ${aegisFee} {currency}{" "}
                     <span className="text-xs text-vault-muted line-through">
                       (ref. 8%: ${legacyFee})
@@ -761,7 +761,7 @@ export default function CreateVaultWizardPage() {
                       ? "Tiempo observado en Testnet"
                       : "Observed finality on Testnet"}
                   </span>
-                  <span className="font-mono text-[#22D3EE]">
+                  <span className="font-mono text-vault-cyan">
                     {lang === "es"
                       ? "~4,85 s (sujeto a condiciones de red)"
                       : "~4.85 s (network-dependent)"}
@@ -770,23 +770,23 @@ export default function CreateVaultWizardPage() {
               </div>
 
               {/* Trust Checklist */}
-              <div className="mt-5 space-y-2 rounded-2xl border border-[#34D399]/30 bg-[#34D399]/[0.06] p-4 text-xs text-vault-text">
+              <div className="mt-5 space-y-2 rounded-2xl border border-vault-success/30 bg-vault-success/[0.06] p-4 text-xs text-vault-text">
                 <div className="flex items-center gap-2 font-semibold">
                   <CheckCircle2
-                    className="h-4 w-4 text-[#34D399]"
+                    className="h-4 w-4 text-vault-success"
                     strokeWidth={1.75}
                   />
                   <span>{t.common.smartContractProtected}</span>
                 </div>
                 <div className="flex items-center gap-2 font-semibold">
                   <CheckCircle2
-                    className="h-4 w-4 text-[#34D399]"
+                    className="h-4 w-4 text-vault-success"
                     strokeWidth={1.75}
                   />
                   <span>
                     {lang === "es"
-                      ? `Liberación automática activa a los ${autoReleaseDays} días sin respuesta.`
-                      : `Auto-release armed after ${autoReleaseDays} days without response.`}
+                      ? `Si no hay respuesta en ${autoReleaseDays} días, podrás cobrar la entrega.`
+                      : `With no response in ${autoReleaseDays} days, you can claim the milestone.`}
                   </span>
                 </div>
               </div>
@@ -822,14 +822,14 @@ export default function CreateVaultWizardPage() {
                     cx="55"
                     cy="55"
                     r="48"
-                    stroke={fundingPhase === "locked" ? "#F5B84B" : "#5B6CFF"}
+                    stroke={fundingPhase === "locked" ? "var(--vault-amber)" : "var(--vault-primary)"}
                     strokeWidth="3"
                     strokeDasharray={fundingPhase === "locked" ? "none" : "6 6"}
                   />
                   {/* Animated Lock Shackle Closing */}
                   <motion.path
                     d="M41 50V40C41 32.268 47.268 26 55 26C62.732 26 69 32.268 69 40V50"
-                    stroke="#F5B84B"
+                    stroke="var(--vault-amber)"
                     strokeWidth="3.5"
                     strokeLinecap="round"
                     initial={{ y: -9 }}
@@ -842,20 +842,20 @@ export default function CreateVaultWizardPage() {
                     width="40"
                     height="30"
                     rx="7"
-                    fill="#121A33"
-                    stroke="#F5B84B"
+                    fill="var(--vault-elevated)"
+                    stroke="var(--vault-amber)"
                     strokeWidth="2.5"
                   />
                   <circle
                     cx="55"
                     cy="64"
                     r="4"
-                    fill={fundingPhase === "locked" ? "#34D399" : "#22D3EE"}
+                    fill={fundingPhase === "locked" ? "var(--vault-success)" : "var(--vault-cyan)"}
                   />
                 </svg>
               </div>
 
-              <h2 className="mt-4 font-display text-2xl font-bold text-vault-text">
+              <h2 className="mt-4 font-display text-2xl font-extrabold text-vault-text">
                 {fundingPhase === "signing"
                   ? lang === "es"
                     ? "Confirmando tu autorización..."
@@ -866,7 +866,7 @@ export default function CreateVaultWizardPage() {
               </h2>
               <p className="mt-1.5 text-xs text-vault-muted">
                 {fundingPhase === "locked" && (
-                  <span className="inline-flex items-center gap-1.5 text-[#34D399]">
+                  <span className="inline-flex items-center gap-1.5 text-vault-success">
                     <ShieldCheck className="h-4 w-4" />
                     {lang === "es"
                       ? "Abriendo detalle de tu nueva bóveda..."

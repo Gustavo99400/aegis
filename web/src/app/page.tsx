@@ -2,661 +2,790 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
-import {
-  ArrowRight,
-  Lock,
-  Upload,
-  ChevronDown,
-  Sparkles,
-  FileSearch,
-} from "lucide-react";
+import { ArrowRight, ChevronDown, Upload, RotateCcw } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { useMockVaults } from "@/context/MockVaultContext";
-import AegisLogo from "@/components/brand/AegisLogo";
-import {
-  IconBadge,
-  IconVaultLock,
-  IconFileSeal,
-  IconAutoTimer,
-  IconInstantBolt,
-  IconFeeShield,
-  IconNoGhosting,
-  IconFairBalance,
-  IconFreelancerCraft,
-  IconAgencyStages,
-  IconGlobalBuyer,
-  IconGuideConcierge,
-} from "@/components/brand/AegisIcons";
-import VaultRing, { type VaultRingSegment } from "@/components/VaultRing";
 import { HashBlock, VaultButton } from "@/components/ui/Primitives";
 import AutoReleaseCountdown from "@/components/AutoReleaseCountdown";
 import { sha256Hex } from "@/lib/crypto";
+import { formatReflectorLocalEquivalent } from "@/lib/reflector-fx";
 
-const HERO_RING_SEGMENTS: VaultRingSegment[] = [
-  {
-    id: "h1",
-    label: "Hito 1 · Arquitectura",
-    amountUsdc: 1400,
-    state: "released",
-  },
-  {
-    id: "h2",
-    label: "Hito 2 · Diseño UI",
-    amountUsdc: 1800,
-    state: "proof_anchored",
-  },
-  {
-    id: "h3",
-    label: "Hito 3 · Frontend",
-    amountUsdc: 1600,
-    state: "in_vault",
-  },
-  {
-    id: "h4",
-    label: "Hito 4 · QA Final",
-    amountUsdc: 1200,
-    state: "pending",
-  },
+/* ==========================================================================
+   Landing · "Talonario" (see /DESIGN.md)
+   Facts come from the README only: 0.5% fee on released money, 0% on refunds,
+   ~5 s settlement on Stellar, USDC, review window, arbiter, local currencies.
+   The agreement in the hero is sample data and is labelled as such.
+   ========================================================================== */
+
+const FEE_RATE = 0.005;
+
+type StubState = "paid" | "review" | "held";
+
+interface HeroStub {
+  n: number;
+  title: { es: string; en: string };
+  amount: number;
+  state: StubState;
+}
+
+const HERO_STUBS: HeroStub[] = [
+  { n: 1, title: { es: "Investigación y arquitectura", en: "Research and architecture" }, amount: 1200, state: "paid" },
+  { n: 2, title: { es: "Diseño de interfaz", en: "Interface design" }, amount: 2400, state: "review" },
+  { n: 3, title: { es: "Prototipo y entrega final", en: "Prototype and handoff" }, amount: 1400, state: "held" },
 ];
 
-export default function LandingPage() {
-  const { lang, t } = useLanguage();
-  const { setGuideOpen } = useMockVaults();
+const COPY = {
+  es: {
+    h1: "Cobra por entregas a clientes de cualquier país",
+    lede:
+      "El cliente deposita el monto acordado en una bóveda Soroban antes de que empieces. Cada entrega se paga cuando la aprueba; si vence el plazo de revisión sin respuesta ni disputa, tu cuenta solicita la liberación en cadena. Tarifa propuesta de 0,5%.",
+    ctaPrimary: "Crear un acuerdo",
+    ctaSecondary: "Ver cómo funciona",
+    facts: "4,85 s observados en Testnet (sujeto a red) · Reembolsos sin tarifa",
+    testnetLink: "Ver pruebas en Testnet",
+    sample: "Ejemplo",
+    agreement: "Acuerdo",
+    agreementTitle: "Rediseño de la app de reservas",
+    payer: "Paga",
+    payerName: "Costa Verde Hotels · Miami",
+    payee: "Cobra",
+    payeeName: "Estudio Pampa · Lima",
+    deposited: "Depositado en el contrato",
+    stubPaid: "Pagado",
+    stubReview: "En revisión",
+    stubHeld: "Resguardado",
+    received: "recibidos",
+    reviewNote: "Si no responde, la cobras en 2 d 14 h",
+    heldNote: "Se activa al registrar la entrega 2",
+    approve: "Aprobar como cliente",
+    reset: "Reiniciar ejemplo",
+    paidOf: (paid: string, total: string) => `Pagado ${paid} de ${total}`,
+    howTitle: "Cómo se mueve el dinero.",
+    howMuted: "En cada paso sabes dónde está.",
+    how: [
+      {
+        title: "Depósito",
+        body: "El cliente deposita el total en activos digitales sobre Stellar, como USDC. El dinero queda en el contrato de Aegis, no en la cuenta de una empresa.",
+      },
+      {
+        title: "Entrega",
+        body: "Registras cada entrega con la huella SHA-256 de tu archivo, que se queda en tu equipo. La huella acredita que es exactamente ese archivo, no su calidad.",
+      },
+      {
+        title: "Revisión",
+        body: "El cliente aprueba o abre una disputa. Si vence el plazo pactado (por ejemplo, 5 días), tu cuenta o un relayer autorizado envía claim_auto_release y cobras esa parte.",
+      },
+      {
+        title: "Pago",
+        body: "Esa parte llega a tu billetera (4,85 s observados en Testnet), menos la tarifa propuesta de 0,5%. La tarifa de red de Stellar va aparte.",
+      },
+    ],
+    feeTitle: "Lo que cuesta.",
+    feeMuted: "Tarifa propuesta de 0,5% al liberar; los reembolsos no pagan.",
+    feeLabel: "Monto del proyecto",
+    feeRateLabel: "Escenario de referencia",
+    feeProject: "Proyecto",
+    feeReference: (r: number) => `Escenario de referencia (${r}%)`,
+    feeAegis: "Tarifa propuesta Aegis (0,5%)",
+    feeDiff: "Diferencia estimada",
+    feeNote:
+      "5%, 8% y 10% son escenarios de referencia de plataformas freelance según plan y método de retiro. No incluye la tarifa mínima de red de Stellar ni el retiro a banco.",
+    receipt: "Comparativo",
+    proofTitle: "Prueba de entrega sin subir el archivo.",
+    proofMuted: "Solo la huella va al contrato.",
+    proofBody:
+      "Cuando registras una entrega, tu navegador calcula la huella SHA-256 del archivo. Esa huella queda en el contrato con la fecha; con el archivo original, cualquiera puede comprobar que coincide. Acredita coincidencia e integridad, no la calidad del trabajo. Pruébalo: aquí no se sube nada.",
+    proofDrop: "Elige o arrastra cualquier archivo",
+    proofSample: "Usar un archivo de ejemplo",
+    proofVerify: "Ir a Verificar archivo",
+    timerTitle: "Si el cliente no responde.",
+    timerMuted: "Vence el plazo y cobras esa entrega.",
+    timerBody:
+      "Al registrar una entrega empieza el plazo de revisión que acordaron al crear el acuerdo. Si termina sin aprobación ni disputa, tu cuenta (o un relayer autorizado) envía claim_auto_release y el contrato verifica la fecha del ledger. En Testnet lo probamos con un plazo de 60 segundos.",
+    roleFreelancer: "Vista de quien cobra",
+    roleClient: "Vista de quien paga",
+    whoTitle: "Para quién es",
+    who: [
+      {
+        role: "Freelancers",
+        body: "Diseño, desarrollo, edición o consultoría para clientes de otro país. Empiezas con el dinero ya depositado.",
+      },
+      {
+        role: "Estudios y agencias",
+        body: "Divides un contrato grande en etapas, cada una con su monto, su plazo y su comprobante de entrega.",
+      },
+      {
+        role: "Clientes",
+        body: "Pagas cada etapa cuando la revisas. Si algo no cuadra, abres una disputa y decide el árbitro que eligieron juntos.",
+      },
+    ],
+    faqTitle: "Preguntas frecuentes",
+    faqs: [
+      {
+        q: "¿Dónde está el dinero mientras trabajo?",
+        a: "En el contrato de Aegis sobre Stellar. Solo se mueve cuando el cliente aprueba una entrega, cuando vence el plazo de revisión o cuando el árbitro resuelve una disputa.",
+      },
+      {
+        q: "¿Qué pasa si no estamos de acuerdo con una entrega?",
+        a: "Cualquiera de los dos abre una disputa antes de que venza el plazo. Esa entrega se congela y el árbitro que eligieron al crear el acuerdo decide cómo se reparte, en porcentajes.",
+      },
+      {
+        q: "¿Aegis ve mis archivos?",
+        a: "No. El navegador calcula la huella del archivo y solo esa huella se guarda. El archivo nunca sale de tu equipo.",
+      },
+      {
+        q: "¿Cuánto cuesta?",
+        a: "La tarifa propuesta es 0,5% de cada pago liberado. Los reembolsos al cliente no pagan. La tarifa de red de Stellar (unos 0,00001 XLM) y el retiro a banco van aparte.",
+      },
+      {
+        q: "¿En qué moneda veo los montos?",
+        a: "En el activo del acuerdo y, como referencia informativa, en tu moneda: reales, pesos mexicanos, pesos argentinos y euros con cotización en vivo del oráculo Reflector en Testnet; soles y pesos colombianos como referencia local. No equivale a un retiro bancario.",
+      },
+      {
+        q: "¿Está probado en la red?",
+        a: "Sí, en Stellar Testnet: depósito, entregas, plazo de 60 segundos con claim_auto_release y verificación ZK. Cada transacción se puede abrir en Stellar Expert desde la página Testnet.",
+      },
+      {
+        q: "¿Necesito saber de cripto?",
+        a: "No. Puedes entrar con una passkey, la huella o el rostro de tu dispositivo, o conectar una billetera de Stellar como Freighter, xBull, LOBSTR o Albedo.",
+      },
+    ],
+    ctaTitle: "Arma tu primer acuerdo.",
+    ctaBody: "Defines las entregas, los montos y el plazo de revisión; el cliente deposita y empiezas.",
+    ctaGuide: "Hacerlo con el asistente",
+  },
+  en: {
+    h1: "Get paid per milestone by clients anywhere",
+    lede:
+      "Your client deposits the agreed amount into a Soroban vault before you start. Each milestone is paid when they approve it; if the review window ends with no reply and no dispute, your account requests the release on-chain. 0.5% proposed fee.",
+    ctaPrimary: "Create an agreement",
+    ctaSecondary: "See how it works",
+    facts: "4.85 s observed on Testnet (network-dependent) · Refunds are free",
+    testnetLink: "See the Testnet proof",
+    sample: "Sample",
+    agreement: "Agreement",
+    agreementTitle: "Booking app redesign",
+    payer: "Pays",
+    payerName: "Costa Verde Hotels · Miami",
+    payee: "Gets paid",
+    payeeName: "Estudio Pampa · Lima",
+    deposited: "Deposited in the contract",
+    stubPaid: "Paid",
+    stubReview: "In review",
+    stubHeld: "Held",
+    received: "received",
+    reviewNote: "If they stay silent, claim it in 2 d 14 h",
+    heldNote: "Starts once milestone 2 is delivered",
+    approve: "Approve as the client",
+    reset: "Reset sample",
+    paidOf: (paid: string, total: string) => `Paid ${paid} of ${total}`,
+    howTitle: "How the money moves.",
+    howMuted: "At every step you know where it is.",
+    how: [
+      {
+        title: "Deposit",
+        body: "The client deposits the full amount in digital assets on Stellar, such as USDC. The money sits in the Aegis contract, not in a company account.",
+      },
+      {
+        title: "Delivery",
+        body: "You log each milestone with the SHA-256 fingerprint of your file, which stays on your device. It proves the file is exactly that one, not its quality.",
+      },
+      {
+        title: "Review",
+        body: "The client approves or opens a dispute. If the agreed window ends (say 5 days), your account or an authorized relayer sends claim_auto_release and you get that part.",
+      },
+      {
+        title: "Payout",
+        body: "That part reaches your wallet (4.85 s observed on Testnet), minus the 0.5% proposed fee. The Stellar network fee is separate.",
+      },
+    ],
+    feeTitle: "What it costs.",
+    feeMuted: "0.5% proposed fee on release; refunds are free.",
+    feeLabel: "Project amount",
+    feeRateLabel: "Reference scenario",
+    feeProject: "Project",
+    feeReference: (r: number) => `Reference scenario (${r}%)`,
+    feeAegis: "Aegis proposed fee (0.5%)",
+    feeDiff: "Estimated difference",
+    feeNote:
+      "5%, 8% and 10% are reference scenarios for freelance platforms depending on plan and payout method. Excludes the minimal Stellar network fee and bank off-ramp.",
+    receipt: "Comparison",
+    proofTitle: "Proof of delivery without uploading the file.",
+    proofMuted: "Only the fingerprint goes on-chain.",
+    proofBody:
+      "When you log a delivery, your browser computes the file's SHA-256 fingerprint. The fingerprint is stored in the contract with the date; anyone holding the original file can check that it matches. It proves match and integrity, not the quality of the work. Try it: nothing is uploaded here.",
+    proofDrop: "Choose or drop any file",
+    proofSample: "Use a sample file",
+    proofVerify: "Go to Verify file",
+    timerTitle: "If the client goes silent.",
+    timerMuted: "The window closes and you claim that milestone.",
+    timerBody:
+      "Logging a delivery starts the review window you agreed on when creating the agreement. If it ends with no approval and no dispute, your account (or an authorized relayer) sends claim_auto_release and the contract checks the ledger time. On Testnet we tested it with a 60-second window.",
+    roleFreelancer: "Payee view",
+    roleClient: "Payer view",
+    whoTitle: "Who it is for",
+    who: [
+      {
+        role: "Freelancers",
+        body: "Design, development, editing or consulting for clients abroad. You start with the money already deposited.",
+      },
+      {
+        role: "Studios and agencies",
+        body: "Split a large contract into stages, each with its amount, review window and proof of delivery.",
+      },
+      {
+        role: "Clients",
+        body: "Pay each stage once you have reviewed it. If something is off, open a dispute and the arbiter you both chose decides.",
+      },
+    ],
+    faqTitle: "Questions",
+    faqs: [
+      {
+        q: "Where is the money while I work?",
+        a: "In the Aegis contract on Stellar. It only moves when the client approves a milestone, when the review window expires or when the arbiter settles a dispute.",
+      },
+      {
+        q: "What if we disagree about a delivery?",
+        a: "Either side opens a dispute before the window closes. That milestone is frozen and the arbiter chosen when the agreement was created splits it, in percentages.",
+      },
+      {
+        q: "Does Aegis see my files?",
+        a: "No. Your browser computes the file's fingerprint and only that is stored. The file never leaves your device.",
+      },
+      {
+        q: "How much does it cost?",
+        a: "The proposed fee is 0.5% of each released payment. Refunds to the client are free. The Stellar network fee (about 0.00001 XLM) and bank off-ramp are separate.",
+      },
+      {
+        q: "Which currency do I see amounts in?",
+        a: "In the agreement's asset and, as an informative reference, in your currency: reais, Mexican pesos, Argentine pesos and euros with live Reflector oracle quotes on Testnet; soles and Colombian pesos as a local reference. It is not a bank withdrawal.",
+      },
+      {
+        q: "Is it tested on-chain?",
+        a: "Yes, on Stellar Testnet: deposit, deliveries, a 60-second window with claim_auto_release and ZK verification. Every transaction opens in Stellar Expert from the Testnet page.",
+      },
+      {
+        q: "Do I need to know crypto?",
+        a: "No. Sign in with a passkey, your device's fingerprint or face, or connect a Stellar wallet such as Freighter, xBull, LOBSTR or Albedo.",
+      },
+    ],
+    ctaTitle: "Set up your first agreement.",
+    ctaBody: "You define the milestones, the amounts and the review window; the client deposits and you start.",
+    ctaGuide: "Do it with the assistant",
+  },
+} as const;
 
-  // Interactive Fee Comparator state (editable reference scenario per Slide 13)
+/** USDC amount with small cents, the way bank statements set money. */
+function Money({ value, className = "" }: { value: number; className?: string }) {
+  const [whole, cents] = value.toFixed(2).split(".");
+  return (
+    <span className={`font-mono tabular-nums ${className}`}>
+      ${Number(whole).toLocaleString("en-US")}
+      <span className="text-[0.62em] align-[0.32em]">.{cents}</span>
+    </span>
+  );
+}
+
+function SectionHeading({ title, muted, id }: { title: string; muted?: string; id?: string }) {
+  return (
+    <h2
+      id={id}
+      className="max-w-3xl font-display text-[2rem] font-extrabold leading-[1.05] text-vault-text sm:text-[2.75rem]"
+    >
+      {title} {muted && <span className="text-vault-muted">{muted}</span>}
+    </h2>
+  );
+}
+
+export default function LandingPage() {
+  const { lang } = useLanguage();
+  const { setGuideOpen } = useMockVaults();
+  const c = COPY[lang];
+
+  // Hero signature: approving milestone 2 tears its stub off and pays it.
+  const [approved, setApproved] = useState(false);
+  const stubs = HERO_STUBS.map((s) =>
+    s.n === 2 && approved ? { ...s, state: "paid" as StubState } : s
+  );
+  const total = HERO_STUBS.reduce((sum, s) => sum + s.amount, 0);
+  const paid = stubs.filter((s) => s.state === "paid").reduce((sum, s) => sum + s.amount, 0);
+
+  // Fee comparison
+  // Editable reference scenario (5 / 8 / 10 %), as in the team's pitch (slide 13)
   const [amount, setAmount] = useState(500);
   const [refRatePct, setRefRatePct] = useState<5 | 8 | 10>(8);
-  const traditionalFee = Number(((amount * refRatePct) / 100).toFixed(2));
-  const aegisFee = Number((amount * 0.005).toFixed(2));
-  const extraKept = Number((traditionalFee - aegisFee).toFixed(2));
+  const referenceFee = (amount * refRatePct) / 100;
+  const aegisFee = amount * FEE_RATE;
 
-  // Live SHA-256 Demo state
+  // Local SHA-256 demo
   const [demoHash, setDemoHash] = useState(
     "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
   );
-  const [demoFileName, setDemoFileName] = useState(
-    "Design-System-Boveda-v2.fig (18.6 MB)"
-  );
+  const [demoFileName, setDemoFileName] = useState("diseno-interfaz-v2.fig · 18.6 MB");
 
-  // Auto-release preview role toggle
-  const [previewRole, setPreviewRole] = useState<"freelancer" | "client">(
-    "freelancer"
-  );
-
-  // FAQ accordion
+  const [previewRole, setPreviewRole] = useState<"freelancer" | "client">("freelancer");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   const handleDemoFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const buf = await file.arrayBuffer();
-    const digest = await sha256Hex(buf);
-    const sizeStr =
+    const digest = await sha256Hex(await file.arrayBuffer());
+    const size =
       file.size > 1024 * 1024
-        ? `${(file.size / (1024 * 1024)).toFixed(2)} MB`
+        ? `${(file.size / (1024 * 1024)).toFixed(1)} MB`
         : `${Math.max(1, Math.round(file.size / 1024))} KB`;
-    setDemoFileName(`${file.name} (${sizeStr})`);
+    setDemoFileName(`${file.name} · ${size}`);
     setDemoHash(digest);
   };
 
   const handleSampleClick = async () => {
-    const stamp = `Entrega-Sprint-${Date.now()}.fig`;
-    const digest = await sha256Hex(stamp);
-    setDemoFileName(`${stamp} (12.4 MB)`);
-    setDemoHash(digest);
+    const name = `entrega-${Date.now()}.fig`;
+    setDemoFileName(`${name} · 12.4 MB`);
+    setDemoHash(await sha256Hex(name));
+  };
+
+  const stateLabel: Record<StubState, string> = {
+    paid: c.stubPaid,
+    review: c.stubReview,
+    held: c.stubHeld,
+  };
+  const stateTone: Record<StubState, string> = {
+    paid: "text-vault-success border-vault-success/40 bg-vault-success/10",
+    review: "text-vault-cyan border-vault-cyan/40 bg-vault-cyan/10",
+    held: "text-vault-amber border-vault-amber/40 bg-vault-amber/10",
   };
 
   return (
     <div className="overflow-x-hidden">
-      {/* ====================================================================
-          1. HERO — Comprehensible in <10s, Single Primary CTA, VaultRing
-          ==================================================================== */}
-      <section className="relative mx-auto max-w-7xl px-4 pt-12 pb-20 sm:px-6 sm:pt-20 sm:pb-28">
-        {/* Subtle Spatial Indigo/Cyan Radial Glow */}
-        <div className="pointer-events-none absolute -top-24 left-1/2 h-[420px] w-[780px] -translate-x-1/2 rounded-full bg-[#5B6CFF]/15 blur-[130px]" />
-
-        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
-          {/* Left Copy */}
-          <div className="lg:col-span-7">
-            <div className="inline-flex flex-wrap items-center gap-2.5 rounded-full border border-[#5B6CFF]/35 bg-vault-elevated/80 px-3.5 py-1.5 text-xs font-semibold text-[#22D3EE]">
-              <span className="h-2 w-2 rounded-full bg-[#34D399]" />
-              <span className="font-mono tracking-wide">
-                {t.landing.heroEyebrow}
-              </span>
-            </div>
-
-            <h1 className="mt-6 font-display text-4xl font-bold leading-[1.08] tracking-tight text-vault-text sm:text-6xl">
-              {t.landing.heroTitle}
+      {/* ================================================================
+          HERO: the offer on the left, the product itself on the right
+          ================================================================ */}
+      <section className="mx-auto max-w-7xl px-4 pb-20 pt-12 sm:px-6 sm:pt-20 lg:pb-28">
+        <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-10">
+          <div className="vault-enter lg:col-span-6 lg:pt-6">
+            <h1 className="font-display text-[2.75rem] font-extrabold leading-[0.98] text-vault-text sm:text-[4rem] lg:text-[3.75rem] xl:text-[4.5rem]">
+              {c.h1}
             </h1>
-
-            <p className="mt-5 max-w-2xl text-base leading-relaxed text-vault-muted sm:text-lg">
-              {t.landing.heroSubtitle}
+            <p className="mt-6 max-w-[56ch] text-[17px] leading-relaxed text-vault-muted">
+              {c.lede}
             </p>
-
-            {/* Single Primary CTA + Subtle Secondary Link */}
-            <div className="mt-8 flex flex-wrap items-center gap-4">
+            <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link href="/vaults/new">
                 <VaultButton
                   variant="primary"
                   size="lg"
-                  icon={<ArrowRight className="h-4 w-4" strokeWidth={1.75} />}
+                  icon={<ArrowRight className="h-4 w-4" strokeWidth={2} />}
                 >
-                  {t.landing.ctaPrimary}
+                  {c.ctaPrimary}
                 </VaultButton>
               </Link>
-
-              <button
-                type="button"
-                onClick={() => setGuideOpen(true)}
-                className="inline-flex min-h-[48px] items-center gap-2 rounded-2xl border border-vault-border bg-vault-surface/80 px-4 py-2.5 text-sm font-semibold text-[#22D3EE] transition hover:border-[#22D3EE]"
+              <a
+                href="#como-funciona"
+                className="vault-press inline-flex min-h-[52px] items-center rounded-2xl border border-vault-border-strong px-5 text-[15px] font-semibold text-vault-text hover:bg-vault-elevated"
               >
-                <IconGuideConcierge size={20} />
-                <span>{t.landing.ctaSecondary}</span>
-              </button>
+                {c.ctaSecondary}
+              </a>
             </div>
-
-            {/* Micro-animated ~5s Settlement Counter Badge */}
-            <div className="mt-8 inline-flex items-center gap-3 rounded-2xl border border-vault-border bg-vault-surface/85 px-4 py-2.5 text-xs">
-              <motion.span
-                animate={{ scale: [1, 1.12, 1] }}
-                transition={{ repeat: Infinity, duration: 2.2 }}
-                className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#34D399]/15"
+            <p className="mt-6 text-sm text-vault-muted">
+              {c.facts} ·{" "}
+              <Link
+                href="/testnet"
+                className="font-medium text-vault-text underline decoration-vault-primary/60 underline-offset-4 hover:decoration-vault-primary"
               >
-                <IconInstantBolt size={20} />
-              </motion.span>
-              <div>
-                <span className="font-semibold text-vault-text">
-                  {t.landing.settlementTicker}
-                </span>
-                <span className="ml-2 text-vault-muted">
-                  {lang === "es"
-                    ? "· Tarifa propuesta 0,5% · "
-                    : "· 0.5% proposed fee · "}
-                </span>
-                <Link
-                  href="/testnet"
-                  className="font-mono font-semibold text-[#22D3EE] underline decoration-[#22D3EE]/50 underline-offset-4 hover:text-white"
-                >
-                  {lang === "es" ? "Ver pruebas en Testnet →" : "Verify on Testnet →"}
-                </Link>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Signature VaultRing Centerpiece */}
-          <div className="flex flex-col items-center lg:col-span-5">
-            <div className="vault-card relative flex w-full max-w-md flex-col items-center rounded-3xl p-8">
-              <VaultRing
-                segments={HERO_RING_SEGMENTS}
-                size={240}
-                strokeWidth={14}
-                interactive
-                centerLabel="$6,000"
-                centerSublabel={lang === "es" ? "Resguardados" : "Safeguarded"}
-              />
-
-              <p className="mt-5 text-center text-xs font-medium text-vault-muted">
-                {t.landing.ringCaption}
-              </p>
-
-              {/* Ring Legend (Icon/Dot + Text) */}
-              <div className="mt-4 grid w-full grid-cols-2 gap-2 text-[11px] font-medium text-vault-muted">
-                <div className="flex items-center gap-2 rounded-xl bg-vault-elevated/60 px-2.5 py-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#34D399]" />
-                  <span>{t.status.released}</span>
-                </div>
-                <div className="flex items-center gap-2 rounded-xl bg-vault-elevated/60 px-2.5 py-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#22D3EE]" />
-                  <span>{t.status.proof_anchored}</span>
-                </div>
-                <div className="flex items-center gap-2 rounded-xl bg-vault-elevated/60 px-2.5 py-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#F5B84B]" />
-                  <span>{t.status.in_vault}</span>
-                </div>
-                <div className="flex items-center gap-2 rounded-xl bg-vault-elevated/60 px-2.5 py-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-slate-500" />
-                  <span>{t.status.pending}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ====================================================================
-          2. EL PROBLEMA (~8% fees, ghosting, chargebacks)
-          ==================================================================== */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
-        <div className="max-w-2xl">
-          <h2 className="font-display text-3xl font-bold text-vault-text sm:text-4xl">
-            {t.landing.problemsTitle}
-          </h2>
-          <p className="mt-2 text-sm text-vault-muted sm:text-base">
-            {t.landing.problemsSubtitle}
-          </p>
-        </div>
-
-        <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3">
-          {t.landing.problems.map((p, idx) => {
-            const ProblemIcon =
-              idx === 0
-                ? IconFeeShield
-                : idx === 1
-                ? IconNoGhosting
-                : IconFairBalance;
-            return (
-              <motion.div
-                key={idx}
-                initial={{ opacity: 0, y: 18 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-60px" }}
-                transition={{ duration: 0.3, delay: idx * 0.08 }}
-                className="vault-card rounded-3xl p-6"
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <IconBadge tone={idx === 2 ? "indigo" : "coral"} size="md">
-                    <ProblemIcon size={24} />
-                  </IconBadge>
-                  <span className="inline-block rounded-xl bg-[#FF6B6B]/15 px-3 py-1 font-mono text-xs font-bold text-[#FF6B6B]">
-                    {p.stat}
-                  </span>
-                </div>
-                <h3 className="mt-4 font-display text-xl font-bold text-vault-text">
-                  {p.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-vault-muted">
-                  {p.desc}
-                </p>
-              </motion.div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* ====================================================================
-          3. CÓMO FUNCIONA EN 4 PASOS ANIMADOS CON SCROLL
-          ==================================================================== */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
-        <h2 className="font-display text-3xl font-bold text-vault-text sm:text-4xl">
-          {t.landing.stepsTitle}
-        </h2>
-
-        <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {t.landing.steps.map((step, idx) => {
-            const StepIcon =
-              idx === 0
-                ? IconVaultLock
-                : idx === 1
-                ? IconFileSeal
-                : idx === 2
-                ? IconAutoTimer
-                : IconInstantBolt;
-            const stepTone =
-              idx === 0
-                ? "gold"
-                : idx === 1
-                ? "cyan"
-                : idx === 2
-                ? "indigo"
-                : "emerald";
-            return (
-              <motion.div
-                key={step.num}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-50px" }}
-                transition={{ duration: 0.32, delay: idx * 0.07 }}
-                className="vault-card relative flex flex-col justify-between rounded-3xl p-6"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <IconBadge tone={stepTone} size="md">
-                      <StepIcon size={24} />
-                    </IconBadge>
-                    <span className="font-mono text-xs font-bold text-[#22D3EE]">
-                      {lang === "es" ? `PASO ${step.num}` : `STEP ${step.num}`}
-                    </span>
-                  </div>
-                  <h3 className="mt-4 font-display text-lg font-bold text-vault-text">
-                    {step.title}
-                  </h3>
-                  <p className="mt-2 text-xs leading-relaxed text-vault-muted sm:text-sm">
-                    {step.desc}
-                  </p>
-                </div>
-                <div className="mt-6 h-1 w-12 rounded-full bg-gradient-to-r from-[#5B6CFF] to-[#22D3EE]" />
-              </motion.div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* ====================================================================
-          4. COMPARADOR INTERACTIVO DE COMISIONES (0.5% vs ~8%)
-          ==================================================================== */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
-        <div className="vault-card rounded-3xl p-6 sm:p-10">
-          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
-            <div className="lg:col-span-6">
-              <h2 className="font-display text-2xl font-bold text-vault-text sm:text-3xl">
-                {t.landing.comparatorTitle}
-              </h2>
-              <p className="mt-2 text-sm text-vault-muted">
-                {t.landing.comparatorSub}
-              </p>
-
-              <div className="mt-5 flex flex-wrap items-center gap-2 text-xs">
-                <span className="font-semibold text-vault-muted">
-                  {lang === "es" ? "Escenario de referencia:" : "Reference rate:"}
-                </span>
-                {([5, 8, 10] as const).map((rate) => (
-                  <button
-                    key={rate}
-                    type="button"
-                    onClick={() => setRefRatePct(rate)}
-                    className={`min-h-[34px] rounded-xl border px-3 font-mono font-bold transition ${
-                      refRatePct === rate
-                        ? "border-[#FF6B6B] bg-[#FF6B6B]/15 text-[#FF6B6B]"
-                        : "border-vault-border bg-vault-elevated text-vault-muted hover:text-vault-text"
-                    }`}
-                  >
-                    {rate}%
-                  </button>
-                ))}
-              </div>
-
-              <div className="mt-5">
-                <div className="mb-2 flex items-baseline justify-between">
-                  <span className="text-xs font-semibold text-vault-muted">
-                    {t.landing.projectAmount}
-                  </span>
-                  <span className="font-mono text-3xl font-bold tabular-nums text-vault-text">
-                    ${amount.toLocaleString("en-US")}{" "}
-                    <span className="text-sm text-[#22D3EE]">USDC</span>
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min={250}
-                  max={10000}
-                  step={250}
-                  value={amount}
-                  onChange={(e) => setAmount(Number(e.target.value))}
-                  aria-label={t.landing.projectAmount}
-                  className="vault-slider w-full"
-                />
-                <div className="mt-2 flex justify-between font-mono text-[11px] text-vault-muted">
-                  <span>$250</span>
-                  <span>$500</span>
-                  <span>$5,000</span>
-                  <span>$10,000</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-4 lg:col-span-6">
-              <div className="rounded-2xl border border-[#FF6B6B]/30 bg-[#FF6B6B]/[0.07] p-5">
-                <div className="flex items-center justify-between text-sm font-semibold text-vault-text">
-                  <span>
-                    {t.landing.traditionalPlatform} ({refRatePct}%)
-                  </span>
-                  <span className="font-mono text-lg font-bold text-[#FF6B6B]">
-                    -${traditionalFee.toLocaleString("en-US")} USDC
-                  </span>
-                </div>
-                <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-vault-bg">
-                  <div
-                    style={{ width: `${Math.min(100, refRatePct * 9)}%` }}
-                    className="h-full rounded-full bg-[#FF6B6B] transition-all"
-                  />
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-[#34D399]/40 bg-[#34D399]/[0.08] p-5">
-                <div className="flex items-center justify-between text-sm font-semibold text-vault-text">
-                  <span>{t.landing.aegisVault}</span>
-                  <span className="font-mono text-lg font-bold text-[#34D399]">
-                    ${aegisFee.toLocaleString("en-US")} USDC
-                  </span>
-                </div>
-                <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-vault-bg">
-                  <div className="h-full w-[6%] rounded-full bg-[#34D399]" />
-                </div>
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-2 rounded-full bg-[#34D399]/20 px-3 py-1 font-mono text-xs font-bold text-[#34D399]">
-                    {t.landing.youKeepExtra}: +$
-                    {extraKept.toLocaleString("en-US")} USDC
-                  </span>
-                  <span className="text-[11px] text-vault-muted">
-                    {lang === "es"
-                      ? "* Aparte de comisión mínima de red Stellar y retiro bancario externo."
-                      : "* Excludes minimal Stellar network fee and external fiat off-ramp."}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ====================================================================
-          5. PRUEBA CRIPTOGRÁFICA EN VIVO (Arrastrar archivo -> SHA-256 + Huella Visual)
-          ==================================================================== */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
-        <div className="vault-card rounded-3xl p-6 sm:p-10">
-          <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
-            <div className="lg:col-span-5">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#22D3EE]/15 px-3 py-1 font-mono text-xs font-semibold text-[#22D3EE]">
-                <Lock className="h-3.5 w-3.5" strokeWidth={1.75} />
-                {t.common.fileNeverLeaves}
-              </span>
-              <h2 className="mt-4 font-display text-2xl font-bold text-vault-text sm:text-3xl">
-                {t.landing.proofDemoTitle}
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-vault-muted">
-                {t.landing.proofDemoSub}
-              </p>
-
-              <div className="mt-5 flex flex-wrap gap-2.5">
-                <button
-                  type="button"
-                  onClick={handleSampleClick}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-2xl border border-vault-border bg-vault-elevated px-4 py-2 text-xs font-semibold text-[#22D3EE] transition hover:border-[#22D3EE]"
-                >
-                  <Sparkles className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  {t.landing.trySampleFile}
-                </button>
-                <Link
-                  href="/verify"
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-2xl border border-vault-border bg-vault-surface px-4 py-2 text-xs font-semibold text-vault-text transition hover:border-[#5B6CFF]"
-                >
-                  <FileSearch className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  {t.nav.verify}
-                </Link>
-              </div>
-            </div>
-
-            <div className="space-y-4 lg:col-span-7">
-              <label className="flex min-h-[136px] cursor-pointer flex-col items-center justify-center rounded-3xl border-2 border-dashed border-vault-border bg-vault-elevated/45 p-6 text-center transition hover:border-[#22D3EE]">
-                <Upload
-                  className="h-6 w-6 text-[#22D3EE]"
-                  strokeWidth={1.5}
-                />
-                <span className="mt-2 font-display text-sm font-bold text-vault-text">
-                  {lang === "es"
-                    ? "Arrastra cualquier archivo aquí para ver su Huella Visual"
-                    : "Drop any file here to generate its Visual Fingerprint"}
-                </span>
-                <span className="mt-1 font-mono text-xs text-vault-muted">
-                  {demoFileName}
-                </span>
-                <input
-                  type="file"
-                  onChange={handleDemoFile}
-                  className="hidden"
-                />
-              </label>
-
-              <HashBlock value={demoHash} showIdenticon />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ====================================================================
-          6. PAGO AUTOMÁTICO POR TIEMPO (Interactive Preview)
-          ==================================================================== */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-          <div className="max-w-2xl">
-            <h2 className="font-display text-2xl font-bold text-vault-text sm:text-3xl">
-              {t.landing.autoPayTitle}
-            </h2>
-            <p className="mt-2 text-sm text-vault-muted">
-              {t.landing.autoPaySub}
+                {c.testnetLink}
+              </Link>
             </p>
           </div>
 
-          <div className="flex rounded-2xl border border-vault-border bg-vault-elevated p-1 text-xs">
-            <button
-              type="button"
-              onClick={() => setPreviewRole("freelancer")}
-              className={`min-h-[38px] rounded-xl px-3.5 font-semibold transition ${
-                previewRole === "freelancer"
-                  ? "bg-[#5B6CFF] text-white"
-                  : "text-vault-muted hover:text-vault-text"
-              }`}
+          {/* The agreement, as the app shows it (sample data, labelled) */}
+          <div className="lg:col-span-6">
+            <article
+              aria-label={`${c.agreement}: ${c.agreementTitle} (${c.sample})`}
+              className="vault-card overflow-hidden rounded-3xl"
             >
-              {t.common.freelancerRole}
-            </button>
-            <button
-              type="button"
-              onClick={() => setPreviewRole("client")}
-              className={`min-h-[38px] rounded-xl px-3.5 font-semibold transition ${
-                previewRole === "client"
-                  ? "bg-[#5B6CFF] text-white"
-                  : "text-vault-muted hover:text-vault-text"
-              }`}
-            >
-              {t.common.clientRole}
-            </button>
-          </div>
-        </div>
-
-        <AutoReleaseCountdown
-          variant={previewRole}
-          amountUsdc={1800}
-          deadlineIso={new Date(Date.now() + 62 * 3600 * 1000).toISOString()}
-        />
-      </section>
-
-      {/* ====================================================================
-          7. CASOS DE USO
-          ==================================================================== */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
-        <h2 className="font-display text-3xl font-bold text-vault-text">
-          {t.landing.useCasesTitle}
-        </h2>
-        <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-3">
-          {t.landing.useCases.map((uc, i) => {
-            const RoleIcon =
-              i === 0
-                ? IconFreelancerCraft
-                : i === 1
-                ? IconAgencyStages
-                : IconGlobalBuyer;
-            const roleTone = i === 0 ? "indigo" : i === 1 ? "cyan" : "emerald";
-            return (
-              <div key={i} className="vault-card rounded-3xl p-6">
-                <div className="flex items-center gap-3">
-                  <IconBadge tone={roleTone} size="md">
-                    <RoleIcon size={24} />
-                  </IconBadge>
-                  <span className="font-mono text-xs font-semibold text-[#F5B84B]">
-                    {uc.role}
+              <header className="border-b border-vault-border px-5 py-4 sm:px-6">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-mono text-xs font-medium text-vault-primary-ink">
+                    {c.agreement} N.º 0142
+                  </span>
+                  <span className="rounded-md border border-vault-border px-1.5 py-0.5 text-[11px] font-medium text-vault-muted">
+                    {c.sample}
                   </span>
                 </div>
-                <h3 className="mt-4 font-display text-lg font-bold text-vault-text">
-                  {uc.title}
+                <h3 className="mt-2 font-display text-2xl font-extrabold text-vault-text">
+                  {c.agreementTitle}
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-vault-muted">
-                  {uc.desc}
-                </p>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* ====================================================================
-          8. PREGUNTAS FRECUENTES
-          ==================================================================== */}
-      <section className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
-        <h2 className="text-center font-display text-3xl font-bold text-vault-text">
-          {t.landing.faqTitle}
-        </h2>
-        <div className="mt-8 space-y-3">
-          {t.landing.faqs.map((item, idx) => {
-            const isOpen = openFaq === idx;
-            return (
-              <div key={idx} className="vault-card rounded-2xl">
-                <button
-                  type="button"
-                  aria-expanded={isOpen}
-                  onClick={() => setOpenFaq(isOpen ? null : idx)}
-                  className="flex min-h-[56px] w-full items-center justify-between gap-4 px-5 py-4 text-left font-display text-sm font-bold text-vault-text sm:text-base"
-                >
-                  <span>{item.q}</span>
-                  <ChevronDown
-                    className={`h-4 w-4 shrink-0 text-vault-muted transition-transform ${
-                      isOpen ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
-                {isOpen && (
-                  <div className="border-t border-vault-border px-5 py-4 text-sm leading-relaxed text-vault-muted">
-                    {item.a}
+                <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+                  <div className="flex gap-2">
+                    <dt className="text-vault-muted">{c.payer}</dt>
+                    <dd className="font-medium text-vault-text">{c.payerName}</dd>
                   </div>
+                  <div className="flex gap-2">
+                    <dt className="text-vault-muted">{c.payee}</dt>
+                    <dd className="font-medium text-vault-text">{c.payeeName}</dd>
+                  </div>
+                </dl>
+              </header>
+
+              <ol aria-live="polite">
+                {stubs.map((s, i) => (
+                  <li
+                    key={s.n}
+                    className={`relative grid grid-cols-[3.25rem_1fr_auto] items-start gap-x-3 px-5 py-4 transition-colors duration-500 sm:px-6 ${
+                      i > 0 ? "vault-perforation-h" : ""
+                    } ${s.n === 2 && approved ? "bg-vault-success/[0.06]" : ""}`}
+                  >
+                    <span className="pt-0.5 font-mono text-xs text-vault-muted">N.º {s.n}</span>
+                    <div className="min-w-0">
+                      <p className="font-medium text-vault-text">{s.title[lang]}</p>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                        <span
+                          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${stateTone[s.state]}`}
+                        >
+                          {stateLabel[s.state]}
+                        </span>
+                        <span className="text-xs text-vault-muted">
+                          {s.state === "paid" ? (
+                            <>
+                              <Money value={s.amount * (1 - FEE_RATE)} /> {c.received}
+                            </>
+                          ) : s.state === "review" ? (
+                            c.reviewNote
+                          ) : (
+                            c.heldNote
+                          )}
+                        </span>
+                      </div>
+                      {s.state === "review" && (
+                        <button
+                          type="button"
+                          onClick={() => setApproved(true)}
+                          className="vault-press mt-3 inline-flex min-h-[36px] items-center rounded-xl bg-vault-text px-3 text-xs font-semibold text-vault-bg hover:bg-vault-text/85"
+                        >
+                          {c.approve}
+                        </button>
+                      )}
+                    </div>
+                    <Money value={s.amount} className="pt-0.5 text-[15px] font-medium text-vault-text" />
+                  </li>
+                ))}
+              </ol>
+
+              <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-vault-border bg-vault-elevated/60 px-5 py-3.5 text-sm sm:px-6">
+                <div>
+                  <span className="font-medium text-vault-text">
+                    {c.paidOf(`$${paid.toLocaleString("en-US")}`, `$${total.toLocaleString("en-US")}`)}
+                  </span>
+                  <span className="ml-2 text-vault-muted">
+                    ≈ {formatReflectorLocalEquivalent(paid, "PEN")} · ref.
+                  </span>
+                </div>
+                {approved ? (
+                  <button
+                    type="button"
+                    onClick={() => setApproved(false)}
+                    className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-medium text-vault-muted hover:text-vault-text"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    {c.reset}
+                  </button>
+                ) : (
+                  <span className="text-xs text-vault-muted">
+                    {c.deposited}: <Money value={total} />
+                  </span>
                 )}
-              </div>
-            );
-          })}
+              </footer>
+            </article>
+          </div>
         </div>
       </section>
 
-      {/* ====================================================================
-          9. CTA FINAL + FOOTER
-          ==================================================================== */}
-      <section className="mx-auto max-w-5xl px-4 pt-8 pb-20 sm:px-6">
-        <div className="vault-card rounded-3xl border border-[#5B6CFF]/40 p-8 text-center sm:p-12">
-          <div className="flex justify-center">
-            <AegisLogo variant="mark" size="lg" animated />
+      {/* ================================================================
+          HOW THE MONEY MOVES: one line, four stations
+          ================================================================ */}
+      <section
+        aria-labelledby="como-funciona"
+        className="scroll-mt-20 border-t border-vault-border"
+      >
+        <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
+          <SectionHeading id="como-funciona" title={c.howTitle} muted={c.howMuted} />
+          <ol className="mt-12 grid grid-cols-1 gap-10 md:grid-cols-4 md:gap-6">
+            {c.how.map((step, i) => {
+              const dot = ["bg-vault-amber", "bg-vault-cyan", "bg-vault-text", "bg-vault-success"][i];
+              return (
+                <li key={step.title} className="relative md:pt-8">
+                  {/* the shared rail */}
+                  <span
+                    aria-hidden="true"
+                    className="absolute left-0 right-0 top-[5px] hidden h-px bg-vault-border-strong md:block"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className={`absolute left-0 top-0 hidden h-[11px] w-[11px] rounded-full md:block ${dot}`}
+                  />
+                  <p className="font-mono text-xs text-vault-muted">0{i + 1}</p>
+                  <h3 className="mt-2 font-display text-2xl font-extrabold text-vault-text">
+                    {step.title}
+                  </h3>
+                  <p className="mt-2 max-w-[34ch] text-[15px] leading-relaxed text-vault-muted">
+                    {step.body}
+                  </p>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      </section>
+
+      {/* ================================================================
+          WHAT IT COSTS: a receipt you can move
+          ================================================================ */}
+      <section className="border-t border-vault-border">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-12 px-4 py-20 sm:px-6 lg:grid-cols-12 lg:py-28">
+          <div className="lg:col-span-5">
+            <SectionHeading title={c.feeTitle} muted={c.feeMuted} />
+            <div className="mt-10">
+              <div className="mb-3 flex items-baseline justify-between gap-4">
+                <label htmlFor="fee-amount" className="text-sm font-medium text-vault-muted">
+                  {c.feeLabel}
+                </label>
+                <Money value={amount} className="text-3xl font-medium text-vault-text" />
+              </div>
+              <input
+                id="fee-amount"
+                type="range"
+                min={250}
+                max={10000}
+                step={250}
+                value={amount}
+                onChange={(e) => setAmount(Number(e.target.value))}
+                className="vault-slider w-full"
+              />
+              <div className="mt-2 flex justify-between font-mono text-[11px] text-vault-muted">
+                <span>$250</span>
+                <span>$5,000</span>
+                <span>$10,000</span>
+              </div>
+              <div className="mt-8">
+                <p className="mb-2 text-sm font-medium text-vault-muted">{c.feeRateLabel}</p>
+                <div role="group" aria-label={c.feeRateLabel} className="inline-flex rounded-2xl border border-vault-border p-1">
+                  {([5, 8, 10] as const).map((rate) => (
+                    <button
+                      key={rate}
+                      type="button"
+                      aria-pressed={refRatePct === rate}
+                      onClick={() => setRefRatePct(rate)}
+                      className={`min-h-[40px] min-w-[56px] rounded-xl px-3 font-mono text-sm font-medium transition-colors ${
+                        refRatePct === rate ? "bg-vault-text text-vault-bg" : "text-vault-muted hover:text-vault-text"
+                      }`}
+                    >
+                      {rate}%
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
           </div>
-          <h2 className="mt-4 font-display text-3xl font-bold text-vault-text sm:text-4xl">
-            {t.landing.finalCtaTitle}
-          </h2>
-          <p className="mx-auto mt-3 max-w-xl text-sm text-vault-muted sm:text-base">
-            {t.landing.finalCtaSub}
-          </p>
-          <div className="mt-7 flex flex-wrap justify-center gap-3">
-            <Link href="/vaults/new">
-              <VaultButton
-                variant="primary"
-                size="lg"
-                icon={<ArrowRight className="h-4 w-4" strokeWidth={1.75} />}
+
+          <div className="lg:col-span-6 lg:col-start-7">
+            <div className="vault-card rounded-3xl">
+              <div className="flex items-center justify-between px-6 pb-3 pt-5">
+                <span className="font-mono text-xs text-vault-primary-ink">{c.receipt}</span>
+                <span className="font-mono text-xs text-vault-muted">USDC</span>
+              </div>
+              <dl className="vault-perforation-h px-6 py-2 text-[15px]">
+                <div className="flex items-baseline justify-between gap-4 py-3">
+                  <dt className="text-vault-muted">{c.feeProject}</dt>
+                  <dd><Money value={amount} className="text-vault-text" /></dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-4 border-t border-vault-border py-3">
+                  <dt className="text-vault-muted">{c.feeReference(refRatePct)}</dt>
+                  <dd className="text-vault-danger">
+                    −<Money value={referenceFee} />
+                  </dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-4 border-t border-vault-border py-3">
+                  <dt className="text-vault-muted">{c.feeAegis}</dt>
+                  <dd className="text-vault-text">
+                    −<Money value={aegisFee} />
+                  </dd>
+                </div>
+              </dl>
+              <div className="flex items-baseline justify-between gap-4 border-t-2 border-vault-text px-6 py-4">
+                <span className="font-semibold text-vault-text">{c.feeDiff}</span>
+                <Money value={referenceFee - aegisFee} className="text-2xl font-semibold text-vault-success" />
+              </div>
+            </div>
+            <p className="mt-4 max-w-[60ch] text-xs leading-relaxed text-vault-muted">{c.feeNote}</p>
+          </div>
+        </div>
+      </section>
+
+      {/* ================================================================
+          PROOF OF DELIVERY: real SHA-256 in the browser
+          ================================================================ */}
+      <section className="border-t border-vault-border">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-12 px-4 py-20 sm:px-6 lg:grid-cols-12 lg:py-28">
+          <div className="lg:col-span-5">
+            <SectionHeading title={c.proofTitle} muted={c.proofMuted} />
+            <p className="mt-6 max-w-[56ch] text-[15px] leading-relaxed text-vault-muted">
+              {c.proofBody}
+            </p>
+            <div className="mt-6 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleSampleClick}
+                className="vault-press inline-flex min-h-[44px] items-center rounded-2xl border border-vault-border-strong px-4 text-sm font-medium text-vault-text hover:bg-vault-elevated"
               >
-                {t.landing.ctaPrimary}
-              </VaultButton>
-            </Link>
-            <VaultButton
-              variant="secondary"
-              size="lg"
-              onClick={() => setGuideOpen(true)}
-              icon={<IconGuideConcierge size={20} />}
+                {c.proofSample}
+              </button>
+              <Link
+                href="/verify"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl px-3 text-sm font-medium text-vault-text underline decoration-vault-border-strong underline-offset-4 hover:decoration-vault-text"
+              >
+                {c.proofVerify}
+              </Link>
+            </div>
+          </div>
+
+          <div className="space-y-3 lg:col-span-6 lg:col-start-7">
+            <label className="flex min-h-[160px] cursor-pointer flex-col items-center justify-center rounded-3xl border border-dashed border-vault-border-strong bg-vault-surface p-6 text-center transition-colors hover:bg-vault-elevated/60">
+              <Upload className="h-5 w-5 text-vault-text" strokeWidth={1.75} />
+              <span className="mt-3 font-medium text-vault-text">{c.proofDrop}</span>
+              <span className="mt-1 font-mono text-xs text-vault-muted">{demoFileName}</span>
+              <input type="file" onChange={handleDemoFile} className="sr-only" />
+            </label>
+            <HashBlock value={demoHash} showIdenticon />
+          </div>
+        </div>
+      </section>
+
+      {/* ================================================================
+          IF THE CLIENT GOES SILENT: the review window
+          ================================================================ */}
+      <section className="border-t border-vault-border">
+        <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <div>
+              <SectionHeading title={c.timerTitle} muted={c.timerMuted} />
+              <p className="mt-6 max-w-[60ch] text-[15px] leading-relaxed text-vault-muted">
+                {c.timerBody}
+              </p>
+            </div>
+            <div
+              role="group"
+              aria-label={lang === "es" ? "Vista" : "View"}
+              className="flex rounded-2xl border border-vault-border p-1"
             >
-              {t.common.guideBtn}
-            </VaultButton>
+              {(["freelancer", "client"] as const).map((role) => (
+                <button
+                  key={role}
+                  type="button"
+                  aria-pressed={previewRole === role}
+                  onClick={() => setPreviewRole(role)}
+                  className={`min-h-[40px] rounded-xl px-3.5 text-sm font-medium transition-colors ${
+                    previewRole === role ? "bg-vault-text text-vault-bg" : "text-vault-muted hover:text-vault-text"
+                  }`}
+                >
+                  {role === "freelancer" ? c.roleFreelancer : c.roleClient}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="mt-10">
+            <AutoReleaseCountdown
+              variant={previewRole}
+              amountUsdc={2400}
+              deadlineIso={new Date(Date.now() + 62 * 3600 * 1000).toISOString()}
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* ================================================================
+          WHO IT IS FOR: typographic columns, no icon cards
+          ================================================================ */}
+      <section className="border-t border-vault-border">
+        <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
+          <SectionHeading title={c.whoTitle} />
+          <div className="mt-12 grid grid-cols-1 gap-10 md:grid-cols-3 md:gap-8">
+            {c.who.map((w) => (
+              <div key={w.role} className="border-t-2 border-vault-text pt-5">
+                <h3 className="font-display text-2xl font-extrabold text-vault-text">{w.role}</h3>
+                <p className="mt-2 max-w-[38ch] text-[15px] leading-relaxed text-vault-muted">{w.body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ================================================================
+          QUESTIONS
+          ================================================================ */}
+      <section className="border-t border-vault-border">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 py-20 sm:px-6 lg:grid-cols-12 lg:py-28">
+          <div className="lg:col-span-4">
+            <SectionHeading title={c.faqTitle} />
+          </div>
+          <div className="lg:col-span-8">
+            <ul className="border-t border-vault-border">
+              {c.faqs.map((item, idx) => {
+                const isOpen = openFaq === idx;
+                return (
+                  <li key={item.q} className="border-b border-vault-border">
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      onClick={() => setOpenFaq(isOpen ? null : idx)}
+                      className="flex min-h-[64px] w-full items-center justify-between gap-6 py-4 text-left text-[17px] font-semibold text-vault-text"
+                    >
+                      <span>{item.q}</span>
+                      <ChevronDown
+                        className={`h-5 w-5 shrink-0 text-vault-muted transition-transform duration-200 ease-out-strong ${
+                          isOpen ? "rotate-180" : ""
+                        }`}
+                        strokeWidth={1.75}
+                      />
+                    </button>
+                    {isOpen && (
+                      <p className="max-w-[64ch] pb-6 text-[15px] leading-relaxed text-vault-muted">
+                        {item.a}
+                      </p>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* ================================================================
+          CLOSE: the one ink band on the page
+          ================================================================ */}
+      <section className="px-4 pb-8 sm:px-6">
+        <div className="mx-auto max-w-7xl rounded-3xl bg-vault-text px-6 py-16 text-vault-bg sm:px-12 lg:py-20">
+          <div className="grid grid-cols-1 items-end gap-8 lg:grid-cols-12">
+            <div className="lg:col-span-8">
+              <h2 className="font-display text-[2.5rem] font-extrabold leading-[1] sm:text-[3.5rem]">
+                {c.ctaTitle}
+              </h2>
+              <p className="mt-4 max-w-[52ch] text-[17px] leading-relaxed text-vault-bg/70">{c.ctaBody}</p>
+            </div>
+            <div className="flex flex-wrap gap-3 lg:col-span-4 lg:justify-end">
+              <Link href="/vaults/new">
+                <VaultButton variant="primary" size="lg" icon={<ArrowRight className="h-4 w-4" strokeWidth={2} />}>
+                  {c.ctaPrimary}
+                </VaultButton>
+              </Link>
+              <button
+                type="button"
+                onClick={() => setGuideOpen(true)}
+                className="vault-press inline-flex min-h-[52px] items-center rounded-2xl border border-vault-bg/30 px-5 text-[15px] font-semibold text-vault-bg hover:bg-vault-bg/10"
+              >
+                {c.ctaGuide}
+              </button>
+            </div>
           </div>
         </div>
       </section>

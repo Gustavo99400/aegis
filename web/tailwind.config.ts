@@ -1,7 +1,14 @@
 import type { Config } from "tailwindcss";
 
+/** Theme colour backed by an RGB-channel CSS variable, so `/<alpha>` modifiers work. */
+const channel = (name: string) => `rgb(var(--vault-${name}-rgb) / <alpha-value>)`;
+
 const config: Config = {
   darkMode: "class",
+  // Hover styles only on devices that can really hover (no sticky hover after a tap).
+  future: {
+    hoverOnlyWhenSupported: true,
+  },
   content: [
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
@@ -11,9 +18,10 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["var(--font-inter)", "system-ui", "sans-serif"],
-        display: ["var(--font-space)", "system-ui", "sans-serif"],
-        mono: ["var(--font-jetbrains)", "monospace"],
+        // One family (Archivo) for UI and display; display adds a condensed width in globals.css.
+        sans: ["var(--font-archivo)", "system-ui", "sans-serif"],
+        display: ["var(--font-archivo)", "system-ui", "sans-serif"],
+        mono: ["var(--font-plex-mono)", "ui-monospace", "monospace"],
       },
       colors: {
         vault: {
@@ -21,18 +29,30 @@ const config: Config = {
           surface: "var(--vault-surface)",
           elevated: "var(--vault-elevated)",
           border: "var(--vault-border)",
-          text: "var(--vault-text)",
-          muted: "var(--vault-muted)",
-          primary: "var(--vault-primary)",
-          cyan: "var(--vault-cyan)",
-          amber: "var(--vault-amber)",
-          success: "var(--vault-success)",
-          danger: "var(--vault-danger)",
+          "border-strong": "var(--vault-border-strong)",
+          text: channel("text"),
+          muted: channel("muted"),
+          primary: channel("primary"),
+          "primary-ink": channel("primary-ink"),
+          "on-primary": channel("on-primary"),
+          cyan: channel("cyan"),
+          amber: channel("amber"),
+          success: channel("success"),
+          danger: channel("danger"),
+          "on-accent": channel("on-accent"),
         },
       },
+      // Talonario shape scale: cards 12px, controls 10px, small 8px (was 16/24px pillows).
       borderRadius: {
-        "2xl": "16px",
-        "3xl": "24px",
+        lg: "6px",
+        xl: "8px",
+        "2xl": "10px",
+        "3xl": "12px",
+      },
+      transitionTimingFunction: {
+        "out-strong": "var(--ease-out)",
+        "in-out-strong": "var(--ease-in-out)",
+        drawer: "var(--ease-drawer)",
       },
     },
   },

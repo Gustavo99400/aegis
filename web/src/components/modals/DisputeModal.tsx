@@ -8,6 +8,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { VaultButton } from "@/components/ui/Primitives";
 import HashIdenticon from "@/components/HashIdenticon";
 import { IconBadge, IconFairBalance } from "@/components/brand/AegisIcons";
+import { useEscapeKey } from "@/lib/useEscapeKey";
 
 /**
  * Pantalla 9: DISPUTA (Flujo guiado, sereno y neutral)
@@ -17,6 +18,7 @@ export default function DisputeModal() {
   const { disputeModalTarget, setDisputeModalTarget, vaults, openDispute } =
     useMockVaults();
   const { lang, t } = useLanguage();
+  useEscapeKey(!!disputeModalTarget, () => setDisputeModalTarget(null));
 
   const [reason, setReason] = useState(
     "Ajuste parcial sobre criterios acordados"
@@ -75,7 +77,7 @@ export default function DisputeModal() {
               <div>
                 <h2
                   id="dispute-modal-title"
-                  className="font-display text-xl font-bold text-vault-text"
+                  className="font-display text-xl font-extrabold text-vault-text"
                 >
                   {lang === "es"
                     ? "Pausar reloj y proponer acuerdo"
@@ -99,7 +101,7 @@ export default function DisputeModal() {
 
           {/* Calm SLA Notice */}
           <div className="mt-4 flex items-center gap-2.5 rounded-2xl border border-vault-border bg-vault-elevated/60 px-4 py-3 text-xs text-vault-muted">
-            <Clock className="h-4 w-4 shrink-0 text-[#F5B84B]" strokeWidth={1.75} />
+            <Clock className="h-4 w-4 shrink-0 text-vault-amber" strokeWidth={1.75} />
             <span>
               {lang === "es"
                 ? "La liberación automática se pausará. Ambas partes tendrán 72 horas para aceptar o ajustar el reparto sin penalizaciones."
@@ -148,7 +150,7 @@ export default function DisputeModal() {
                 <div className="min-w-0 flex-1 text-xs">
                   <div className="flex items-center gap-1.5 font-semibold text-vault-text">
                     <FileCheck2
-                      className="h-3.5 w-3.5 text-[#22D3EE]"
+                      className="h-3.5 w-3.5 text-vault-cyan"
                       strokeWidth={1.75}
                     />
                     <span className="truncate">{milestone.proof.fileName}</span>
@@ -189,7 +191,7 @@ export default function DisputeModal() {
                   ? "3. Propuesta de reparto justo"
                   : "3. Proposed fair split"}
               </span>
-              <span className="font-mono text-[#22D3EE]">
+              <span className="font-mono text-vault-cyan">
                 {freelancerPct}% / {100 - freelancerPct}%
               </span>
             </div>
@@ -197,11 +199,11 @@ export default function DisputeModal() {
             <div className="mt-3 flex h-3 overflow-hidden rounded-full bg-vault-bg p-0.5">
               <div
                 style={{ width: `${freelancerPct}%` }}
-                className="rounded-l-full bg-[#34D399] transition-all"
+                className="rounded-l-full bg-vault-success transition-[width] duration-200 ease-out-strong"
               />
               <div
                 style={{ width: `${100 - freelancerPct}%` }}
-                className="rounded-r-full bg-[#F5B84B] transition-all"
+                className="rounded-r-full bg-vault-amber transition-[width] duration-200 ease-out-strong"
               />
             </div>
 
@@ -218,13 +220,13 @@ export default function DisputeModal() {
             <div className="mt-3 flex flex-wrap justify-between gap-2 text-xs">
               <span className="text-vault-muted">
                 Freelancer:{" "}
-                <strong className="font-mono text-[#34D399]">
+                <strong className="font-mono text-vault-success">
                   ${freelancerUsd.toLocaleString("en-US")} {vault.currency}
                 </strong>
               </span>
               <span className="text-vault-muted">
                 {lang === "es" ? "Reembolso cliente (0% comisión):" : "Client refund (0% fee):"}{" "}
-                <strong className="font-mono text-[#F5B84B]">
+                <strong className="font-mono text-vault-amber">
                   ${clientRefundUsd.toLocaleString("en-US")} {vault.currency}
                 </strong>
               </span>

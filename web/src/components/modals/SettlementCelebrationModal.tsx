@@ -10,10 +10,12 @@ import {
   X,
 } from "lucide-react";
 import { useMockVaults } from "@/context/MockVaultContext";
+import { WORDMARK } from "@/components/brand/AegisLogo";
 import { useLanguage } from "@/context/LanguageContext";
 import VaultRing from "@/components/VaultRing";
 import { VaultButton } from "@/components/ui/Primitives";
 import { IconReceiptCheck } from "@/components/brand/AegisIcons";
+import { useEscapeKey } from "@/lib/useEscapeKey";
 
 /**
  * Pantalla 10: LIQUIDACIÓN EXITOSA (Momento de deleite ~4.8 s)
@@ -23,6 +25,7 @@ import { IconReceiptCheck } from "@/components/brand/AegisIcons";
 export default function SettlementCelebrationModal() {
   const { celebrationReceipt, setCelebrationReceipt } = useMockVaults();
   const { lang } = useLanguage();
+  useEscapeKey(!!celebrationReceipt, () => setCelebrationReceipt(null));
 
   const [elapsed, setElapsed] = useState(0);
   const [done, setDone] = useState(false);
@@ -56,25 +59,28 @@ export default function SettlementCelebrationModal() {
   ).toFixed(2);
 
   const handleDownloadReceipt = () => {
+    // Standalone receipt in the "Talonario" style (Esmeralda palette, current logo).
+    const wordmarkSvg = `<svg width="150" height="28" viewBox="${WORDMARK.viewBox}" aria-label="Aegis"><path fill="#0B2620" d="${WORDMARK.solid}"/><path fill="#0A7A55" d="${WORDMARK.arm}"/></svg>`;
     const receiptHtml = `<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><title>Recibo ${celebrationReceipt.id}</title>
-<style>body{font-family:system-ui,sans-serif;background:#05070F;color:#EAF0FF;padding:40px}
-.box{max-width:580px;margin:0 auto;border:1px solid #22D3EE44;border-radius:20px;padding:32px;background:#0B1020}
-.mono{font-family:monospace;font-size:12px;color:#93A0C2;word-break:break-all}
-.amt{font-size:32px;font-weight:700;color:#34D399;margin:12px 0}</style></head>
+<style>body{font-family:Archivo,system-ui,sans-serif;background:#F6F6F3;color:#0B2620;padding:40px}
+.box{max-width:580px;margin:0 auto;border:1px solid rgba(11,38,32,.14);border-radius:12px;padding:32px;background:#fff}
+.mono{font-family:ui-monospace,monospace;font-size:12px;color:#55605C;word-break:break-all}
+.amt{font-family:ui-monospace,monospace;font-size:32px;font-weight:600;color:#0A7A55;margin:12px 0}
+.tag{display:inline-block;border:1px solid rgba(10,122,85,.4);background:rgba(10,122,85,.08);color:#086A4A;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.perf{border-top:1.5px dashed rgba(11,38,32,.28);margin:18px 0}</style></head>
 <body><div class="box">
-<div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
-<svg width="38" height="38" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M32 5L53 13.5V30.5C53 44.4 44.1 54.6 32 59C19.9 54.6 11 44.4 11 30.5V13.5L32 5Z" fill="#0B1020" stroke="#22D3EE" stroke-width="3"/><path d="M32 19L20.5 45.5H25.8L32 30.8L38.2 45.5H43.5L32 19Z" fill="#22D3EE"/><path d="M19.5 36.5C23.5 39.3 27.6 40.6 32 40.6C36.4 40.6 40.5 39.3 44.5 36.5" stroke="#34D399" stroke-width="2.6" stroke-linecap="round"/><path d="M32 12.8L33.7 16.8L37.7 18.5L33.7 20.2L32 24.2L30.3 20.2L26.3 18.5L30.3 16.8L32 12.8Z" fill="#F5B84B"/></svg>
-<h2 style="margin:0">AEGIS · Comprobante Oficial de Pago</h2>
-</div>
-<p>${celebrationReceipt.vaultTitle} — ${celebrationReceipt.milestoneTitle}</p>
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">${wordmarkSvg}<span class="tag">Pagado</span></div>
+<h2 style="margin:0 0 4px;font-size:20px">Comprobante de pago</h2>
+<p style="margin:0;color:#55605C">${celebrationReceipt.vaultTitle} · ${celebrationReceipt.milestoneTitle}</p>
 <div class="amt">$${celebrationReceipt.amountUsdc.toLocaleString("en-US")} ${celebrationReceipt.currency}</div>
-<p>Comisión protocolo (0,5%): $${celebrationReceipt.feeUsdc} · Neto recibido: $${netAmount} ${celebrationReceipt.currency}</p>
-<p>Tiempo de liquidación: ${celebrationReceipt.settlementSeconds} segundos · Ledger #${celebrationReceipt.ledgerNumber}</p>
-<p class="mono">Desde Bóveda: ${celebrationReceipt.fromAddress}</p>
-<p class="mono">Hacia Wallet: ${celebrationReceipt.toAddress}</p>
-<p class="mono">Tx Hash: ${celebrationReceipt.txHash}</p>
-${celebrationReceipt.sha256Proof ? `<p class="mono">Prueba SHA-256: ${celebrationReceipt.sha256Proof}</p>` : ""}
+<p>Comisión (0,5%): $${celebrationReceipt.feeUsdc} · Neto recibido: $${netAmount} ${celebrationReceipt.currency}</p>
+<p>Liquidación: ${celebrationReceipt.settlementSeconds} s · Ledger #${celebrationReceipt.ledgerNumber}</p>
+<div class="perf"></div>
+<p class="mono">Desde el contrato: ${celebrationReceipt.fromAddress}</p>
+<p class="mono">Hacia la billetera: ${celebrationReceipt.toAddress}</p>
+<p class="mono">Transacción: ${celebrationReceipt.txHash}</p>
+${celebrationReceipt.sha256Proof ? `<p class="mono">Huella SHA-256 de la entrega: ${celebrationReceipt.sha256Proof}</p>` : ""}
 </div></body></html>`;
 
     const blob = new Blob([receiptHtml], { type: "text/html;charset=utf-8" });
@@ -111,7 +117,7 @@ ${celebrationReceipt.sha256Proof ? `<p class="mono">Prueba SHA-256: ${celebratio
           {/* Subtle Stellar Confetti Particles when Done */}
           {done && (
             <div className="pointer-events-none absolute inset-x-0 top-6 flex justify-center gap-6 overflow-hidden">
-              {["#34D399", "#22D3EE", "#5B6CFF", "#F5B84B", "#34D399"].map(
+              {["var(--vault-primary)", "var(--vault-cyan)", "var(--vault-amber)", "var(--vault-primary)", "var(--vault-text)"].map(
                 (col, i) => (
                   <motion.span
                     key={i}
@@ -168,7 +174,7 @@ ${celebrationReceipt.sha256Proof ? `<p class="mono">Prueba SHA-256: ${celebratio
             />
 
             {/* Animated Traveling Amount Pill */}
-            <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#34D399]/35 bg-[#34D399]/10 px-4 py-1.5 font-mono text-xs font-bold text-[#34D399]">
+            <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-vault-success/35 bg-vault-success/10 px-4 py-1.5 font-mono text-xs font-bold text-vault-success">
               {done ? (
                 <>
                   <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} />
@@ -192,9 +198,9 @@ ${celebrationReceipt.sha256Proof ? `<p class="mono">Prueba SHA-256: ${celebratio
               )}
             </div>
 
-            <div className="mt-3 font-display text-3xl font-bold tabular-nums text-vault-text">
+            <div className="mt-3 font-display text-3xl font-extrabold tabular-nums text-vault-text">
               ${celebrationReceipt.amountUsdc.toLocaleString("en-US")}{" "}
-              <span className="text-lg text-[#34D399]">
+              <span className="text-lg text-vault-success">
                 {celebrationReceipt.currency}
               </span>
             </div>
@@ -207,7 +213,7 @@ ${celebrationReceipt.sha256Proof ? `<p class="mono">Prueba SHA-256: ${celebratio
           {/* Official Printable / Downloadable Receipt Card */}
           <div className="mt-6 rounded-2xl border border-vault-border bg-vault-elevated/65 p-4 text-xs">
             <div className="flex items-center justify-between border-b border-vault-border pb-2.5">
-              <span className="flex items-center gap-2 font-display font-bold text-vault-text">
+              <span className="flex items-center gap-2 font-display font-extrabold text-vault-text">
                 <IconReceiptCheck size={20} />
                 {lang === "es"
                   ? "Recibo Oficial de Pago"
@@ -234,7 +240,7 @@ ${celebrationReceipt.sha256Proof ? `<p class="mono">Prueba SHA-256: ${celebratio
                 <span className="text-vault-muted">
                   {lang === "es" ? "Neto acreditado" : "Net credited"}
                 </span>
-                <span className="font-bold text-[#34D399]">
+                <span className="font-bold text-vault-success">
                   ${netAmount} {celebrationReceipt.currency}
                 </span>
               </div>
@@ -242,7 +248,7 @@ ${celebrationReceipt.sha256Proof ? `<p class="mono">Prueba SHA-256: ${celebratio
                 <span className="text-vault-muted">
                   {lang === "es" ? "Registro oficial" : "Official record"}
                 </span>
-                <span className="text-[#22D3EE]">
+                <span className="text-vault-cyan">
                   #{celebrationReceipt.ledgerNumber.toLocaleString("en-US")}
                 </span>
               </div>

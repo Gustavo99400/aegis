@@ -16,6 +16,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { registerOrConnectPasskey } from "@/lib/webauthn-passkey";
 import AegisLogo from "@/components/brand/AegisLogo";
 import { IconBadge, IconBiometricKey } from "@/components/brand/AegisIcons";
+import { useEscapeKey } from "@/lib/useEscapeKey";
 
 const WALLETS: {
   id: WalletProviderName;
@@ -62,6 +63,7 @@ export default function WalletModal() {
     connectSimulatedWallet,
   } = useMockVaults();
   const { lang } = useLanguage();
+  useEscapeKey(walletModalOpen, () => setWalletModalOpen(false));
 
   const [stepState, setStepState] = useState<"idle" | "connecting" | "success">(
     "idle"
@@ -124,7 +126,7 @@ export default function WalletModal() {
               <div>
                 <h2
                   id="wallet-modal-title"
-                  className="font-display text-xl font-bold text-vault-text"
+                  className="font-display text-xl font-extrabold text-vault-text"
                 >
                   {lang === "es"
                     ? "Entrar a tu cuenta Aegis"
@@ -153,20 +155,20 @@ export default function WalletModal() {
               <button
                 type="button"
                 onClick={handlePasskeyConnect}
-                className="mt-5 flex w-full items-center justify-between gap-3 rounded-2xl border-2 border-[#22D3EE]/50 bg-gradient-to-r from-[#5B6CFF]/15 to-[#22D3EE]/10 p-4 text-left transition hover:border-[#22D3EE]"
+                className="mt-5 flex w-full items-center justify-between gap-3 rounded-2xl border border-vault-text bg-vault-surface p-4 text-left transition hover:border-vault-cyan"
               >
                 <div className="flex items-center gap-3.5">
                   <IconBadge tone="cyan" size="md">
                     <IconBiometricKey size={26} />
                   </IconBadge>
                   <div>
-                    <div className="flex flex-wrap items-center gap-2 font-display text-sm font-bold text-vault-text">
+                    <div className="flex flex-wrap items-center gap-2 font-display text-sm font-extrabold text-vault-text">
                       <span>
                         {lang === "es"
                           ? "Entrar con huella o rostro"
                           : "Sign in with fingerprint or face"}
                       </span>
-                      <span className="rounded-full bg-[#34D399]/20 px-2.5 py-0.5 text-[10px] font-bold text-[#34D399]">
+                      <span className="rounded-full bg-vault-success/20 px-2.5 py-0.5 text-[10px] font-bold text-vault-success">
                         {lang === "es" ? "Más fácil" : "Recommended"}
                       </span>
                     </div>
@@ -191,17 +193,17 @@ export default function WalletModal() {
                     key={w.id}
                     type="button"
                     onClick={() => handleSelectWallet(w.id)}
-                    className="flex min-h-[54px] w-full items-center justify-between rounded-2xl border border-vault-border bg-vault-elevated/50 px-4 py-2.5 text-left transition hover:border-[#5B6CFF] hover:bg-vault-elevated"
+                    className="flex min-h-[54px] w-full items-center justify-between rounded-2xl border border-vault-border bg-vault-elevated/50 px-4 py-2.5 text-left transition hover:border-vault-text hover:bg-vault-elevated"
                   >
                     <div>
-                      <div className="font-display text-sm font-bold text-vault-text">
+                      <div className="font-display text-sm font-extrabold text-vault-text">
                         {w.id}
                       </div>
                       <div className="text-xs text-vault-muted">
                         {lang === "es" ? w.taglineEs : w.taglineEn}
                       </div>
                     </div>
-                    <span className="rounded-full border border-vault-border bg-vault-surface px-2.5 py-1 text-[10px] font-semibold text-[#22D3EE]">
+                    <span className="rounded-full border border-vault-border bg-vault-surface px-2.5 py-1 text-[10px] font-semibold text-vault-cyan">
                       {lang === "es" ? w.badgeEs : w.badgeEn}
                     </span>
                   </button>
@@ -211,7 +213,7 @@ export default function WalletModal() {
               <div className="mt-4 rounded-2xl border border-vault-border bg-vault-elevated/40 p-3.5 text-xs text-vault-muted">
                 <div className="flex items-center gap-2 font-semibold text-vault-text">
                   <ShieldCheck
-                    className="h-4 w-4 text-[#34D399]"
+                    className="h-4 w-4 text-vault-success"
                     strokeWidth={1.75}
                   />
                   <span>
@@ -232,10 +234,10 @@ export default function WalletModal() {
           {stepState === "connecting" && (
             <div className="py-10 text-center">
               <Loader2
-                className="mx-auto h-11 w-11 animate-spin text-[#22D3EE]"
+                className="mx-auto h-11 w-11 animate-spin text-vault-cyan"
                 strokeWidth={1.5}
               />
-              <h3 className="mt-4 font-display text-lg font-bold text-vault-text">
+              <h3 className="mt-4 font-display text-lg font-extrabold text-vault-text">
                 {selected === "Passkey"
                   ? lang === "es"
                     ? "Confirmando tu huella o rostro..."
@@ -250,15 +252,15 @@ export default function WalletModal() {
           {stepState === "success" && (
             <div className="py-10 text-center">
               <CheckCircle2
-                className="mx-auto h-12 w-12 text-[#34D399]"
+                className="mx-auto h-12 w-12 text-vault-success"
                 strokeWidth={1.5}
               />
-              <h3 className="mt-4 font-display text-lg font-bold text-vault-text">
+              <h3 className="mt-4 font-display text-lg font-extrabold text-vault-text">
                 {lang === "es"
                   ? "¡Todo listo! Tu cuenta ya está activa"
                   : "All set! Your account is active"}
               </h3>
-              <p className="mt-1 font-mono text-xs text-[#22D3EE]">
+              <p className="mt-1 font-mono text-xs text-vault-cyan">
                 {connectedAddressPreview.slice(0, 10)}...
                 {connectedAddressPreview.slice(-6)}
               </p>

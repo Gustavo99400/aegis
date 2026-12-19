@@ -10,11 +10,11 @@
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/Stellar-Testnet_Desplegado-34D399?style=for-the-badge&logo=stellar&logoColor=white" alt="Stellar Testnet Deployed" />
-    <img src="https://img.shields.io/badge/Soroban_SDK-v29_Rust_WASM-5B6CFF?style=for-the-badge&logo=rust&logoColor=white" alt="Soroban SDK v29" />
-    <img src="https://img.shields.io/badge/Integraciones_Verificadas-3_en_Testnet-22D3EE?style=for-the-badge" alt="3 Live Testnet Integrations" />
-    <img src="https://img.shields.io/badge/Cargo_Test-6%2F6_Passing-F5B84B?style=for-the-badge" alt="6/6 Tests Passing" />
-    <img src="https://img.shields.io/badge/Frontend-Next.js_14_%2B_TypeScript-0B1020?style=for-the-badge&logo=next.js&logoColor=white" alt="Next.js 14" />
+    <img src="https://img.shields.io/badge/Stellar-Testnet_Desplegado-0A7A55?style=for-the-badge&logo=stellar&logoColor=white" alt="Stellar Testnet Deployed" />
+    <img src="https://img.shields.io/badge/Soroban_SDK-v29_Rust_WASM-0B2620?style=for-the-badge&logo=rust&logoColor=white" alt="Soroban SDK v29" />
+    <img src="https://img.shields.io/badge/Integraciones_Verificadas-3_en_Testnet-1D4ED8?style=for-the-badge" alt="3 Live Testnet Integrations" />
+    <img src="https://img.shields.io/badge/Cargo_Test-6%2F6_Passing-9A5800?style=for-the-badge" alt="6/6 Tests Passing" />
+    <img src="https://img.shields.io/badge/Frontend-Next.js_14_%2B_TypeScript-0B2620?style=for-the-badge&logo=next.js&logoColor=white" alt="Next.js 14" />
   </p>
 
   <p>
