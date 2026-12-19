@@ -19,6 +19,7 @@ import { useMockVaults, type VaultRecord } from "@/context/MockVaultContext";
 import { useLanguage } from "@/context/LanguageContext";
 import {
   formatReflectorLocalEquivalent,
+  isReflectorLiveFeed,
   type SupportedFiat,
 } from "@/lib/reflector-fx";
 import VaultRing from "@/components/VaultRing";
@@ -177,19 +178,19 @@ export default function DashboardPage() {
             </button>
           </div>
 
-          {/* Local Currency Selector */}
+          {/* Local Currency Selector (Distinguishing live Reflector Testnet pairs vs informative refs) */}
           <select
-            aria-label={lang === "es" ? "Tu moneda local" : "Your local currency"}
+            aria-label={lang === "es" ? "Cotización informativa local" : "Informative local currency"}
             value={preferredFiat}
             onChange={(e) => setPreferredFiat(e.target.value as SupportedFiat)}
             className="min-h-[42px] rounded-2xl border border-vault-border bg-vault-elevated px-3 text-xs font-bold text-[#22D3EE]"
           >
-            <option value="PEN">PEN · Sol peruano (S/)</option>
-            <option value="COP">COP · Peso colombiano ($)</option>
-            <option value="BRL">BRL · Real brasileño (R$)</option>
-            <option value="MXN">MXN · Peso mexicano ($)</option>
-            <option value="ARS">ARS · Peso argentino ($)</option>
-            <option value="EUR">EUR · Euro (€)</option>
+            <option value="BRL">BRL · Real brasileño (Reflector Testnet)</option>
+            <option value="MXN">MXN · Peso mexicano (Reflector Testnet)</option>
+            <option value="ARS">ARS · Peso argentino (Reflector Testnet)</option>
+            <option value="EUR">EUR · Euro (Reflector Testnet)</option>
+            <option value="PEN">PEN · Sol peruano (Ref. informativa)</option>
+            <option value="COP">COP · Peso colombiano (Ref. informativa)</option>
           </select>
 
           <Link href="/vaults/new">
@@ -223,7 +224,14 @@ export default function DashboardPage() {
           <p className="mt-1 text-xs font-medium text-[#22D3EE]">
             ≈ {formatReflectorLocalEquivalent(totalProtected, preferredFiat)}{" "}
             <span className="text-vault-muted">
-              · {lang === "es" ? "valor en tu moneda" : "in your currency"}
+              ·{" "}
+              {isReflectorLiveFeed(preferredFiat)
+                ? lang === "es"
+                  ? "cotización informativa Reflector Testnet (no equivale a retiro bancario)"
+                  : "informative Reflector Testnet quote (not a bank withdrawal)"
+                : lang === "es"
+                ? "referencia informativa local (no equivale a retiro bancario)"
+                : "informative local reference (not a bank withdrawal)"}
             </span>
           </p>
         </div>
@@ -245,8 +253,8 @@ export default function DashboardPage() {
           </div>
           <p className="mt-1 text-xs text-vault-muted">
             {lang === "es"
-              ? "Tiempo promedio de entrega: 4,8 segundos"
-              : "Average arrival time: 4.8 seconds"}
+              ? "Confirmación observada en Testnet: 4,85 s (sujeto a red)"
+              : "Observed Testnet confirmation: 4.85 s (network-dependent)"}
           </p>
         </div>
 

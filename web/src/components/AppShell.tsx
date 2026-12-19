@@ -53,6 +53,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     { href: "/dashboard", label: t.nav.dashboard, Icon: IconNavAgreements },
     { href: "/vaults/new", label: t.nav.create, Icon: IconNavCreate },
     { href: "/verify", label: t.nav.verify, Icon: IconNavVerify },
+    { href: "/testnet", label: t.nav.testnet, Icon: IconNavVerify },
     { href: "/history", label: t.nav.history, Icon: IconNavReceipts },
     { href: "/settings", label: t.nav.settings, Icon: IconNavSettings },
   ];
@@ -234,6 +235,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             >
               {t.common.guideBtn}
             </button>
+            <Link href="/testnet" className="font-semibold text-[#34D399] hover:underline">
+              {lang === "es" ? "Evidencia Testnet" : "Testnet Proof"}
+            </Link>
             <Link href="/verify" className="hover:text-vault-text">
               {t.nav.verify}
             </Link>

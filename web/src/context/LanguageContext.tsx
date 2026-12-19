@@ -8,8 +8,8 @@ export const DICTIONARY = {
   es: {
     common: {
       brandName: "AEGIS",
-      protocolTag: "PAGOS SEGUROS POR ENTREGAS · RECIBE TU DINERO EN 5 SEGUNDOS",
-      promise: "Cobra y paga trabajos sin miedo a estafas ni demoras",
+      protocolTag: "PAGOS POR HITOS EN STELLAR TESTNET · TARIFA PROPUESTA 0,5%",
+      promise: "Acuerdos de pago por entregas con evidencia verificable en Stellar",
       connectWallet: "Entrar a mi cuenta",
       walletConnected: "Cuenta activa",
       disconnect: "Cerrar sesión",
@@ -28,7 +28,8 @@ export const DICTIONARY = {
       clientRole: "Voy a pagar",
       hashExplain: "Código único de autenticidad de tu archivo",
       fileNeverLeaves: "Tu archivo nunca se sube a internet; todo ocurre en tu dispositivo",
-      smartContractProtected: "Dinero resguardado automáticamente bajo las reglas acordadas",
+      smartContractProtected:
+        "Fondos resguardados en bóveda Soroban bajo las reglas acordadas (aparte de tarifas de red y conversión externa)",
       offlineBanner:
         "Sin conexión a internet. Tu dinero sigue seguro en la bóveda; vuelve a conectarte para actualizar.",
       disconnectedBanner:
@@ -41,6 +42,7 @@ export const DICTIONARY = {
       create: "Crear acuerdo",
       verify: "Verificar archivo",
       history: "Recibos",
+      testnet: "Testnet",
       settings: "Ajustes",
       designSystem: "Sistema visual",
       dark: "Oscuro",
@@ -56,70 +58,71 @@ export const DICTIONARY = {
       disputed: "En conversación",
     },
     landing: {
-      heroEyebrow: "PAGOS PROTEGIDOS PASO A PASO · COMISIÓN MÍNIMA DE 0,5%",
-      heroTitle: "La forma más segura y simple de pagar y cobrar proyectos",
+      heroEyebrow: "VERIFICADO EN STELLAR TESTNET · TARIFA PROPUESTA 0,5%",
+      heroTitle: "Pagos protegidos por hitos con evidencia verificable en Stellar",
       heroSubtitle:
-        "El cliente deposita el dinero en una bóveda segura antes de empezar, y los pagos se liberan entrega por entrega en 5 segundos. Sin letras chicas, sin clientes que desaparecen y en tu moneda.",
+        "El cliente deposita el monto acordado en una bóveda Soroban antes de empezar. El profesional registra la huella local de cada archivo sin subirlo, y el pago se libera al aprobarse o mediante transacción tras vencer el plazo acordado.",
       ctaPrimary: "Crear mi primer acuerdo",
       ctaSecondary: "Abrir guía paso a paso",
-      settlementTicker: "El pago llega en ~4,8 segundos",
+      settlementTicker: "4,85 s observados en Testnet (sujeto a red)",
       ringCaption: "Anillo de Bóveda · Cada parte del círculo es una entrega de tu proyecto",
       problemsTitle: "¿Por qué cuesta tanto confiar al trabajar a distancia?",
       problemsSubtitle:
         "Cobrar o contratar en otro país no debería quitarte casi el 10% de tu dinero ni dejarte sin respaldo.",
       problems: [
         {
-          stat: "~8%",
-          title: "Comisiones que comen tu ganancia",
-          desc: "Muchos intermediarios descuentan entre 5% y 10%, además de cobros escondidos al cambiar a tu moneda o retirar al banco.",
+          stat: "5%–10%",
+          title: "Altas tarifas en intermediarios tradicionales",
+          desc: "En escenarios frecuentes de plataformas freelance (entre 5% y 10% según plan y método de retiro), gran parte del ingreso se pierde en comisiones.",
         },
         {
           stat: "Silencio",
-          title: "Clientes que dejan de responder",
-          desc: "Terminas y entregas todo tu trabajo, pero la otra persona tarda semanas en contestar y tu pago queda congelado.",
+          title: "Incertidumbre tras entregar el trabajo",
+          desc: "Entregas tu avance y la aprobación tarda días o semanas. Un plazo acordado te permite solicitar la liberación en cadena si no hay respuesta.",
         },
         {
-          stat: "Reclamos",
-          title: "Cancelaciones injustas",
-          desc: "Alguien recibe tus archivos finales y luego reclama la devolución del pago diciendo que nunca entregaste nada.",
+          stat: "Evidencia",
+          title: "Desacuerdos sin registro verificable",
+          desc: "Sin una huella fechada del archivo entregado, cuesta comprobar exactamente qué documento se entregó y en qué momento.",
         },
       ],
-      stepsTitle: "Así de fácil funciona, en 4 pasos",
+      stepsTitle: "Así funciona una bóveda en 4 pasos claros",
       steps: [
         {
           num: "01",
-          title: "Se guarda el dinero en la bóveda",
-          desc: "Antes de iniciar, el cliente deposita el monto acordado. Quien trabaja sabe que el dinero ya está listo y reservado.",
+          title: "Acuerdo y depósito en bóveda",
+          desc: "Antes de iniciar, el cliente deposita el monto acordado en activos digitales sobre Stellar, dividido en entregas claras.",
         },
         {
           num: "02",
-          title: "Registras cada entrega terminada",
-          desc: "Seleccionas tu archivo para sellar la fecha y hora exacta de entrega, sin que nadie pueda descargar ni espiar tu documento.",
+          title: "Registro de huella local del archivo",
+          desc: "Tu dispositivo calcula la huella SHA-256 sin subir el documento. Esto acredita coincidencia exacta del archivo y fecha (no evalúa calidad subjetiva).",
         },
         {
           num: "03",
-          title: "El cliente revisa (o se paga solo)",
-          desc: "El cliente aprueba con un clic. Si pasan los días acordados y no responde, la bóveda te envía tu pago automáticamente.",
+          title: "Aprobación o liberación tras vencimiento",
+          desc: "El cliente aprueba en un clic. Si vence el plazo sin respuesta ni disputa, la cuenta del profesional (o un relayer autorizado) envía la transacción para liberar el pago.",
         },
         {
           num: "04",
-          title: "Recibes tu dinero en 5 segundos",
-          desc: "El dinero llega directo a tu cuenta en dólares digitales con solo 0,5% de comisión y un recibo oficial listo para descargar.",
+          title: "Liquidación en cadena y recibo verificable",
+          desc: "El activo digital llega directo a tu cuenta con tarifa propuesta de 0,5% (aparte de la tarifa mínima de red Stellar y conversión bancaria externa).",
         },
       ],
-      comparatorTitle: "Calcula cuánto dinero más queda en tu bolsillo",
-      comparatorSub: "Mueve la barra según el valor de tu proyecto y mira la diferencia real:",
-      projectAmount: "Valor del proyecto",
-      traditionalPlatform: "Plataformas habituales (~8%)",
-      aegisVault: "Bóveda Aegis (0,5%)",
-      youKeepExtra: "Te ahorras",
-      proofDemoTitle: "Comprueba cómo se registra una entrega sin subir tus archivos",
+      comparatorTitle: "Compara tarifas en un escenario concreto",
+      comparatorSub:
+        "Ajusta el monto y la tarifa de referencia (5%, 8% o 10% según plataforma tradicional) frente a la tarifa propuesta de Aegis (0,5%, sin incluir tarifa de red ni retiro bancario):",
+      projectAmount: "Monto del proyecto",
+      traditionalPlatform: "Escenario de referencia externo",
+      aegisVault: "Tarifa propuesta Aegis (0,5%)",
+      youKeepExtra: "Diferencia estimada",
+      proofDemoTitle: "Huella local: qué acredita exactamente",
       proofDemoSub:
-        "Elige cualquier archivo de tu computadora o teléfono. Generamos al instante su sello visual único para demostrar que lo entregaste, sin enviarlo a internet.",
+        "El archivo se procesa en tu dispositivo sin enviarse a internet. Cualquier verificador puede comprobar si otro archivo coincide exactamente con la huella registrada (acredita coincidencia e integridad, no calidad del trabajo).",
       trySampleFile: "Probar con un archivo de ejemplo",
-      autoPayTitle: "Nunca más persigas un pago: protección automática por tiempo",
+      autoPayTitle: "Plazo de revisión con iniciador identificable",
       autoPaySub:
-        "Al registrar tu entrega empieza una cuenta regresiva acordada desde el primer día. Si el cliente no aprueba ni pide cambios a tiempo, recibes tu dinero automáticamente.",
+        "Al registrar una entrega inicia el plazo acordado. Si vence sin respuesta ni disputa, la cuenta del profesional (o un servicio relayer autorizado) envía la transacción claim_auto_release y el contrato verifica el reloj del ledger antes de pagar.",
       useCasesTitle: "Hecho para personas reales en Latinoamérica y todo el mundo",
       useCases: [
         {
@@ -141,8 +144,8 @@ export const DICTIONARY = {
       faqTitle: "Dudas comunes explicadas en simple",
       faqs: [
         {
-          q: "¿Necesito saber de finanzas o tecnología para usar Aegis?",
-          a: "Para nada. Ves todo en dólares y en tu moneda local, entras con tu huella o rostro sin contraseñas raras, y nuestro asistente te guía paso a paso.",
+          q: "¿La cotización en moneda local equivale a un retiro bancario directo?",
+          a: "No. Las tasas de Reflector en moneda local (BRL, MXN, ARS, EUR en Testnet) son cotizaciones informativas de referencia; la liquidación de Aegis ocurre en activos digitales sobre Stellar y cualquier retiro a banco local depende del proveedor externo que elijas.",
         },
         {
           q: "¿Alguien puede ver o copiar mis archivos cuando registro una entrega?",
@@ -161,8 +164,8 @@ export const DICTIONARY = {
   en: {
     common: {
       brandName: "AEGIS",
-      protocolTag: "MILESTONE-PROTECTED PAYMENTS · GET PAID IN 5 SECONDS",
-      promise: "Get paid and hire globally without fear of ghosting or delays",
+      protocolTag: "MILESTONE VAULTS ON STELLAR TESTNET · 0.5% PROPOSED FEE",
+      promise: "Milestone-protected agreements with verifiable Stellar Testnet proof",
       connectWallet: "Sign in",
       walletConnected: "Account active",
       disconnect: "Sign out",
@@ -181,7 +184,8 @@ export const DICTIONARY = {
       clientRole: "I'm paying",
       hashExplain: "Unique authenticity code for your file",
       fileNeverLeaves: "Your file is never uploaded online; everything stays on your device",
-      smartContractProtected: "Funds automatically safeguarded under your agreed rules",
+      smartContractProtected:
+        "Funds safeguarded in a Soroban vault under agreed rules (network & external off-ramp fees separate)",
       offlineBanner:
         "No internet connection. Your money remains safe in the vault; reconnect to update.",
       disconnectedBanner:
@@ -194,6 +198,7 @@ export const DICTIONARY = {
       create: "New agreement",
       verify: "Verify file",
       history: "Receipts",
+      testnet: "Testnet",
       settings: "Settings",
       designSystem: "Visual system",
       dark: "Dark",
@@ -209,13 +214,13 @@ export const DICTIONARY = {
       disputed: "In discussion",
     },
     landing: {
-      heroEyebrow: "STEP-BY-STEP PROTECTED PAYMENTS · LOW 0.5% FEE",
-      heroTitle: "The simplest, safest way to pay and get paid for any project",
+      heroEyebrow: "VERIFIED ON STELLAR TESTNET · 0.5% PROPOSED FEE",
+      heroTitle: "Milestone-protected payments with verifiable proof on Stellar",
       heroSubtitle:
-        "The client deposits funds into a protected vault before work starts, and money releases delivery by delivery in 5 seconds. No fine print, no disappearing clients, shown in your local currency.",
+        "The client deposits funds into a Soroban vault before work begins. The freelancer logs a local file fingerprint without uploading files, and funds settle upon approval or via transaction after the agreed review deadline.",
       ctaPrimary: "Create my first agreement",
       ctaSecondary: "Open step-by-step guide",
-      settlementTicker: "Money arrives in ~4.8 seconds",
+      settlementTicker: "4.85 s observed on Testnet (network-dependent)",
       ringCaption: "Vault Ring · Each section of the circle is one project delivery",
       problemsTitle: "Why remote payments often feel stressful",
       problemsSubtitle:
@@ -260,19 +265,20 @@ export const DICTIONARY = {
           desc: "Funds arrive straight to your account in digital dollars with just a 0.5% fee and a downloadable official receipt.",
         },
       ],
-      comparatorTitle: "See how much more money stays in your pocket",
-      comparatorSub: "Slide the bar to your project value and compare the difference:",
-      projectAmount: "Project value",
-      traditionalPlatform: "Typical platforms (~8%)",
-      aegisVault: "Aegis Vault (0.5%)",
-      youKeepExtra: "You save",
-      proofDemoTitle: "See how delivery proof works without uploading your files",
+      comparatorTitle: "Compare fees in a concrete scenario",
+      comparatorSub:
+        "Adjust the project amount and reference platform rate (5%, 8%, or 10% depending on tier/withdrawal method) against Aegis's proposed 0.5% protocol fee (excluding Stellar network and external off-ramp fees):",
+      projectAmount: "Project amount",
+      traditionalPlatform: "External reference scenario",
+      aegisVault: "Aegis proposed fee (0.5%)",
+      youKeepExtra: "Estimated difference",
+      proofDemoTitle: "Local file fingerprint: what it proves",
       proofDemoSub:
-        "Pick any file on your device. We create its unique visual stamp instantly to prove delivery, without sending the file online.",
+        "Your file is hashed locally without uploading. Any verifier can confirm byte-for-byte match with the anchored fingerprint (proves file match and timestamp, not subjective work quality).",
       trySampleFile: "Try with an example file",
-      autoPayTitle: "Never chase an invoice again: automatic payout timer",
+      autoPayTitle: "Review deadline with an identifiable transaction initiator",
       autoPaySub:
-        "Logging a delivery starts an agreed countdown. If the client neither approves nor requests changes in time, you get paid automatically.",
+        "Logging a delivery starts the agreed review deadline. Once expired with no reply or dispute, the freelancer's account (or an authorized relayer) submits claim_auto_release and the contract verifies the ledger clock before payout.",
       useCasesTitle: "Made for everyday people and teams worldwide",
       useCases: [
         {

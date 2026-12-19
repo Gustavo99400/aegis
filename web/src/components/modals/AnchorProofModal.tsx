@@ -266,13 +266,13 @@ export default function AnchorProofModal() {
                   <div>
                     <div className="font-semibold text-vault-text">
                       {lang === "es"
-                        ? "Modo confidencial para datos sensibles"
-                        : "Confidential mode for private details"}
+                        ? "Verificación confidencial ZK (BN254 Groth16 en Soroban)"
+                        : "Confidential ZK verification (BN254 Groth16 on Soroban)"}
                     </div>
                     <p className="mt-0.5 leading-relaxed text-vault-muted">
                       {lang === "es"
-                        ? "Confirma que entregaste a tiempo manteniendo privados los datos internos del contrato."
-                        : "Confirms your on-time delivery while keeping internal contract details private."}
+                        ? "Demuestra conocimiento del compromiso público del archivo sin exponer metadatos privados. Acredita integridad y vínculo con el hito; no evalúa calidad subjetiva del trabajo."
+                        : "Proves knowledge of the file's public commitment without exposing private metadata. Proves integrity & milestone binding—not subjective work quality."}
                     </p>
                   </div>
                 </div>

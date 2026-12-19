@@ -18,6 +18,10 @@ import { useMockVaults } from "@/context/MockVaultContext";
 import { useLanguage } from "@/context/LanguageContext";
 import {
   formatReflectorLocalEquivalent,
+  isReflectorLiveFeed,
+  AEGIS_CORE_TESTNET_CONTRACT,
+  AEGIS_SMART_WALLET_TESTNET_CONTRACT,
+  REFLECTOR_TESTNET_FX_CONTRACT,
 } from "@/lib/reflector-fx";
 import VaultRing from "@/components/VaultRing";
 import AutoReleaseCountdown from "@/components/AutoReleaseCountdown";
@@ -166,7 +170,14 @@ export default function VaultDetailPage() {
                 <span className="text-xs">{vault.currency}</span>
               </div>
               <div className="mt-0.5 font-mono text-[10px] text-vault-muted">
-                ≈ {formatReflectorLocalEquivalent(remainingInVault, preferredFiat)}
+                ≈ {formatReflectorLocalEquivalent(remainingInVault, preferredFiat)} ·{" "}
+                {isReflectorLiveFeed(preferredFiat)
+                  ? lang === "es"
+                    ? "Ref. Reflector (informativa)"
+                    : "Reflector quote (informative)"
+                  : lang === "es"
+                  ? "Ref. informativa"
+                  : "Informative ref."}
               </div>
             </div>
             <div className="rounded-2xl border border-[#34D399]/30 bg-[#34D399]/10 px-4 py-3">
@@ -445,13 +456,13 @@ export default function VaultDetailPage() {
                 <div>
                   <div className="font-bold text-vault-text">
                     {lang === "es"
-                      ? `Ventana de revisión y liberación automática: ${vault.autoReleaseDays} días`
-                      : `Review & auto-release window: ${vault.autoReleaseDays} days`}
+                      ? `Plazo de revisión y solicitud de liberación tras vencimiento: ${vault.autoReleaseDays} días`
+                      : `Review window & post-deadline release: ${vault.autoReleaseDays} days`}
                   </div>
                   <p className="mt-1 text-xs text-vault-muted">
                     {lang === "es"
-                      ? "Si el cliente no aprueba ni abre disputa dentro de este plazo tras anclar una prueba, el contrato inteligente libera el pago al freelancer."
-                      : "If the client neither approves nor disputes within this window after proof anchoring, the smart contract releases payment."}
+                      ? "Si el cliente no aprueba ni abre disputa dentro del plazo tras registrar la huella del archivo, la cuenta del profesional (o un servicio relayer autorizado) envía la transacción claim_auto_release y el contrato Soroban valida el reloj del ledger antes de transferir."
+                      : "If the client neither approves nor disputes within this window after proof logging, the professional's account (or an authorized relayer) submits claim_auto_release and the Soroban contract validates the ledger clock before transfer."}
                   </p>
                 </div>
               </div>
@@ -484,9 +495,22 @@ export default function VaultDetailPage() {
                     ? "Certificado de Seguridad y Custodia Digital"
                     : "Digital Custody & Security Certificate"}
                 </span>
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#34D399]">
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  {lang === "es" ? "Protección activa" : "Protection active"}
+                <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#34D399]">
+                  <a
+                    href={`https://stellar.expert/explorer/testnet/contract/${AEGIS_CORE_TESTNET_CONTRACT}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 rounded-xl border border-[#22D3EE]/35 bg-[#22D3EE]/10 px-2.5 py-1 text-[#22D3EE] hover:bg-[#22D3EE]/20"
+                  >
+                    <span>Stellar Expert Testnet</span>
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                  <Link
+                    href="/testnet"
+                    className="underline decoration-[#34D399]/60 underline-offset-4 hover:text-white"
+                  >
+                    {lang === "es" ? "Ver txs reales" : "View live txs"}
+                  </Link>
                 </span>
               </div>
 
@@ -543,10 +567,22 @@ export default function VaultDetailPage() {
               <HashBlock
                 label={
                   lang === "es"
-                    ? "Código único de esta bóveda"
-                    : "Unique vault certificate ID"
+                    ? "Contrato AegisCore desplegado en Stellar Testnet"
+                    : "AegisCore contract deployed on Stellar Testnet"
                 }
-                value={vault.contractAddress}
+                value={AEGIS_CORE_TESTNET_CONTRACT}
+              />
+              <HashBlock
+                label={
+                  lang === "es"
+                    ? "Smart Wallet Passkey (secp256r1) en Testnet"
+                    : "Passkey Smart Wallet (secp256r1) on Testnet"
+                }
+                value={AEGIS_SMART_WALLET_TESTNET_CONTRACT}
+              />
+              <HashBlock
+                label="Oráculo Reflector FX (SEP-0040 · Testnet)"
+                value={REFLECTOR_TESTNET_FX_CONTRACT}
               />
               <HashBlock
                 label={

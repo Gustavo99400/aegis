@@ -174,10 +174,10 @@ ${celebrationReceipt.sha256Proof ? `<p class="mono">Prueba SHA-256: ${celebratio
                   <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} />
                   <span>
                     {lang === "es"
-                      ? `Pago liberado en ${String(
+                      ? `Pago confirmado (${String(
                           celebrationReceipt.settlementSeconds
-                        ).replace(".", ",")} segundos`
-                      : `Payment settled in ${celebrationReceipt.settlementSeconds} seconds`}
+                        ).replace(".", ",")} s observados · sujeto a red)`
+                      : `Payment confirmed (${celebrationReceipt.settlementSeconds} s observed · network-dependent)`}
                   </span>
                 </>
               ) : (
@@ -221,7 +221,9 @@ ${celebrationReceipt.sha256Proof ? `<p class="mono">Prueba SHA-256: ${celebratio
             <div className="mt-3 space-y-2 font-mono text-[11px]">
               <div className="flex justify-between">
                 <span className="text-vault-muted">
-                  {lang === "es" ? "Comisión bóveda (0,5%)" : "Vault fee (0.5%)"}
+                  {lang === "es"
+                    ? "Tarifa propuesta (0,5% · red aparte)"
+                    : "Proposed fee (0.5% · network separate)"}
                 </span>
                 <span className="text-vault-text">
                   ${celebrationReceipt.feeUsdc.toFixed(2)}{" "}

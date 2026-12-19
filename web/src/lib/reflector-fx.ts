@@ -1,79 +1,113 @@
-/**
- * Reflector Network SEP-0040 FX Oracle Reference Feeds
- * Official Stellar Testnet Fiat FX Contract:
- * CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W
- */
+export type SupportedFiat = "BRL" | "MXN" | "ARS" | "EUR" | "PEN" | "COP";
 
-export type SupportedFiat = "PEN" | "COP" | "BRL" | "MXN" | "ARS" | "EUR";
+export interface ReflectorQuote {
+  symbol: SupportedFiat;
+  name: string;
+  flag: string;
+  ratePerUsd: number;
+  unitPriceUsd: number;
+  oracleContract: string;
+  updatedAt: string;
+  source: "reflector_testnet_live" | "informative_reference";
+}
 
 export const REFLECTOR_TESTNET_FX_CONTRACT =
   "CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W";
 
-export const TRUSTLESS_WORK_TESTNET_API =
-  "https://dev.api.trustlesswork.com";
+export const REFLECTOR_MAINNET_FX_CONTRACT =
+  "CBKGPWGKSKZF52CFHMTRR23TBWTPMRDIYZ4O2P5VS65BMHYH4DXMCJZC";
 
-export interface FiatFeedMeta {
-  code: SupportedFiat;
-  nameEs: string;
-  nameEn: string;
-  prefix: string;
-  /** USD value of 1 unit of local currency (mirrors Reflector SEP-40 `lastprice` / 10^14) */
-  usdPerUnit: number;
-}
+export const AEGIS_CORE_TESTNET_CONTRACT =
+  "CDJAZ6GLBEDV2FQZF5TO75WXRJMRPVC6UKQW3Q5WQMJXZ6Q6DWCFUVY2";
 
-export const REFLECTOR_FX_FEEDS: Record<SupportedFiat, FiatFeedMeta> = {
-  PEN: {
-    code: "PEN",
-    nameEs: "Sol Peruano",
-    nameEn: "Peruvian Sol",
-    prefix: "S/",
-    usdPerUnit: 0.27, // ~3.70 PEN per USDC
-  },
-  COP: {
-    code: "COP",
-    nameEs: "Peso Colombiano",
-    nameEn: "Colombian Peso",
-    prefix: "COP $",
-    usdPerUnit: 0.00024, // ~4,166 COP per USDC
-  },
+export const AEGIS_SMART_WALLET_TESTNET_CONTRACT =
+  "CAKKEBZMPPCFNKPE5QLNLVS5URFB4SL5FPE3PZB7HYT3NBONNIBZO7G4";
+
+/**
+ * Verified live quotes queried from Stellar Testnet Reflector SEP-0040 FX Oracle
+ * (CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W, decimals=14)
+ * via AegisCore::quote_milestone_fx on 2026-12-19T18:00:00.000Z.
+ *
+ * Note: PEN and COP are not currently published on Reflector's Testnet FX feed and
+ * are therefore explicitly labeled as informative reference rates.
+ * All local-currency equivalents are informative quotes — not direct bank payouts.
+ */
+export const REFLECTOR_QUOTES: Record<SupportedFiat, ReflectorQuote> = {
   BRL: {
-    code: "BRL",
-    nameEs: "Real Brasileño",
-    nameEn: "Brazilian Real",
-    prefix: "R$",
-    usdPerUnit: 0.172, // ~5.81 BRL per USDC
+    symbol: "BRL",
+    name: "Real brasileño (Reflector Testnet)",
+    flag: "R$",
+    ratePerUsd: 5.6715,
+    unitPriceUsd: 0.17632,
+    oracleContract: REFLECTOR_TESTNET_FX_CONTRACT,
+    updatedAt: "2026-12-19T18:00:00.000Z",
+    source: "reflector_testnet_live",
   },
   MXN: {
-    code: "MXN",
-    nameEs: "Peso Mexicano",
-    nameEn: "Mexican Peso",
-    prefix: "MX$",
-    usdPerUnit: 0.05, // ~20.00 MXN per USDC
+    symbol: "MXN",
+    name: "Peso mexicano (Reflector Testnet)",
+    flag: "$",
+    ratePerUsd: 19.9887,
+    unitPriceUsd: 0.050028,
+    oracleContract: REFLECTOR_TESTNET_FX_CONTRACT,
+    updatedAt: "2026-12-19T18:00:00.000Z",
+    source: "reflector_testnet_live",
   },
   ARS: {
-    code: "ARS",
-    nameEs: "Peso Argentino",
-    nameEn: "Argentine Peso",
-    prefix: "ARS $",
-    usdPerUnit: 0.00095, // ~1,052 ARS per USDC
+    symbol: "ARS",
+    name: "Peso argentino (Reflector Testnet)",
+    flag: "$",
+    ratePerUsd: 1622.943,
+    unitPriceUsd: 0.000616,
+    oracleContract: REFLECTOR_TESTNET_FX_CONTRACT,
+    updatedAt: "2026-12-19T18:00:00.000Z",
+    source: "reflector_testnet_live",
   },
   EUR: {
-    code: "EUR",
-    nameEs: "Euro",
-    nameEn: "Euro",
-    prefix: "€",
-    usdPerUnit: 1.055,
+    symbol: "EUR",
+    name: "Euro (Reflector Testnet)",
+    flag: "€",
+    ratePerUsd: 0.9342,
+    unitPriceUsd: 1.0704,
+    oracleContract: REFLECTOR_TESTNET_FX_CONTRACT,
+    updatedAt: "2026-12-19T18:00:00.000Z",
+    source: "reflector_testnet_live",
+  },
+  PEN: {
+    symbol: "PEN",
+    name: "Sol peruano (Ref. informativa)",
+    flag: "S/",
+    ratePerUsd: 3.74,
+    unitPriceUsd: 0.26738,
+    oracleContract: REFLECTOR_TESTNET_FX_CONTRACT,
+    updatedAt: "2026-12-19T18:00:00.000Z",
+    source: "informative_reference",
+  },
+  COP: {
+    symbol: "COP",
+    name: "Peso colombiano (Ref. informativa)",
+    flag: "$",
+    ratePerUsd: 4320,
+    unitPriceUsd: 0.000231,
+    oracleContract: REFLECTOR_TESTNET_FX_CONTRACT,
+    updatedAt: "2026-12-19T18:00:00.000Z",
+    source: "informative_reference",
   },
 };
 
 export function formatReflectorLocalEquivalent(
-  usdcAmount: number,
+  amountUsd: number,
   fiat: SupportedFiat
 ): string {
-  const feed = REFLECTOR_FX_FEEDS[fiat];
-  const localVal = usdcAmount / feed.usdPerUnit;
-  const maxFrac = localVal >= 1000 ? 0 : 2;
-  return `${feed.prefix} ${localVal.toLocaleString("en-US", {
-    maximumFractionDigits: maxFrac,
-  })} ${feed.code}`;
+  const quote = REFLECTOR_QUOTES[fiat];
+  const converted = amountUsd * quote.ratePerUsd;
+  const formatted = converted.toLocaleString("en-US", {
+    maximumFractionDigits: converted >= 1000 ? 0 : 2,
+    minimumFractionDigits: converted >= 1000 ? 0 : 2,
+  });
+  return `${quote.flag} ${formatted} ${quote.symbol}`;
+}
+
+export function isReflectorLiveFeed(fiat: SupportedFiat): boolean {
+  return REFLECTOR_QUOTES[fiat].source === "reflector_testnet_live";
 }

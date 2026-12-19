@@ -1,28 +1,28 @@
 <div align="center">
   <br />
   <a href="https://github.com/Gustavo99400/aegis">
-    <img src="./web/public/brand/aegis-logo.svg" alt="AEGIS — Pagos Protegidos sobre Stellar Soroban" width="320" />
+    <img src="./web/public/brand/aegis-logo.svg" alt="AEGIS — Pagos Protegidos por Hitos en Stellar" width="320" />
   </a>
 
-  <h3>El escudo programable para pagos globales por entregas sobre Stellar &amp; Soroban</h3>
+  <h3>Pagos protegidos por hitos en Stellar con evidencia verificable en Testnet</h3>
   <p>
-    <strong>Resguarda pagos en USDC por hitos, verifica entregas sin subir tus archivos a internet, protege contra el silencio con liberación automática por tiempo y liquida en ~4,8 segundos con solo 0,5% de comisión.</strong>
+    <strong>Resguarda fondos en bóvedas Soroban SEP-41 por entregas, registra la huella local SHA-256 sin subir archivos, habilita liberación tras vencimiento con iniciador identificable y verifica integraciones reales en Stellar Testnet.</strong>
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/Stellar-Protocol%2030-22D3EE?style=for-the-badge&logo=stellar&logoColor=white" alt="Stellar Protocol 30" />
+    <img src="https://img.shields.io/badge/Stellar-Testnet_Desplegado-34D399?style=for-the-badge&logo=stellar&logoColor=white" alt="Stellar Testnet Deployed" />
     <img src="https://img.shields.io/badge/Soroban_SDK-v29_Rust_WASM-5B6CFF?style=for-the-badge&logo=rust&logoColor=white" alt="Soroban SDK v29" />
-    <img src="https://img.shields.io/badge/Ecosystem_Bonus-4%2F4_Integraciones-F5B84B?style=for-the-badge" alt="4/4 Ecosystem Tools" />
-    <img src="https://img.shields.io/badge/Smart_Contract_Tests-6%2F6_Passing-34D399?style=for-the-badge" alt="6/6 Tests Passing" />
+    <img src="https://img.shields.io/badge/Integraciones_Verificadas-3_en_Testnet-22D3EE?style=for-the-badge" alt="3 Live Testnet Integrations" />
+    <img src="https://img.shields.io/badge/Cargo_Test-6%2F6_Passing-F5B84B?style=for-the-badge" alt="6/6 Tests Passing" />
     <img src="https://img.shields.io/badge/Frontend-Next.js_14_%2B_TypeScript-0B1020?style=for-the-badge&logo=next.js&logoColor=white" alt="Next.js 14" />
   </p>
 
   <p>
-    <a href="#-el-problema-que-resolvemos">El Problema</a> •
-    <a href="#-4-de-4-herramientas-del-ecosistema-stellar-bonificación-completa">4/4 Integraciones Stellar</a> •
-    <a href="#-arquitectura-del-sistema">Arquitectura</a> •
-    <a href="#-experiencia-de-usuario-diseñada-para-todos">Experiencia UX</a> •
-    <a href="#-inicio-rápido">Inicio Rápido</a> •
+    <a href="#-evidencia-verificable-en-stellar-testnet">Evidencia en Testnet</a> •
+    <a href="#-integraciones-del-ecosistema-acreditadas">Integraciones Acreditadas</a> •
+    <a href="#-flujo-completo-ejecutado-en-testnet-deal-1--500-xlm">Flujo Completo (500 XLM)</a> •
+    <a href="#-precisión-y-alcance-técnico">Precisión y Alcance</a> •
+    <a href="#-inicio-rápido-y-reproducción">Reproducir</a> •
     <a href="#-equipo">Equipo</a>
   </p>
 </div>
@@ -31,161 +31,128 @@
 
 ## 🎯 Desafío: Build Your Bridge Hackathon — *"Construye tu puente"*
 
-> **Categoría:** Pagos y Remesas + Infraestructura Programable en Stellar  
-> **Equipo:** Gustavo Alexander Flores Vera ([@Gustavo99400](https://github.com/Gustavo99400)), Abel Luciano Aragon Alvaro ([@abeluciano](https://github.com/abeluciano)) &amp; Daniel Casas ([@DACS-SLL](https://github.com/DACS-SLL))
+> **Área:** Pagos y Remesas sobre Stellar &amp; Soroban  
+> **Equipo:** Gustavo Alexander Flores Vera ([@Gustavo99400](https://github.com/Gustavo99400)), Abel Luciano Aragon Alvaro ([@abeluciano](https://github.com/abeluciano)) &amp; Daniel Casas ([@DACS-SLL](https://github.com/DACS-SLL))  
+> **Evidencia JSON completa:** [`docs/testnet-evidence.json`](./docs/testnet-evidence.json) · **Página de verificación en vivo en la app:** `/testnet`
 
 ---
 
-## 💡 El Problema que Resolvemos
+## 🔗 Evidencia Verificable en Stellar Testnet
 
-Freelancers, estudios y empresas de Latinoamérica que trabajan con clientes internacionales pierden dinero y tranquilidad todos los días por tres fallas estructurales:
+Todos los contratos e integraciones principales fueron desplegados y probados realmente sobre **Stellar Testnet (`Test SDF Network ; September 2015`)**:
 
-| Problema Actual | Impacto Real | Cómo lo Resuelve **AEGIS** |
+| Recurso | Contract ID / Dirección en Testnet | Explorador Stellar Expert |
 | :--- | :--- | :--- |
-| **Comisiones abusivas (~8%)** | Plataformas tradicionales retienen entre 5% y 10% más spreads cambiarios y días de espera bancaria. | **Comisión transparente del 0,5%** sobre Stellar SEP-41 con liquidación global en **~4,8 segundos** (reembolsos con **0%** de comisión). |
-| **Clientes que desaparecen (*Ghosting*)** | Entregas el trabajo completo y la aprobación tarda semanas o nunca llega. | **Protección Anti-Ghosting por Tiempo:** al registrar una entrega inicia una cuenta regresiva acordada en el contrato; si no hay respuesta ni disputa, el pago se libera automáticamente. |
-| **Contracargos injustos y exposición de archivos** | Disputas sin prueba verificable de entrega o plataformas que almacenan archivos confidenciales. | **Sello SHA-256 Local + Privacidad ZK (`BN254`):** el archivo nunca sale del dispositivo; solo su huella digital (o prueba Groth16 confidencial) se ancla en Soroban. |
-| **Barrera técnica y frases semilla** | Usuarios cotidianos abandonan herramientas cripto al ver palabras técnicas o 24 palabras semilla. | **Passkey Smart Wallet (`secp256r1`) + Asistente Guía Paso a Paso:** acceso biométrico (huella/rostro), montos en moneda local y un bot interactivo que guía de inicio a fin. |
+| **`AegisCore` (Bóveda SEP-41 + Reflector + ZK)** | `CDJAZ6GLBEDV2FQZF5TO75WXRJMRPVC6UKQW3Q5WQMJXZ6Q6DWCFUVY2` | [Ver contrato](https://stellar.expert/explorer/testnet/contract/CDJAZ6GLBEDV2FQZF5TO75WXRJMRPVC6UKQW3Q5WQMJXZ6Q6DWCFUVY2) |
+| **`AegisSmartWallet` (Passkey `secp256r1` + Guardián)** | `CAKKEBZMPPCFNKPE5QLNLVS5URFB4SL5FPE3PZB7HYT3NBONNIBZO7G4` | [Ver contrato](https://stellar.expert/explorer/testnet/contract/CAKKEBZMPPCFNKPE5QLNLVS5URFB4SL5FPE3PZB7HYT3NBONNIBZO7G4) |
+| **Oráculo Reflector FX (`SEP-0040`, oficial Testnet)** | `CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W` | [Ver contrato](https://stellar.expert/explorer/testnet/contract/CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W) |
+| **Token SEP-41 utilizado en demo (Native XLM SAC)** | `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC` | [Ver activo](https://stellar.expert/explorer/testnet/contract/CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC) |
+| **Cuenta Cliente (Demo Testnet)** | `GAHVK25KAU6RBVCGAV7QCDPKOYTQFXONVR65YVJGZBKG4Y3NFCYQIHQP` | [Ver cuenta](https://stellar.expert/explorer/testnet/account/GAHVK25KAU6RBVCGAV7QCDPKOYTQFXONVR65YVJGZBKG4Y3NFCYQIHQP) |
+| **Cuenta Profesional / Iniciador (Demo Testnet)** | `GA3XIRHLP3ZYZGICZOLQUCXZAFYVPUP7K5WKY3FEN6KJUIPHREKEX6LE` | [Ver cuenta](https://stellar.expert/explorer/testnet/account/GA3XIRHLP3ZYZGICZOLQUCXZAFYVPUP7K5WKY3FEN6KJUIPHREKEX6LE) |
+| **Árbitro / Guardián Social (Demo Testnet)** | `GAPJFACE5I6MLCBHZ3WVEROCUPF4MT3NRRRKMSGES5LZBALAFDI2YNKU` | [Ver cuenta](https://stellar.expert/explorer/testnet/account/GAPJFACE5I6MLCBHZ3WVEROCUPF4MT3NRRRKMSGES5LZBALAFDI2YNKU) |
 
 ---
 
-## 🏆 4 de 4 Herramientas del Ecosistema Stellar (Bonificación Completa)
+## 🏆 Integraciones del Ecosistema Acreditadas
 
-**Aegis** integra en código real y probado **las cuatro herramientas oficiales con bonificación** del ecosistema Stellar:
+El desafío *Construye tu puente* otorga bonificación por integrar **dos o más** herramientas del ecosistema Stellar. Aegis presenta **tres integraciones probadas en vivo en Stellar Testnet**, diferenciando claramente qué está verificado en red y cuál es el alcance exacto de cada mecanismo:
 
-| # | Herramienta del Ecosistema | Implementación Real en Aegis | Evidencia en Código |
-| :-: | :--- | :--- | :--- |
-| **1** | **Passkey Kit / Smart Wallets (`secp256r1`)** | Cuenta inteligente Soroban (`CustomAccountInterface` / `__check_auth`) que valida firmas WebAuthn P-256 nativamente con `env.crypto().secp256r1_verify`, protección anti-replay Base64URL y rotación por Guardián de Recuperación Social (`recover_passkey`). | [`contracts/aegis_smart_wallet/src/lib.rs`](./contracts/aegis_smart_wallet/src/lib.rs) <br/> [`web/src/lib/webauthn-passkey.ts`](./web/src/lib/webauthn-passkey.ts) |
-| **2** | **Reflector FX Oracle (`SEP-0040`)** | Llamadas *cross-contract* (`lastprice`, `decimals`) mediante `quote_milestone_fx` contra el oráculo FX de Reflector en Testnet (`CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W`) para mostrar equivalencias auditables en **PEN, COP, BRL, MXN, ARS y EUR**. | [`contracts/aegis_core/src/reflector.rs`](./contracts/aegis_core/src/reflector.rs) <br/> [`contracts/mock_reflector/src/lib.rs`](./contracts/mock_reflector/src/lib.rs) |
-| **3** | **ZK en Soroban (`Protocol 25/30 BN254`)** | Verificador **Groth16** nativo sobre curva elíptica `BN254` usando las funciones host de Protocol 25/30 (`env.crypto().bn254()` — `g1_add`, `g1_mul`, `g1_is_on_curve`, `pairing_check`) en `submit_zk_milestone` para certificar entregas confidenciales sin revelar metadatos privados. | [`contracts/aegis_core/src/zk.rs`](./contracts/aegis_core/src/zk.rs) <br/> [`contracts/aegis_core/src/test.rs`](./contracts/aegis_core/src/test.rs) |
-| **4** | **Trustless Work Interoperability** | Proyección canónica de los 5 roles de escrows multi-liberación (`service_provider`, `approver`, `release_signer`, `dispute_resolver`, `platform_address`) expuesta directamente en `get_trustless_work_view`. | [`contracts/aegis_core/src/types.rs`](./contracts/aegis_core/src/types.rs) <br/> [`contracts/aegis_core/src/lib.rs`](./contracts/aegis_core/src/lib.rs) |
+### 1. Reflector FX Oracle (`SEP-0040`) — Consulta Real en Testnet
+- **Enlace on-chain (`set_fx_oracle`):** Tx [`5ecf2828...`](https://stellar.expert/explorer/testnet/tx/5ecf2828a32446d43764a007126daf86c52100cecf35dccd95d911c5b9eadd02) (Ledger `#6335079`).
+- **Consulta cross-contract verificada (`AegisCore::quote_milestone_fx` sobre Deal #1, Hito 0 = 250 unidades, `decimals = 14`, fecha del precio: `2026-12-19T18:00:00.000Z`):**
+
+| Par en Reflector Testnet | Precio Unitario (USD) | Equivalente Informativo (250) | Fecha del Precio (UTC) |
+| :--- | :---: | :---: | :---: |
+| **`BRL / USD`** | `$0.176320` | `1,417.88 BRL` | `2026-12-19 18:00:00Z` |
+| **`MXN / USD`** | `$0.050028` | `4,997.17 MXN` | `2026-12-19 18:00:00Z` |
+| **`ARS / USD`** | `$0.000616` | `405,735.75 ARS` | `2026-12-19 18:00:00Z` |
+| **`EUR / USD`** | `$1.070400` | `233.56 EUR` | `2026-12-19 18:00:00Z` |
+
+> **Nota importante:** Esta cotización es **informativa** para mostrar equivalencia local de referencia; **no equivale a un retiro bancario directo** ni incluye tarifas de proveedores externos de conversión a moneda fiduciaria.
+
+### 2. Smart Wallet Passkey (`secp256r1` WebAuthn + Guardián) — Desplegado en Testnet
+- **Contrato en vivo:** [`CAKKEBZMPPCFNKPE5QLNLVS5URFB4SL5FPE3PZB7HYT3NBONNIBZO7G4`](https://stellar.expert/explorer/testnet/contract/CAKKEBZMPPCFNKPE5QLNLVS5URFB4SL5FPE3PZB7HYT3NBONNIBZO7G4) · Tx despliegue: [`abacb5a6...`](https://stellar.expert/explorer/testnet/tx/abacb5a60e655f4ba85fbebf1d33911628017ca56056876ec9e1a2cab37466f1) (Ledger `#6335958`).
+- **Implementación:** [`contracts/aegis_smart_wallet/src/lib.rs`](./contracts/aegis_smart_wallet/src/lib.rs) implementa `CustomAccountInterface` (`__check_auth`) con verificación nativa `env.crypto().secp256r1_verify`, validación Base64URL anti-replay sobre `clientDataJSON` y rotación de clave por Guardián (`recover_passkey`), verificado con llave real `p256::ecdsa` en `cargo test` y flujo WebAuthn (`ES256`) en [`web/src/lib/webauthn-passkey.ts`](./web/src/lib/webauthn-passkey.ts).
+
+### 3. ZK en Soroban (`BN254` Groth16 Nativo) — Verificado On-Chain en Testnet
+- **Configuración de Verification Key (`set_zk_verification_key`):** Tx [`e557abc1...`](https://stellar.expert/explorer/testnet/tx/e557abc1a4fa2400f0c4080f470ea134fa8cbf5d4959b91ea30d45c6e8596877) (Ledger `#6335960`).
+- **Prueba verificada en vivo (`submit_zk_milestone` en Deal #2):** Tx [`253d93df...`](https://stellar.expert/explorer/testnet/tx/253d93dfcb660d796488104bde477b49d32821dd6833b879cf7a5a855442323d) (Ledger `#6335983`, **3,17 s observados**, `zk_verified = true`).
+- **Afirmación exacta y datos públicos:** [`contracts/aegis_core/src/zk.rs`](./contracts/aegis_core/src/zk.rs) verifica `e(-A, B) · e(α, β) · e(IC₀ + s·IC₁, γ) · e(C, δ) = 1` mediante `env.crypto().bn254().pairing_check` con entrada pública `public_commitment = 0x00...05` vinculada a `deal_id = 2, milestone_index = 0`. **Alcance:** demuestra conocimiento de un testigo consistente con el compromiso público sin revelar metadatos privados; **no certifica la calidad subjetiva del trabajo**.
+
+> **Nota de transparencia sobre Trustless Work:** `AegisCore::get_trustless_work_view` expone una proyección de datos compatible con el esquema multi-rol (`service_provider`, `approver`, `release_signer`, `dispute_resolver`, `platform_address`), pero **no se afirma como integración oficial con la API externa de Trustless Work**.
 
 ---
 
-## 🏗️ Arquitectura del Sistema
+## 💸 Flujo Completo Ejecutado en Testnet (Deal #1 — 500 XLM)
+
+Siguiendo un único acuerdo de **500 unidades en 2 entregas de 250** con ventana de prueba corta de **60 segundos** (para demostrar tanto aprobación directa como vencimiento real del plazo en cadena):
+
+| Paso | Función Invocada | Iniciador de la Transacción | Ledger / UTC | Tiempo Observado | Hash en Stellar Expert |
+| :--- | :--- | :--- | :---: | :---: | :--- |
+| **1. Acuerdo + Depósito** | `create_deal` (`fund_now=true`, 500 XLM) | Cliente (`GAHVK...IHQP`) | `#6335961` · `18:04:20Z` | `4,97 s` | [`a6cf9ed8...`](https://stellar.expert/explorer/testnet/tx/a6cf9ed88261af3815e0b3385e1e101760e4d607640da6d42289c8ef8d4a21e2) |
+| **2. Entrega 1 (SHA-256)** | `submit_milestone` (`index=0`) | Profesional (`GA3XI...X6LE`) | `#6335963` · `18:04:30Z` | `7,62 s` | [`49373440...`](https://stellar.expert/explorer/testnet/tx/493734400ed995ec9552938695f6db8d4ccfbadb9da2962eee13a7e421b9fcf2) |
+| **3. Pago Aprobado** | `approve_milestone` (`248,75` neto + `1,25` tarifa propuesta 0,5%) | Cliente (`GAHVK...IHQP`) | `#6335964` · `18:04:35Z` | **`4,85 s`** | [`d4431b93...`](https://stellar.expert/explorer/testnet/tx/d4431b93c87bde56c0beb6fb61533836e77431796decbbc927c24434068037ca) |
+| **4. Entrega 2 (Plazo 60 s)** | `submit_milestone` (`index=1`) | Profesional (`GA3XI...X6LE`) | `#6335965` · `18:04:40Z` | `4,77 s` | [`f78d9ddb...`](https://stellar.expert/explorer/testnet/tx/f78d9ddbffb980e60a7818bbd7116dede3a6a798549ec7a1d1891fb37e09a5ca) |
+| **5. Liberación tras Vencimiento** | `claim_auto_release` (tras esperar >60 s reales) | **Profesional — iniciador identificable** (`GA3XI...X6LE`) | `#6335980` · `18:05:55Z` | `11,73 s` | [`19fa2e0f...`](https://stellar.expert/explorer/testnet/tx/19fa2e0ffd00434f7100201c076ce99755401ef375cab4bf8e6ecab9f7abd08b) |
+
+Estado final verificado on-chain: `Deal #1 -> Completed (status = 2)`.
+
+---
+
+## 📌 Precisión y Alcance Técnico
+
+Para evitar afirmaciones imprecisas frente a usuarios y evaluadores, Aegis documenta explícitamente:
+1. **El plazo necesita una transacción con iniciador identificable:** Los contratos en Soroban no ejecutan transferencias sin una transacción. Tras vencer el plazo acordado sin disputa, la cuenta del profesional (o un servicio relayer autorizado) envía `claim_auto_release`, y el contrato verifica `env.ledger().timestamp() >= submitted_at + auto_release_secs` antes de transferir.
+2. **Qué acredita la huella local SHA-256:** El archivo se procesa localmente en el navegador y nunca se sube. La huella acredita coincidencia exacta byte a byte con el archivo entregado y su fecha de registro; no certifica calidad subjetiva.
+3. **Tarifa propuesta y costos separados:** `0,5%` (`50 bps`) es la **tarifa propuesta del protocolo** al liberar un hito (reembolsos al cliente: `0%`), independiente de la comisión mínima de red Stellar y de cualquier tarifa externa de retiro bancario o conversión. Las comparativas en la web permiten ajustar escenarios concretos (`5%`, `8%`, `10%`).
+4. **Tiempos de confirmación:** Los tiempos dependen de las condiciones de la red Stellar; en nuestra ejecución en Testnet se observaron entre **3,17 s y 11,73 s** (aprobación de pago: **4,85 s**).
+
+---
+
+## 🏗️ Arquitectura
 
 ```mermaid
 flowchart TB
-    subgraph UI["🖥️ Interfaz Web Aegis (Next.js 14 · ES/EN · Oscuro & Claro)"]
-        A1["Acceso Biométrico Passkey<br/>(WebAuthn P-256 sin semilla)"]
-        A2["Anillo de Bóveda + Wizard 4 Pasos<br/>+ Bot Guía Paso a Paso"]
-        A3["Sello Local SHA-256 + Verificador Público<br/>(El archivo nunca sale del dispositivo)"]
+    subgraph WEB["🖥️ Interfaz Web Aegis (Next.js 14 · ES/EN · Oscuro & Claro)"]
+        W1["Flujo Demo 500 + Wizard 4 Pasos + Bot Guía Paso a Paso"]
+        W2["Verificador Local SHA-256 + Panel /testnet con RPC en vivo"]
     end
 
-    subgraph SOROBAN["⚡ Stellar Protocol 30 · Contratos Soroban (Rust / WASM)"]
-        C1["aegis_smart_wallet.wasm (8.9 KB)<br/>CustomAccountInterface · secp256r1_verify<br/>+ Guardián de Recuperación Social"]
-        C2["aegis_core.wasm (32.3 KB)<br/>Bóveda Multi-Hito SEP-41 · Anti-Ghosting Timelock<br/>Disputas por Puntos Base · Reputación On-Chain"]
-        C3["Módulo ZK BN254 Groth16<br/>pairing_check Nativo Protocol 25/30"]
-        C4["Esquema Trustless Work<br/>Proyección Canónica 5 Roles"]
+    subgraph TESTNET["⚡ Stellar Testnet (Contratos Desplegados)"]
+        C1["AegisCore (CDJAZ6...UVY2)<br/>SEP-41 Multi-Hito · Plazo claim_auto_release · ZK BN254"]
+        C2["AegisSmartWallet (CAKKEB...O7G4)<br/>CustomAccountInterface · secp256r1_verify + Guardián"]
+        C3["Reflector FX Oracle (CCSSOH...NV4W)<br/>SEP-0040 · BRL · MXN · ARS · EUR (14 decimales)"]
     end
 
-    subgraph ECOSYSTEM["🌐 Infraestructura Ecosistema Stellar"]
-        E1["Tokens SEP-41<br/>USDC / EURC / XLM"]
-        E2["Oráculo Reflector SEP-0040<br/>Tasas FX PEN · COP · BRL · MXN · ARS · EUR"]
-    end
-
-    A1 -->|Firma biométrica P-256| C1
-    C1 -->|Autoriza transacciones| C2
-    A2 -->|Crear / Fondear / Liberar| C2
-    A3 -->|Hash BytesN&lt;32&gt; o Prueba ZK| C3
-    C3 --> C2
-    C2 <-->|Custodia no-custodia| E1
-    C2 <-->|quote_milestone_fx| E2
-    C2 --> C4
+    W1 --> C1
+    W2 -->|GET /api/testnet/live| C1
+    C2 -->|Autorización Passkey P-256| C1
+    C1 -->|quote_milestone_fx| C3
 ```
 
 ---
 
-## ✨ Experiencia de Usuario Diseñada para Todos
+## 🚀 Inicio Rápido y Reproducción
 
-Creamos la interfaz pensando en **personas reales** (freelancers, diseñadores, agencias y compradores), ocultando la complejidad técnica detrás de una experiencia limpia, elegante e intuitiva:
-
-- **🤖 Bot Guía Paso a Paso Integrado (`AegisGuideBot`):** Disponible en toda la web con una **Ruta Interactiva de 5 Pasos** (que detecta tu progreso en tiempo real y te lleva directo a cada acción), **consejero contextual** según la pantalla abierta y chat de dudas en lenguaje cotidiano.
-- **💍 Anillo de Bóveda (`VaultRing`) y Huella Visual (`HashIdenticon`):** Identifica de un vistazo el estado de cada entrega (resguardado en ámbar, entrega registrada en cian, pagado en esmeralda, en conversación en coral) y reconoce cada archivo por su sello geométrico único.
-- **🎨 Identidad Visual Propia:** Logotipo vectorial exclusivo (*El Escudo Orbital*), favicon SVG y colección de **22 iconos duotono personalizados** (`AegisIcons.tsx`) con modo oscuro espacial (`#05070F`) y modo claro completo.
-- **🌎 Bilingüe (`ES` / `EN`) y Multi-Moneda LATAM:** Alterna idioma al instante y consulta tus saldos en **Soles (PEN), Pesos Colombianos (COP), Reales (BRL), Pesos Mexicanos (MXN), Pesos Argentinos (ARS) o Euros (EUR)**.
-- **⚡ Celebración de Pago en ~4,8 Segundos y Recibos Oficiales:** Contador real de liquidación, recibo descargable con sello SVG e historial exportable a CSV.
-
----
-
-## 🧪 Contratos Soroban Verificados (Build WASM & Suite de Tests)
-
-Todos los contratos compilan a `wasm32v1-none` con **0 advertencias** mediante `stellar contract build` y pasan **100% de sus pruebas unitarias e integrales**:
-
-| Contrato | Tamaño WASM Optimizado | Funciones Exportadas | Pruebas Unitarias |
-| :--- | :---: | :---: | :---: |
-| **`aegis_core`** (`contracts/aegis_core`) | `32,368 bytes` | `29` | **5 / 5 PASS** |
-| **`aegis_smart_wallet`** (`contracts/aegis_smart_wallet`) | `8,989 bytes` | `6` | **1 / 1 PASS** |
-| **`mock_reflector`** (`contracts/mock_reflector`) | `2,332 bytes` | `3` | Integrado en `aegis_core` |
-
-**Casos cubiertos en `cargo test`:**
-1. `test_initialize_and_admin_controls` — Inicialización, control de comisiones y seguridad administrativa.
-2. `test_atomic_funded_deal_and_milestone_approvals` — Ciclo atómico de fondeo SEP-41, anclaje SHA-256, liberación con 0,5% de comisión y reputación on-chain.
-3. `test_reflector_fx_cross_contract_quote_and_trustless_work_roles` — Consulta cross-contract SEP-0040 FX (`PEN`, `COP`, `BRL`) + verificación de los 5 roles de Trustless Work.
-4. `test_protocol_25_30_bn254_groth16_zk_milestone_verification` — Verificación real de `pairing_check` BN254 Groth16 (prueba válida aceptada, prueba manipulada rechazada con `Error(Contract, #25)`).
-5. `test_anti_ghosting_timelock_and_dispute_split` — Liberación automática tras expirar ventana temporal + resolución proporcional por puntos base con reembolso de 0% comisión.
-6. `test_webauthn_passkey_auth_and_guardian_recovery` — Firma criptográfica real `p256::ecdsa` verificada en `__check_auth` + recuperación por guardián social.
-
----
-
-## 📂 Estructura del Repositorio
-
-```text
-├── Cargo.toml                         # Workspace Rust (soroban-sdk v29)
-├── contracts/
-│   ├── aegis_core/                    # Bóveda multi-hito SEP-41 + Reflector FX + ZK BN254 + Trustless Work
-│   ├── aegis_smart_wallet/            # Smart Wallet biométrica WebAuthn secp256r1 + Guardián
-│   └── mock_reflector/                # Oráculo SEP-0040 determinista para pruebas locales
-├── web/                               # Aplicación Web Next.js 14 + Tailwind + Framer Motion
-│   ├── public/brand/                  # Logotipo oficial SVG (aegis-logo.svg, aegis-mark.svg)
-│   └── src/
-│       ├── app/                       # Portada, Panel, Wizard 4 pasos, Detalle, Verificador, Recibos, Ajustes
-│       ├── components/                # AegisGuideBot, VaultRing, HashIdenticon, Brand Logo & 22 Iconos
-│       ├── context/                   # Estado global, Idioma ES/EN y Tema Oscuro/Claro
-│       └── lib/                       # WebCrypto SHA-256, WebAuthn Passkey, Reflector FX
-├── scripts/
-│   ├── build-and-test.ps1             # Compila WASM + ejecuta toda la suite de tests Rust
-│   ├── setup-testnet.ps1              # Crea y fondea identidades en Stellar Testnet (Friendbot)
-│   └── deploy-testnet.ps1             # Despliega contratos y enlaza Reflector FX Testnet
-└── docs/
-    ├── HACKATHON_PLAYBOOK.md          # Arquitectura y criterios del hackathon
-    └── SUBMISSION_CONSTRUYE_TU_PUENTE.md  # Kit oficial de presentación y guion demo
+### 1. Compilar los 3 contratos WASM y ejecutar todas las pruebas (`6/6 PASS`)
+```bash
+stellar contract build
+cargo test
 ```
 
----
+### 2. Reproducir el despliegue y ciclo completo en Stellar Testnet
+```bash
+node scripts/run-testnet-e2e.mjs
+```
+Genera las cuentas de prueba, despliega contratos, ejecuta el flujo de 500 XLM (incluyendo el plazo real de 60 s y la verificación ZK BN254) y guarda todos los hashes en [`docs/testnet-evidence.json`](./docs/testnet-evidence.json).
 
-## 🚀 Inicio Rápido
-
-### Prerrequisitos
-- **Node.js 20+** y `npm`
-- **Rust 1.84+** con target `wasm32v1-none` (`rustup target add wasm32v1-none`)
-- **Stellar CLI (`stellar` v22+ / v30)**
-
-### 1. Ejecutar la Aplicación Web Localmente
+### 3. Ejecutar la aplicación web localmente
 ```bash
 cd web
 npm install
 npm run dev
 ```
-Abre **http://localhost:3000** y pulsa el botón flotante **«Asistente · Paso a paso»** para recorrer toda la aplicación guiado de principio a fin.
-
-### 2. Compilar Contratos Soroban y Ejecutar Pruebas
-```bash
-# Compilar los 3 contratos a WASM (target/wasm32v1-none/release/*.wasm)
-stellar contract build
-
-# Ejecutar toda la suite de pruebas (aegis_core + aegis_smart_wallet)
-cargo test
-```
-
-*(En Windows PowerShell también puedes ejecutar `.\scripts\build-and-test.ps1`).*
-
-### 3. Desplegar en Stellar Testnet (Opcional)
-```powershell
-.\scripts\setup-testnet.ps1
-.\scripts\deploy-testnet.ps1
-```
-El script despliega `aegis_core.wasm`, inicializa comisiones, vincula el **Oráculo Reflector FX oficial de Testnet** (`CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W`) y sube el bytecode de `aegis_smart_wallet.wasm`.
+Abre **http://localhost:3000** (y **http://localhost:3000/testnet** para consultar el RPC de Stellar Testnet en vivo y abrir cada transacción en Stellar Expert).
 
 ---
 
@@ -193,13 +160,12 @@ El script despliega `aegis_core.wasm`, inicializa comisiones, vincula el **Orác
 
 | Miembro | GitHub | Rol |
 | :--- | :--- | :--- |
-| **Gustavo Alexander Flores Vera** | [@Gustavo99400](https://github.com/Gustavo99400) | Captain · Smart Contracts Soroban, Arquitectura &amp; Producto |
-| **Abel Luciano Aragon Alvaro** | [@abeluciano](https://github.com/abeluciano) | Captain · Diseño UX/UI, Frontend &amp; Integraciones Stellar |
-| **Daniel Casas** | [@DACS-SLL](https://github.com/DACS-SLL) | Core Team · Ingeniería, Desarrollo &amp; Integraciones |
+| **Gustavo Alexander Flores Vera** | [@Gustavo99400](https://github.com/Gustavo99400) | Captain · Smart Contracts Soroban, Despliegue Testnet &amp; Arquitectura |
+| **Abel Luciano Aragon Alvaro** | [@abeluciano](https://github.com/abeluciano) | Captain · Diseño UX/UI, Frontend &amp; Flujo Demo |
+| **Daniel Casas** | [@DACS-SLL](https://github.com/DACS-SLL) | Core Team · Ingeniería, Pruebas &amp; Documentación |
 
 ---
 
 <div align="center">
-  <p>Construido con dedicación desde Latinoamérica para el <strong>Build Your Bridge Hackathon</strong> sobre <strong>Stellar &amp; Soroban</strong>.</p>
-  <p>Licencia <a href="./LICENSE">MIT</a></p>
+  <p>Construido para el <strong>Build Your Bridge Hackathon</strong> sobre <strong>Stellar &amp; Soroban</strong> · Licencia <a href="./LICENSE">MIT</a></p>
 </div>

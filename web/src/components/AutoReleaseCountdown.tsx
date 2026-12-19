@@ -184,8 +184,8 @@ export default function AutoReleaseCountdown({
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-vault-border pt-3.5 text-xs text-vault-muted">
           <span>
             {lang === "es"
-              ? "No necesitas hacer nada más; el reloj corre a tu favor."
-              : "No extra action needed; the countdown runs automatically."}
+              ? "Iniciador tras vencimiento: tu cuenta (o un relayer autorizado) envía claim_auto_release y el contrato valida la fecha del ledger."
+              : "Post-deadline initiator: your account (or an authorized relayer) sends claim_auto_release and the contract checks the ledger timestamp."}
           </span>
           <button
             type="button"
@@ -194,8 +194,8 @@ export default function AutoReleaseCountdown({
           >
             <Zap className="h-3.5 w-3.5" strokeWidth={1.75} />
             {lang === "es"
-              ? "Cobrar pago automático"
-              : "Claim automatic payout"}
+              ? "Solicitar liberación tras plazo (claim_auto_release)"
+              : "Request post-deadline release (claim_auto_release)"}
           </button>
         </div>
       )}

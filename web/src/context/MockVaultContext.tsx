@@ -209,6 +209,21 @@ interface MockVaultContextValue {
   dismissToast: (id: string) => void;
 }
 
+const PROOF_500: AnchoredProof = {
+  id: "PRF-500",
+  vaultId: "VLT-500",
+  vaultTitle: "Identidad Visual y App Web — Estudio Lima",
+  milestoneId: "M-500-1",
+  milestoneTitle: "Entrega 1 · Identidad Visual y Wireframes",
+  fileName: "Entrega-01-Identidad-Visual-Estudio-Lima.pdf",
+  fileSize: "6.4 MB",
+  sha256: "e60ea78b2e2ff68e1d27b5ebbaa6a3fac8b21236eea473b490d4f353c2f30119",
+  anchoredAt: "2026-12-19T18:04:30Z",
+  ledgerNumber: 6335963,
+  txHash: "493734400ed995ec9552938695f6db8d4ccfbadb9da2962eee13a7e421b9fcf2",
+  authorName: "Camila Paredes",
+};
+
 const PROOF_1: AnchoredProof = {
   id: "PRF-901",
   vaultId: "VLT-204",
@@ -259,6 +274,86 @@ const futureHours = (hrs: number) =>
   new Date(Date.now() + hrs * 3600 * 1000).toISOString();
 
 const INITIAL_VAULTS: VaultRecord[] = [
+  {
+    id: "VLT-500",
+    title: "Identidad Visual y App Web — Estudio Lima",
+    category: "Diseño de Marca & Producto (Demo 500 USDC)",
+    currency: "USDC",
+    totalUsdc: 500,
+    releasedUsdc: 250,
+    autoReleaseDays: 5,
+    requireHashProof: true,
+    disputePolicy: "split_mediation",
+    createdAt: "2026-12-19T18:04:20Z",
+    contractAddress: "CDJAZ6GLBEDV2FQZF5TO75WXRJMRPVC6UKQW3Q5WQMJXZ6Q6DWCFUVY2",
+    client: {
+      name: "Gustavo Alexander Flores",
+      org: "NorthBridge FinTech (Cliente Internacional)",
+      address: "GAHVK25KAU6RBVCGAV7QCDPKOYTQFXONVR65YVJGZBKG4Y3NFCYQIHQP",
+      email: "gustavo@northbridge.io",
+    },
+    freelancer: {
+      name: "Camila Paredes",
+      org: "Estudio Lima Diseño (Perú)",
+      address: "GA3XIRHLP3ZYZGICZOLQUCXZAFYVPUP7K5WKY3FEN6KJUIPHREKEX6LE",
+      email: "camila@estudiolima.pe",
+    },
+    milestones: [
+      {
+        id: "M-500-1",
+        number: 1,
+        title: "Entrega 1 · Identidad Visual y Wireframes",
+        description:
+          "Sistema gráfico principal, paleta de color y 8 pantallas base listas para revisión.",
+        amountUsdc: 250,
+        dueDate: "2026-12-21",
+        state: "released",
+        proof: PROOF_500,
+        releasedAt: "2026-12-19T18:04:35Z",
+      },
+      {
+        id: "M-500-2",
+        number: 2,
+        title: "Entrega 2 · Prototipo Interactivo y Handoff",
+        description:
+          "Prototipo navegable responsive y archivos finales listos para implementación.",
+        amountUsdc: 250,
+        dueDate: "2026-12-26",
+        state: "in_progress",
+      },
+    ],
+    activities: [
+      {
+        id: "ACT-500-1",
+        timestamp: "2026-12-19T18:04:35Z",
+        titleEs:
+          "Entrega 1 aprobada y pagada en Stellar Testnet (248,75 neto + 1,25 tarifa propuesta 0,5% · 4,85 s observados)",
+        titleEn:
+          "Delivery 1 approved & paid on Stellar Testnet (248.75 net + 1.25 proposed 0.5% fee · 4.85 s observed)",
+        actor: "Gustavo Alexander Flores",
+        txHash: "d4431b93c87bde56c0beb6fb61533836e77431796decbbc927c24434068037ca",
+        ledger: 6335964,
+      },
+      {
+        id: "ACT-500-2",
+        timestamp: "2026-12-19T18:04:30Z",
+        titleEs: "Huella local SHA-256 registrada para Entrega 1 en Testnet",
+        titleEn: "Local SHA-256 fingerprint registered for Delivery 1 on Testnet",
+        actor: "Camila Paredes",
+        txHash: "493734400ed995ec9552938695f6db8d4ccfbadb9da2962eee13a7e421b9fcf2",
+        ledger: 6335963,
+      },
+      {
+        id: "ACT-500-3",
+        timestamp: "2026-12-19T18:04:20Z",
+        titleEs: "Acuerdo creado y fondeado ($500 · 2 entregas de $250) en AegisCore Testnet",
+        titleEn: "Agreement created & funded ($500 · 2 deliveries of $250) on AegisCore Testnet",
+        actor: "Gustavo Alexander Flores",
+        txHash: "a6cf9ed88261af3815e0b3385e1e101760e4d607640da6d42289c8ef8d4a21e2",
+        ledger: 6335961,
+      },
+    ],
+  },
   {
     id: "VLT-204",
     title: "Rediseño UX/UI Plataforma Fintech Andina",
@@ -643,12 +738,14 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
     displayName: "Abel Luciano Aragon",
   });
   const [isOfflineSimulated, setIsOfflineSimulated] = useState(false);
+  // Default local reference currency (BRL is live on Reflector Testnet SEP-0040)
   const [preferredFiat, setPreferredFiat] = useState<
     "PEN" | "COP" | "BRL" | "MXN" | "ARS" | "EUR"
-  >("PEN");
+  >("BRL");
 
   const [vaults, setVaults] = useState<VaultRecord[]>(INITIAL_VAULTS);
   const [proofsRegistry, setProofsRegistry] = useState<AnchoredProof[]>([
+    PROOF_500,
     PROOF_1,
     PROOF_2,
     PROOF_3,

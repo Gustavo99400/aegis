@@ -64,9 +64,10 @@ export default function LandingPage() {
   const { lang, t } = useLanguage();
   const { setGuideOpen } = useMockVaults();
 
-  // Interactive Fee Comparator state
-  const [amount, setAmount] = useState(4800);
-  const traditionalFee = Math.round(amount * 0.08);
+  // Interactive Fee Comparator state (editable reference scenario per Slide 13)
+  const [amount, setAmount] = useState(500);
+  const [refRatePct, setRefRatePct] = useState<5 | 8 | 10>(8);
+  const traditionalFee = Number(((amount * refRatePct) / 100).toFixed(2));
   const aegisFee = Number((amount * 0.005).toFixed(2));
   const extraKept = Number((traditionalFee - aegisFee).toFixed(2));
 
@@ -170,9 +171,15 @@ export default function LandingPage() {
                 </span>
                 <span className="ml-2 text-vault-muted">
                   {lang === "es"
-                    ? "· Comisión 0,5% · Dólares digitales"
-                    : "· 0.5% fee · Digital dollars"}
+                    ? "· Tarifa propuesta 0,5% · "
+                    : "· 0.5% proposed fee · "}
                 </span>
+                <Link
+                  href="/testnet"
+                  className="font-mono font-semibold text-[#22D3EE] underline decoration-[#22D3EE]/50 underline-offset-4 hover:text-white"
+                >
+                  {lang === "es" ? "Ver pruebas en Testnet →" : "Verify on Testnet →"}
+                </Link>
               </div>
             </div>
           </div>
@@ -339,7 +346,27 @@ export default function LandingPage() {
                 {t.landing.comparatorSub}
               </p>
 
-              <div className="mt-6">
+              <div className="mt-5 flex flex-wrap items-center gap-2 text-xs">
+                <span className="font-semibold text-vault-muted">
+                  {lang === "es" ? "Escenario de referencia:" : "Reference rate:"}
+                </span>
+                {([5, 8, 10] as const).map((rate) => (
+                  <button
+                    key={rate}
+                    type="button"
+                    onClick={() => setRefRatePct(rate)}
+                    className={`min-h-[34px] rounded-xl border px-3 font-mono font-bold transition ${
+                      refRatePct === rate
+                        ? "border-[#FF6B6B] bg-[#FF6B6B]/15 text-[#FF6B6B]"
+                        : "border-vault-border bg-vault-elevated text-vault-muted hover:text-vault-text"
+                    }`}
+                  >
+                    {rate}%
+                  </button>
+                ))}
+              </div>
+
+              <div className="mt-5">
                 <div className="mb-2 flex items-baseline justify-between">
                   <span className="text-xs font-semibold text-vault-muted">
                     {t.landing.projectAmount}
@@ -351,19 +378,19 @@ export default function LandingPage() {
                 </div>
                 <input
                   type="range"
-                  min={500}
-                  max={50000}
-                  step={500}
+                  min={250}
+                  max={10000}
+                  step={250}
                   value={amount}
                   onChange={(e) => setAmount(Number(e.target.value))}
                   aria-label={t.landing.projectAmount}
                   className="vault-slider w-full"
                 />
                 <div className="mt-2 flex justify-between font-mono text-[11px] text-vault-muted">
+                  <span>$250</span>
                   <span>$500</span>
-                  <span>$15,000</span>
-                  <span>$30,000</span>
-                  <span>$50,000</span>
+                  <span>$5,000</span>
+                  <span>$10,000</span>
                 </div>
               </div>
             </div>
@@ -371,13 +398,18 @@ export default function LandingPage() {
             <div className="space-y-4 lg:col-span-6">
               <div className="rounded-2xl border border-[#FF6B6B]/30 bg-[#FF6B6B]/[0.07] p-5">
                 <div className="flex items-center justify-between text-sm font-semibold text-vault-text">
-                  <span>{t.landing.traditionalPlatform}</span>
+                  <span>
+                    {t.landing.traditionalPlatform} ({refRatePct}%)
+                  </span>
                   <span className="font-mono text-lg font-bold text-[#FF6B6B]">
                     -${traditionalFee.toLocaleString("en-US")} USDC
                   </span>
                 </div>
                 <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-vault-bg">
-                  <div className="h-full w-[80%] rounded-full bg-[#FF6B6B]" />
+                  <div
+                    style={{ width: `${Math.min(100, refRatePct * 9)}%` }}
+                    className="h-full rounded-full bg-[#FF6B6B] transition-all"
+                  />
                 </div>
               </div>
 
@@ -391,10 +423,15 @@ export default function LandingPage() {
                 <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-vault-bg">
                   <div className="h-full w-[6%] rounded-full bg-[#34D399]" />
                 </div>
-                <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-[#34D399]/20 px-3 py-1 font-mono text-xs font-bold text-[#34D399]">
-                  <span>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-2 rounded-full bg-[#34D399]/20 px-3 py-1 font-mono text-xs font-bold text-[#34D399]">
                     {t.landing.youKeepExtra}: +$
                     {extraKept.toLocaleString("en-US")} USDC
+                  </span>
+                  <span className="text-[11px] text-vault-muted">
+                    {lang === "es"
+                      ? "* Aparte de comisión mínima de red Stellar y retiro bancario externo."
+                      : "* Excludes minimal Stellar network fee and external fiat off-ramp."}
                   </span>
                 </div>
               </div>

@@ -43,38 +43,39 @@ export default function CreateVaultWizardPage() {
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
 
-  // Step 1: Partes
+  // Step 1: Partes (Aligned with Slide 9: 500 USDC, 2 deliveries, Peruvian designer + client)
   const [role, setRole] = useState<RolePerspective>(roleView);
   const [title, setTitle] = useState(
-    "Rediseño Checkout Internacional + App Web"
+    "Identidad Visual y App Web — Estudio Lima"
   );
   const [inviteMode, setInviteMode] = useState<"email" | "address">("email");
-  const [counterpartyName, setCounterpartyName] = useState("Camila Rojas");
+  const [counterpartyName, setCounterpartyName] = useState("Camila Paredes");
   const [counterpartyContact, setCounterpartyContact] = useState(
-    "camila@estudioaustral.cl"
+    "camila@estudiolima.pe"
   );
   const [currency, setCurrency] = useState<"USDC" | "XLM" | "EURC">("USDC");
 
-  // Step 2: Hitos arrastrables
+  // Step 2: Hitos arrastrables (2 entregas x $250 = $500 USDC)
   const [milestones, setMilestones] = useState<DraftMilestone[]>([
     {
       id: "dm-1",
-      title: "Arquitectura UX y Prototipo Navegable",
-      description: "Flujos principales validados en Figma listo para desarrollo.",
-      amountUsdc: 1200,
-      dueDate: "2026-12-14",
+      title: "Entrega 1 · Identidad Visual y Wireframes",
+      description: "Sistema gráfico principal y pantallas base listas para revisión.",
+      amountUsdc: 250,
+      dueDate: "2026-12-22",
     },
     {
       id: "dm-2",
-      title: "Implementación Frontend + Pruebas",
-      description: "Aplicación responsive desplegada y verificada.",
-      amountUsdc: 1800,
-      dueDate: "2026-12-22",
+      title: "Entrega 2 · Prototipo Interactivo y Handoff",
+      description: "Prototipo responsive y archivos finales listos para desarrollo.",
+      amountUsdc: 250,
+      dueDate: "2026-12-27",
     },
   ]);
 
-  // Step 3: Reglas
+  // Step 3: Reglas (supports 60-second short test mode per Slide 7!)
   const [autoReleaseDays, setAutoReleaseDays] = useState(5);
+  const [shortTestWindow, setShortTestWindow] = useState(false);
   const [requireHashProof, setRequireHashProof] = useState(true);
   const [disputePolicy, setDisputePolicy] = useState<
     "split_mediation" | "neutral_panel"
@@ -542,17 +543,34 @@ export default function CreateVaultWizardPage() {
           <div className="mt-6">
             <label className="mb-2 block text-xs font-semibold text-vault-text">
               {lang === "es"
-                ? "Liberación automática si no hay respuesta en:"
-                : "Auto-release if no response within:"}
+                ? "Plazo de respuesta antes de habilitar solicitud de liberación:"
+                : "Review window before post-deadline release can be requested:"}
             </label>
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+              <button
+                type="button"
+                onClick={() => {
+                  setShortTestWindow(true);
+                  setAutoReleaseDays(1);
+                }}
+                className={`min-h-[48px] rounded-2xl border px-2 font-display text-xs font-bold transition ${
+                  shortTestWindow
+                    ? "border-[#34D399] bg-[#34D399]/15 text-[#34D399]"
+                    : "border-vault-border bg-vault-elevated/40 text-vault-muted"
+                }`}
+              >
+                {lang === "es" ? "60 seg (Testnet)" : "60 sec (Testnet)"}
+              </button>
               {[3, 5, 7, 14].map((d) => (
                 <button
                   key={d}
                   type="button"
-                  onClick={() => setAutoReleaseDays(d)}
+                  onClick={() => {
+                    setShortTestWindow(false);
+                    setAutoReleaseDays(d);
+                  }}
                   className={`min-h-[48px] rounded-2xl border font-display text-sm font-bold transition ${
-                    autoReleaseDays === d
+                    !shortTestWindow && autoReleaseDays === d
                       ? "border-[#22D3EE] bg-[#22D3EE]/15 text-[#22D3EE]"
                       : "border-vault-border bg-vault-elevated/40 text-vault-muted"
                   }`}
@@ -563,23 +581,25 @@ export default function CreateVaultWizardPage() {
             </div>
           </div>
 
-          {/* Visual Timeline Preview */}
+          {/* Visual Timeline Preview + Identifiable Initiator Explanation (Slide 7) */}
           <div className="mt-5 rounded-2xl border border-vault-border bg-vault-elevated/60 p-4 text-xs">
             <div className="font-semibold text-vault-text">
               {lang === "es"
-                ? "Vista previa en línea de tiempo:"
-                : "Timeline preview:"}
+                ? "Cómo funciona el vencimiento del plazo:"
+                : "How post-deadline release works:"}
             </div>
             <div className="mt-3 grid grid-cols-3 gap-2 text-center">
               <div className="rounded-xl bg-vault-surface p-2.5">
-                <div className="font-mono text-[10px] text-[#22D3EE]">DÍA 0</div>
+                <div className="font-mono text-[10px] text-[#22D3EE]">
+                  {shortTestWindow ? "0 s" : "DÍA 0"}
+                </div>
                 <div className="mt-0.5 font-semibold text-vault-text">
-                  {lang === "es" ? "Prueba anclada" : "Proof anchored"}
+                  {lang === "es" ? "Huella registrada" : "Proof logged"}
                 </div>
               </div>
               <div className="rounded-xl bg-vault-surface p-2.5">
                 <div className="font-mono text-[10px] text-[#F5B84B]">
-                  DÍAS 1 – {autoReleaseDays}
+                  {shortTestWindow ? "1 – 60 s" : `DÍAS 1 – ${autoReleaseDays}`}
                 </div>
                 <div className="mt-0.5 font-semibold text-vault-text">
                   {lang === "es" ? "Revisión cliente" : "Client review"}
@@ -587,13 +607,18 @@ export default function CreateVaultWizardPage() {
               </div>
               <div className="rounded-xl bg-vault-surface p-2.5">
                 <div className="font-mono text-[10px] text-[#34D399]">
-                  DÍA {autoReleaseDays}
+                  {shortTestWindow ? "> 60 s" : `DÍA ${autoReleaseDays}`}
                 </div>
                 <div className="mt-0.5 font-semibold text-vault-text">
-                  {lang === "es" ? "Pago liberado solo" : "Auto-payout"}
+                  {lang === "es" ? "Tx claim_auto_release" : "claim_auto_release tx"}
                 </div>
               </div>
             </div>
+            <p className="mt-3 leading-relaxed text-vault-muted">
+              {lang === "es"
+                ? "Iniciador identificable: al vencer el plazo sin disputa, la cuenta del profesional (o un servicio relayer autorizado) envía la transacción claim_auto_release y el contrato Soroban valida el reloj del ledger antes de pagar."
+                : "Identifiable initiator: once the deadline expires without dispute, the freelancer's account (or an authorized relayer) submits claim_auto_release and the Soroban contract verifies the ledger timestamp before payout."}
+            </p>
           </div>
 
           {/* Require SHA-256 Toggle & Dispute Policy */}
@@ -708,23 +733,39 @@ export default function CreateVaultWizardPage() {
                 <div className="flex justify-between">
                   <span className="text-vault-muted">
                     {lang === "es"
-                      ? "Comisión Aegis (0,5% al liberar)"
-                      : "Aegis fee (0.5% on release)"}
+                      ? "Tarifa propuesta del protocolo (0,5% al liberar)"
+                      : "Proposed protocol fee (0.5% on release)"}
                   </span>
                   <span className="font-mono text-[#34D399]">
                     ${aegisFee} {currency}{" "}
                     <span className="text-xs text-vault-muted line-through">
-                      (${legacyFee} en plataforma 8%)
+                      (ref. 8%: ${legacyFee})
                     </span>
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-vault-muted">
                     {lang === "es"
-                      ? "Tiempo estimado de liquidación"
-                      : "Estimated settlement finality"}
+                      ? "Tarifa de red Stellar / conversión bancaria"
+                      : "Stellar network / external off-ramp"}
                   </span>
-                  <span className="font-mono text-[#22D3EE]">~4,8 segundos</span>
+                  <span className="text-xs text-vault-muted">
+                    {lang === "es"
+                      ? "Separadas (red ~0,00001 XLM; retiro según proveedor)"
+                      : "Separate (network ~0.00001 XLM; bank off-ramp external)"}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-vault-muted">
+                    {lang === "es"
+                      ? "Tiempo observado en Testnet"
+                      : "Observed finality on Testnet"}
+                  </span>
+                  <span className="font-mono text-[#22D3EE]">
+                    {lang === "es"
+                      ? "~4,85 s (sujeto a condiciones de red)"
+                      : "~4.85 s (network-dependent)"}
+                  </span>
                 </div>
               </div>
 

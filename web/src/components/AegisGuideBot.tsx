@@ -441,12 +441,15 @@ export default function AegisGuideBot() {
       return {
         text:
           lang === "es"
-            ? "Si el cliente deja de responder después de que registraste tu entrega, ¡no pierdes tu dinero! Al crear el acuerdo se fija un plazo de revisión (por ejemplo, 5 días). Si vence ese plazo sin respuesta ni solicitud de cambios, la bóveda te envía el pago automáticamente."
-            : "If the client goes silent after you log your delivery, you're protected! Every agreement sets a clear review window (e.g., 5 days). If time runs out with no reply or change request, the vault sends your payout automatically.",
+            ? "Si el cliente deja de responder tras registrar tu entrega, vence el plazo acordado (en Testnet lo probamos con 60 segundos). En ese momento tu cuenta (o un relayer autorizado) envía la transacción claim_auto_release y el contrato Soroban valida el reloj del ledger antes de transferir tu pago."
+            : "If the client stops replying after you log delivery, once the agreed window expires (tested live with 60s on Testnet), your account (or an authorized relayer) submits claim_auto_release and the Soroban contract verifies the ledger timestamp before payout.",
         action: {
-          labelEs: "Ver acuerdos con reloj activo →",
-          labelEn: "View agreements with active timer →",
-          onClick: goViewAgreements,
+          labelEs: "Ver prueba real de vencimiento en Testnet →",
+          labelEn: "Inspect live Testnet timelock tx →",
+          onClick: () => {
+            setGuideOpen(false);
+            router.push("/testnet");
+          },
         },
       };
     }
@@ -489,8 +492,8 @@ export default function AegisGuideBot() {
       return {
         text:
           lang === "es"
-            ? "Solo se cobra un 0,5% al momento de liberar un pago (frente al ~8% que retienen las plataformas tradicionales). Por ejemplo, en un proyecto de $2,000 ahorras $150 completos para ti. Y si hay un reembolso al cliente, tiene 0% de comisión."
-            : "There is only a tiny 0.5% fee when a payment is released (compared to ~8% on traditional platforms). On a $2,000 project, you keep an extra $150. Client refunds carry 0% fee.",
+            ? "La tarifa propuesta del protocolo es 0,5% al liberar un pago (aparte de la comisión mínima de red Stellar y cualquier costo externo de retiro a banco). En un escenario de referencia de 8% sobre $500, la diferencia estimada es de $37,50. Los reembolsos al cliente tienen 0% de tarifa propuesta."
+            : "The proposed protocol fee is 0.5% on milestone release (excluding minimal Stellar network fees and any external bank off-ramp). Compared to an 8% reference platform scenario on $500, that saves an estimated $37.50. Client refunds carry 0% proposed fee.",
       };
     }
 
