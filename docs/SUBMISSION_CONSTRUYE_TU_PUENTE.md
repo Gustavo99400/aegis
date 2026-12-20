@@ -20,7 +20,7 @@ El README la lleva en la primera línea; el deck, en la primera lámina; el guio
 
 **Proyecto:** Aegis — pagos por etapas.
 
-**Repositorio:** [Gustavo99400/aegis](https://github.com/Gustavo99400/aegis). Los materiales actuales están en la rama `diseno/front-final-pinza` mientras no se integren a la rama principal.
+**Repositorio de esta entrega:** [docs/materiales-demo-final](https://github.com/Gustavo99400/aegis/tree/docs/materiales-demo-final), que incluye la interfaz de `diseno/front-final-pinza` revisada en `60180b8` y los materiales actualizados. Usar este enlace mientras no se integre a la rama principal.
 
 **¿Qué hace?**
 
@@ -32,7 +32,7 @@ El contrato Soroban contiene las reglas para reservar fondos y liberar cada etap
 
 **Contrato de referencia:** [AegisCore en Stellar Testnet](https://stellar.expert/explorer/testnet/contract/CDJAZ6GLBEDV2FQZF5TO75WXRJMRPVC6UKQW3Q5WQMJXZ6Q6DWCFUVY2).
 
-**Evidencia:** [JSON histórico](testnet-evidence.json) y [alcance de las pruebas de interfaz](FRONT-VALIDACION.md). No se presentan cifras de clientes ni validación comercial.
+**Evidencia:** [JSON histórico](testnet-evidence.json), [validación del front](FRONT-VALIDACION.md) y [revisión final de cabecera y Acuerdos](FRONT-CABECERA-ACUERDOS.md): 56 comprobaciones de regresión repetidas, 30 específicas y seis capturas finales de Acuerdos. No se presentan cifras de clientes ni validación comercial.
 
 **App:** [URL publicada](https://aegis-stellar-beta.vercel.app), [login](https://aegis-stellar-beta.vercel.app/login) y [panel histórico](https://aegis-stellar-beta.vercel.app/testnet): HTTP 200 el 20/12/2026. Falta confirmar que el despliegue incluye la última versión y repetir el recorrido allí antes de enviar. Alternativa reproducible: [sandbox local](../README.md#probar-en-local).
 

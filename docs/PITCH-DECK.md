@@ -40,7 +40,7 @@ Pagos por etapas · Stellar / Soroban.
 
 **Aviso visible:** Demo local · saldos y pagos simulados.
 
-**Nota de exposición:** el cliente define las etapas y reserva el importe antes de comenzar. La profesional registra una entrega y el cliente la revisa. Al aprobarla, se libera esa etapa. Si vence el plazo sin disputa, la profesional debe solicitar el cobro; el tiempo por sí solo no ejecuta un pago. La web actual simula el recorrido. La comisión propuesta es del 0,5 % de lo liberado.
+**Nota de exposición:** el cliente define las etapas y reserva el importe antes de comenzar. La profesional registra una entrega y el cliente la revisa. Al aprobarla, se libera esa etapa. Si vence el plazo sin disputa, la profesional debe solicitar el cobro; el tiempo por sí solo no ejecuta un pago. La web actual simula el recorrido. La comisión propuesta es del 0,5 % de lo liberado. Para una demostración en directo, cambiar de rol desde el perfil de la derecha y volver a la URL del mismo acuerdo.
 
 ## 05 · Por qué Stellar · 25 segundos
 
@@ -58,13 +58,13 @@ Pagos por etapas · Stellar / Soroban.
 
 **Título:** El flujo ya pasó pruebas técnicas.
 
-**Texto:** **56 comprobaciones de regresión correctas.** Crear · entregar · aprobar · cobrar · comprobar.
+**Texto:** **56 comprobaciones de regresión correctas.** 30 comprobaciones de perfil y filtros.
 
 **Aviso visible:** Pruebas de interfaz · validación con usuarios pendiente.
 
-**Nota de exposición:** se registran además 18 comprobaciones de ajustes finales y 30 capturas de cinco pantallas en dos temas y tres tamaños. El recorrido incluye esperar 60 segundos reales y solicitar el cobro una sola vez. Es validación técnica de la interfaz, no prueba de demanda. La validación con usuarios sigue pendiente.
+**Nota de exposición:** el recorrido de 56 comprobaciones se repitió durante la revisión de Acuerdos. La revisión específica añadió 30 comprobaciones funcionales de perfil, idioma, tema, búsqueda, filtros, móvil y movimiento reducido. Se revisaron seis capturas finales, en claro y oscuro a tres tamaños. Son dos recorridos distintos; no son cantidades de usuarios. El recorrido de pagos incluye esperar 60 segundos reales y solicitar el cobro una sola vez. Es validación técnica de la interfaz; la validación con usuarios sigue pendiente.
 
-**Fuente:** [validación del front](FRONT-VALIDACION.md), [resultado de regresión](../brand/capturas-web/final/recorrido/resultado.json) y [ajustes finales](../brand/capturas-web/final/ajustes/resultado.json).
+**Fuente:** [revisión de cabecera y Acuerdos](FRONT-CABECERA-ACUERDOS.md), [regresión repetida](../brand/capturas-web/orden-acuerdos/regresion/resultado.json) y [recorrido específico](../brand/capturas-web/orden-acuerdos/recorrido/resultado.json). La [validación anterior del front](FRONT-VALIDACION.md) conserva la matriz completa de cinco pantallas.
 
 ## 07 · Equipo · 15 segundos
 
@@ -87,6 +87,8 @@ Pagos por etapas · Stellar / Soroban.
 **Texto:** README → modo demo. Sin registro · Cliente / Profesional / Árbitro. Después: conectar la web a Testnet y realizar un piloto.
 
 **Nota de exposición:** conectar la firma y el envío de transacciones desde la web, y después probar con usuarios. Hoy se puede completar un acuerdo con cuentas demo, comprobar importes y descargar el recibo. El [README](../README.md#probar-en-local) explica cómo ejecutar el sandbox. La app pública, el login y `/testnet` respondieron HTTP 200 el 20/12/2026; falta confirmar que el despliegue incluye la última versión. El video no está publicado todavía.
+
+**Destino del enlace del deck:** [rama de esta entrega](https://github.com/Gustavo99400/aegis/tree/docs/materiales-demo-final#probar-en-local), con la interfaz revisada en `60180b8` y las instrucciones actuales. Las capturas vigentes están en `brand/capturas-web/orden-acuerdos/vanguardia/`; no usar las imágenes intermedias de `despues/`.
 
 ## Comprobación de la pieza
 

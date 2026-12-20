@@ -15,6 +15,13 @@ Un profesional necesita saber que hay fondos antes de entregar; su cliente neces
 
 ## Probar en local
 
+Esta entrega está en la rama [`docs/materiales-demo-final`](https://github.com/Gustavo99400/aegis/tree/docs/materiales-demo-final), que incluye la interfaz revisada en `60180b8`. Para descargarla en una carpeta nueva:
+
+```powershell
+git clone --branch docs/materiales-demo-final https://github.com/Gustavo99400/aegis.git
+cd aegis
+```
+
 Requisitos para la web: Node.js y npm. Desde la raíz del repositorio:
 
 ```powershell
@@ -25,13 +32,17 @@ npm run dev
 
 Abre [http://localhost:3000/login](http://localhost:3000/login). En **Cuentas de prueba**, elige Cliente, Profesional o Árbitro con un clic. No necesitas registrar una cuenta ni conectar una cartera. El servidor de desarrollo crea su clave de sesión efímera.
 
-1. Entra como **Cliente** y crea un acuerdo de **500 USDC**, dividido en dos entregas de **250 USDC**, con revisión de **60 segundos**. El depósito es simulado.
-2. Entra como **Profesional** en el mismo navegador y registra un archivo en la primera entrega. La huella SHA-256 se calcula en el equipo; el archivo no se sube. La huella permite comparar archivos, no certifica su calidad ni su autoría.
+Para cambiar de rol, abre el **perfil de la esquina superior derecha → Cambiar de cuenta → Cuentas de prueba**. Elige Gustavo como Cliente, Camila como Profesional o Daniel como Árbitro. El tema y el idioma se cambian con los botones de icono junto al perfil.
+
+1. Entra como **Cliente** y crea “Identidad de Camila”: **500 USDC**, dos entregas de **250 USDC** y revisión de **60 segundos**. Conserva a Camila Paredes como la otra persona. El depósito es simulado. Guarda la URL del acuerdo creado.
+2. Cambia a **Profesional** en el mismo navegador y vuelve a esa URL. Registra un archivo en la primera entrega. La huella SHA-256 se calcula en el equipo; el archivo no se sube. La huella permite comparar archivos, no certifica su calidad ni su autoría.
 3. Cambia a **Cliente**, aprueba la entrega y abre el comprobante: bruto 250 USDC, comisión 1,25 USDC, neto 248,75 USDC.
 4. Como **Profesional**, registra la segunda entrega. Espera los 60 segundos reales y solicita el cobro si no hay disputa. Vencer el plazo no ejecuta el pago por sí solo.
 5. Revisa el historial y descarga el recibo o el CSV. Para explorar una disputa, usa un acuerdo distinto y la cuenta del árbitro designado.
 
-El estado de los acuerdos se guarda en el navegador. Cambiar de perfil o borrar sus datos puede cambiar o eliminar la simulación. Las cuentas y los saldos demo no representan dinero real. Detén el servidor con `Ctrl+C` al terminar.
+En Acuerdos, busca el nombre del proyecto para volver al caso. El índice lateral filtra por estado; en móvil es un selector junto a la búsqueda. La lista muestra primero disputas, luego revisiones y acuerdos en curso, y al final los pagados. Los importes “En medio” y “Ya pagado” son los totales de todos los acuerdos en USDC, no el importe del proyecto seleccionado. [Vista actual en escritorio](brand/capturas-web/orden-acuerdos/vanguardia/light/escritorio.png) y [móvil](brand/capturas-web/orden-acuerdos/vanguardia/light/movil.png).
+
+El estado se guarda en el perfil del navegador y se comparte entre sus cuentas demo. Cambiar de cuenta conserva el acuerdo; usar otro perfil de navegador o borrar sus datos puede cambiar o eliminar la simulación. Las cuentas y los saldos demo no representan dinero real. Detén el servidor con `Ctrl+C` al terminar.
 
 Para probar la compilación de producción en PowerShell:
 
@@ -74,6 +85,8 @@ Estos enlaces identifican evidencia histórica, no transacciones causadas por lo
 ## Validación disponible
 
 La [validación del front](docs/FRONT-VALIDACION.md) registra una compilación correcta, 56 comprobaciones de regresión, 18 comprobaciones de ajustes finales y 30 capturas de cinco pantallas en dos temas y tres tamaños. Son pruebas técnicas de la interfaz; no son validación de demanda, ventas ni usuarios activos.
+
+La [revisión posterior de cabecera y Acuerdos](docs/FRONT-CABECERA-ACUERDOS.md) añade **30 comprobaciones funcionales correctas** sobre perfil, tema, idioma, filtros y móvil, y seis capturas de Acuerdos en ambos temas y tres tamaños. El recorrido de 56 comprobaciones se repitió durante esa revisión. Las capturas finales no tuvieron errores ni avisos del inspector de Nox.
 
 Para repetir las comprobaciones de la web, consulta ese documento. Para compilar y probar los contratos, con Rust, el target `wasm32v1-none` y Stellar CLI instalados:
 
