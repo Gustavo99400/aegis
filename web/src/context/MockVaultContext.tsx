@@ -283,9 +283,14 @@ const PROOF_3: AnchoredProof = {
   authorName: "Abel Luciano Aragon",
 };
 
+// Values that depend on when the page loaded; the seed fingerprint below leaves them out.
+const timeDependentSeedValues = new Set<string>();
 // Future deadline ~2 days + 14 hours from current session start for live countdown
-const futureHours = (hrs: number) =>
-  new Date(Date.now() + hrs * 3600 * 1000).toISOString();
+const futureHours = (hrs: number) => {
+  const iso = new Date(Date.now() + hrs * 3600 * 1000).toISOString();
+  timeDependentSeedValues.add(iso);
+  return iso;
+};
 
 const INITIAL_VAULTS: VaultRecord[] = [
   {
@@ -749,6 +754,82 @@ const INITIAL_TRANSACTIONS: TransactionReceipt[] = [
   },
 ];
 
+const INITIAL_PROOFS: AnchoredProof[] = [
+  PROOF_500,
+  PROOF_500_SECOND,
+  PROOF_1,
+  PROOF_2,
+  PROOF_3,
+];
+
+const DEMO_STORAGE_KEY = "aegis-demo-v2";
+
+/**
+ * Fingerprint of the sample data. A saved copy is used only while it matches, so a seed change
+ * the team deploys replaces older copies instead of staying hidden behind them.
+ */
+const SEED_FINGERPRINT = (() => {
+  const json = JSON.stringify(
+    { vaults: INITIAL_VAULTS, proofs: INITIAL_PROOFS, transactions: INITIAL_TRANSACTIONS },
+    (_key, value) =>
+      typeof value === "string" && timeDependentSeedValues.has(value) ? undefined : value
+  );
+  let hash = 0x811c9dc5; // FNV-1a
+  for (let i = 0; i < json.length; i++) {
+    hash ^= json.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(36);
+})();
+
+interface SavedDemo {
+  vaults: VaultRecord[];
+  proofs: AnchoredProof[];
+  transactions: TransactionReceipt[];
+}
+
+const isText = (value: unknown): value is string => typeof value === "string";
+const isAmount = (value: unknown): value is number =>
+  typeof value === "number" && Number.isFinite(value);
+
+const isSavedVault = (v: VaultRecord) =>
+  isText(v?.id) &&
+  isText(v.title) &&
+  isAmount(v.totalUsdc) &&
+  Array.isArray(v.milestones) &&
+  v.milestones.every((m) => isAmount(m?.amountUsdc) && m.amountUsdc > 0);
+
+const isSavedProof = (p: AnchoredProof) =>
+  [p?.id, p?.vaultId, p?.vaultTitle, p?.milestoneId, p?.milestoneTitle, p?.fileName, p?.fileSize, p?.sha256, p?.anchoredAt, p?.txHash, p?.authorName].every(isText) &&
+  isAmount(p.ledgerNumber);
+
+const isSavedReceipt = (t: TransactionReceipt) =>
+  [t?.id, t?.vaultId, t?.vaultTitle, t?.milestoneTitle, t?.type, t?.currency, t?.timestamp, t?.fromAddress, t?.toAddress, t?.txHash].every(isText) &&
+  [t.amountUsdc, t.feeUsdc, t.settlementSeconds, t.ledgerNumber].every(isAmount);
+
+/**
+ * Reads a saved copy of the demo. Returns "stale" when it was saved from other sample data,
+ * and throws when the agreements in it cannot be used. Receipts or proofs with missing fields
+ * are dropped instead of breaking the pages that list them.
+ */
+function readSavedDemo(raw: string): SavedDemo | "stale" {
+  const data = JSON.parse(raw);
+  if (!data || data.seed !== SEED_FINGERPRINT) return "stale";
+  if (
+    !Array.isArray(data.vaults) ||
+    !data.vaults.every(isSavedVault) ||
+    !Array.isArray(data.proofs) ||
+    !Array.isArray(data.transactions)
+  ) {
+    throw new Error("Invalid demo data");
+  }
+  return {
+    vaults: data.vaults,
+    proofs: data.proofs.filter(isSavedProof),
+    transactions: data.transactions.filter(isSavedReceipt),
+  };
+}
+
 const MockVaultContext = createContext<MockVaultContextValue | null>(null);
 
 function randomHex(len: number): string {
@@ -782,13 +863,7 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
   >("BRL");
 
   const [vaults, setVaults] = useState<VaultRecord[]>(INITIAL_VAULTS);
-  const [proofsRegistry, setProofsRegistry] = useState<AnchoredProof[]>([
-    PROOF_500,
-    PROOF_500_SECOND,
-    PROOF_1,
-    PROOF_2,
-    PROOF_3,
-  ]);
+  const [proofsRegistry, setProofsRegistry] = useState<AnchoredProof[]>(INITIAL_PROOFS);
   const [transactions, setTransactions] =
     useState<TransactionReceipt[]>(INITIAL_TRANSACTIONS);
 
@@ -823,22 +898,52 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
     }, 4400);
   };
 
+  // Last copy this tab read or wrote, so taking another tab's copy does not write it straight back.
+  const lastSaved = useRef<string | null>(null);
+  const applySavedDemo = (data: SavedDemo) => {
+    setVaults(data.vaults);
+    setProofsRegistry(data.proofs);
+    setTransactions(data.transactions);
+  };
+
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("aegis-demo-v2");
+      const saved = localStorage.getItem(DEMO_STORAGE_KEY);
       if (saved) {
-        const data = JSON.parse(saved);
-        if (!Array.isArray(data.vaults) || !Array.isArray(data.proofs) || !Array.isArray(data.transactions) || !data.vaults.every((v: VaultRecord) => Array.isArray(v.milestones) && Number.isFinite(v.totalUsdc) && v.milestones.every(m => Number.isFinite(m.amountUsdc) && m.amountUsdc > 0))) throw new Error("Invalid demo data");
-        setVaults(data.vaults); setProofsRegistry(data.proofs); setTransactions(data.transactions);
+        const data = readSavedDemo(saved);
+        if (data === "stale") {
+          pushToast("Los datos de ejemplo cambiaron desde tu última visita, así que la demo empezó de nuevo en este navegador.", "info");
+        } else {
+          lastSaved.current = saved;
+          applySavedDemo(data);
+        }
       }
     } catch { pushToast("No se pudieron recuperar los datos locales. Se muestran ejemplos; revisa el almacenamiento del navegador.", "warning"); }
     setHydrated(true);
   }, []);
   useEffect(() => {
     if (!hydrated) return;
-    try { localStorage.setItem("aegis-demo-v2", JSON.stringify({ vaults, proofs: proofsRegistry, transactions })); }
+    const raw = JSON.stringify({ seed: SEED_FINGERPRINT, vaults, proofs: proofsRegistry, transactions });
+    if (raw === lastSaved.current) return;
+    try { localStorage.setItem(DEMO_STORAGE_KEY, raw); lastSaved.current = raw; }
     catch { pushToast("No se pudieron guardar los cambios: mantén esta pestaña abierta y habilita almacenamiento local.", "error"); }
   }, [hydrated, vaults, proofsRegistry, transactions]);
+  // Another tab saved its changes: take its copy, so the next save here does not erase them.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== DEMO_STORAGE_KEY || !event.newValue) return;
+      try {
+        const data = readSavedDemo(event.newValue);
+        if (data === "stale") return;
+        lastSaved.current = event.newValue;
+        applySavedDemo(data);
+      } catch {
+        // A copy this tab cannot read is ignored; its own next save replaces it.
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
 
   const dismissToast = (id: string) => {
     setToasts((prev) => prev.filter((item) => item.id !== id));
@@ -1170,9 +1275,15 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
-  const canResolveDispute = (vault: VaultRecord) =>
-    roleView === "arbiter" &&
-    wallet.address === (vault.arbiterAddress ?? evidence.accounts.arbiterAndGuardian.address);
+  // Every simulated agreement names the Aegis mediation council as arbiter, so any signed-in
+  // arbiter (demo card, Passkey, wallet or a registered account) acts for it. An agreement
+  // that names another address can only be settled from that address.
+  const canResolveDispute = (vault: VaultRecord) => {
+    if (roleView !== "arbiter" || !wallet.address) return false;
+    const council = evidence.accounts.arbiterAndGuardian.address;
+    const designated = vault.arbiterAddress ?? council;
+    return designated === council || wallet.address === designated;
+  };
 
   const resolveDispute = (
     vaultId: string,

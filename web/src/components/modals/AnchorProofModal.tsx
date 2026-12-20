@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   X,
@@ -23,7 +23,7 @@ import {
 import { useEscapeKey } from "@/lib/useEscapeKey";
 
 export default function AnchorProofModal() {
-  const { anchorModalTarget, setAnchorModalTarget, vaults, anchorProof } =
+  const { anchorModalTarget, setAnchorModalTarget, vaults, anchorProof, pushToast } =
     useMockVaults();
   const { lang, t } = useLanguage();
   useEscapeKey(!!anchorModalTarget, () => setAnchorModalTarget(null));
@@ -43,6 +43,8 @@ export default function AnchorProofModal() {
   } | null>(null);
 
   const [fileError, setFileError] = useState("");
+  // Milestone whose delivery is being confirmed: a second click before the next render is ignored.
+  const confirmingKey = useRef<string | null>(null);
   if (!anchorModalTarget) return null;
 
   const targetVault = vaults.find((v) => v.id === anchorModalTarget.vaultId);
@@ -97,10 +99,14 @@ export default function AnchorProofModal() {
   };
 
   const handleConfirmDelivery = () => {
-    if (!fileInfo) return;
-    setPhase("anchoring");
-    setTimeout(() => {
-      const created = anchorProof(
+    if (!fileInfo || phase !== "ready") return;
+    const key = anchorModalTarget.vaultId + "/" + anchorModalTarget.milestoneId;
+    if (confirmingKey.current === key) return;
+    confirmingKey.current = key;
+    // Register now, with the current state; the short wait below only paces the animation.
+    let created: ReturnType<typeof anchorProof>;
+    try {
+      created = anchorProof(
         anchorModalTarget.vaultId,
         anchorModalTarget.milestoneId,
         {
@@ -110,6 +116,21 @@ export default function AnchorProofModal() {
           zkVerified: false,
         }
       );
+    } catch (err) {
+      confirmingKey.current = null;
+      pushToast(
+        err instanceof Error
+          ? err.message
+          : lang === "es"
+            ? "No se pudo registrar la entrega."
+            : "The delivery could not be logged.",
+        "error"
+      );
+      return;
+    }
+    setPhase("anchoring");
+    setTimeout(() => {
+      confirmingKey.current = null;
       setSealedMeta({
         ledger: created.ledgerNumber,
         timestamp: created.anchoredAt,

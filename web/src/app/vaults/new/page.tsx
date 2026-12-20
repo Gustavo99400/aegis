@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Reorder, motion } from "framer-motion";
 import {
@@ -40,7 +40,7 @@ const COLORS = ["var(--vault-primary)", "var(--vault-cyan)", "var(--vault-amber)
 function CreateVaultWizardContent() {
   const router = useRouter();
   const { user } = useAuth();
-  const { createVault } = useMockVaults();
+  const { createVault, pushToast } = useMockVaults();
   const { lang, t } = useLanguage();
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
@@ -125,12 +125,15 @@ function CreateVaultWizardContent() {
   };
 
   const validAmounts = milestones.length > 0 && milestones.every(m => Number.isFinite(Number(m.amountUsdc)) && Number(m.amountUsdc) > 0);
+  // Set on the first click, so a second click before the next render cannot create a second agreement.
+  const fundingStarted = useRef(false);
   const handleFundAndLock = () => {
-    if (!validAmounts || fundingPhase !== "review") return;
-    setFundingPhase("signing");
-    setTimeout(() => {
-      setFundingPhase("locked");
-      const created = createVault({
+    if (!validAmounts || fundingPhase !== "review" || fundingStarted.current) return;
+    fundingStarted.current = true;
+    // Create it now, with the current state; the waits below only pace the animation.
+    let created: ReturnType<typeof createVault>;
+    try {
+      created = createVault({
         role,
         title: title.trim() || "Proyecto Global Aegis",
         counterpartyName,
@@ -147,6 +150,21 @@ function CreateVaultWizardContent() {
           dueDate: m.dueDate,
         })),
       });
+    } catch (err) {
+      fundingStarted.current = false;
+      pushToast(
+        err instanceof Error
+          ? err.message
+          : lang === "es"
+            ? "No se pudo crear el acuerdo."
+            : "The agreement could not be created.",
+        "error"
+      );
+      return;
+    }
+    setFundingPhase("signing");
+    setTimeout(() => {
+      setFundingPhase("locked");
       setTimeout(() => {
         router.push(`/vaults/${created.id}`);
       }, 1450);

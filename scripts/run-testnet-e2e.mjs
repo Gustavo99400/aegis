@@ -694,8 +694,12 @@ async function main() {
     },
   };
 
-  fs.writeFileSync("docs/testnet-evidence.json", JSON.stringify(evidence, null, 2), "utf8");
-  console.log("\n=== SUCCESS! Saved verified Testnet evidence to docs/testnet-evidence.json ===");
+  // The web app imports its own copy; write both so receipts and fees never show an older run.
+  const evidenceJson = JSON.stringify(evidence, null, 2);
+  for (const target of ["docs/testnet-evidence.json", "web/src/lib/testnet-evidence-data.json"]) {
+    fs.writeFileSync(target, evidenceJson, "utf8");
+  }
+  console.log("\n=== SUCCESS! Saved verified Testnet evidence to docs/testnet-evidence.json and web/src/lib/testnet-evidence-data.json ===");
 }
 
 main().catch((err) => {
