@@ -273,6 +273,7 @@ input[type="range"].vault-slider::-moz-range-thumb {
 
 .cabecera nav {
   display: flex;
+  align-items: center;
   margin-left: auto;
 }
 
@@ -307,6 +308,34 @@ input[type="range"].vault-slider::-moz-range-thumb {
 .cabecera .paso.crea:hover,
 .cabecera .paso.crea[aria-current] {
   background: var(--grana-honda);
+}
+
+.cabecera .cuenta-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: 10px;
+  padding: 0;
+  border: 2px solid var(--trazo);
+  border-radius: 4px;
+  background: var(--superficie);
+  color: var(--trazo);
+  cursor: pointer;
+  transition: background-color 160ms, border-color 160ms, transform 140ms;
+}
+
+.cabecera .cuenta-btn:hover {
+  background: var(--lila);
+}
+
+.cabecera .cuenta-btn[aria-expanded="true"] {
+  border-color: var(--grana);
+  background: var(--lila);
+}
+
+.cabecera .cuenta-btn:active {
+  transform: translateY(1px);
 }
 
 .cabecera .ajustes {
@@ -391,6 +420,9 @@ input[type="range"].vault-slider::-moz-range-thumb {
   .cabecera .paso.crea {
     margin-left: 0;
     padding-inline: 12px;
+  }
+  .cabecera .cuenta-btn {
+    margin-left: 0;
   }
 }
 

@@ -163,7 +163,7 @@
 .luma-dock {
   position: fixed;
   left: clamp(14px, 2.6vw, 28px);
-  bottom: clamp(14px, 2.6vw, 24px);
+  bottom: calc(clamp(14px, 2.6vw, 24px) + var(--footer-lift, 0px));
   z-index: 44;
   display: flex;
   flex-direction: column;
@@ -238,12 +238,12 @@
 .luma-panel {
   position: fixed;
   left: clamp(12px, 2.6vw, 28px);
-  bottom: clamp(78px, 10vh, 92px);
+  bottom: calc(clamp(78px, 10vh, 92px) + var(--footer-lift, 0px));
   z-index: 48;
   display: flex;
   flex-direction: column;
   width: min(390px, calc(100vw - 24px));
-  max-height: min(610px, calc(100svh - 110px));
+  max-height: min(610px, calc(100svh - 110px - var(--footer-lift, 0px)));
   overflow: hidden;
   border: 2px solid var(--tinta);
   border-radius: 4px;
@@ -345,7 +345,7 @@
 @media (max-width: 600px) {
   .luma-dock {
     left: 12px;
-    bottom: 12px;
+    bottom: calc(12px + var(--footer-lift, 0px));
   }
   .luma-launcher {
     min-height: 46px;
@@ -357,8 +357,8 @@
   }
   .luma-panel {
     left: 12px;
-    bottom: 66px;
-    max-height: calc(100svh - 84px);
+    bottom: calc(66px + var(--footer-lift, 0px));
+    max-height: calc(100svh - 84px - var(--footer-lift, 0px));
   }
 }
 

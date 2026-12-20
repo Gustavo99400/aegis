@@ -192,6 +192,7 @@
 .portada .faq [open] summary circle{fill:var(--grana);stroke:var(--grana)}
 .portada .faq details p{padding:0 48px 18px 0}
 .portada .cierre{--trazo:#fff;--fondo:var(--grana);background:var(--grana);color:#fff}
+#portada .cierre>.centro{padding-bottom:clamp(88px,10vh,112px)}
 .portada .cierre .cuerpo::before{top:auto;bottom:calc(100% - var(--a)*.5645)}
 .portada .cierre h2{font-size:clamp(38px,5vw,56px);line-height:1;letter-spacing:-.04em;max-width:13em}
 #portada .cierre .cuerpo>p{margin-top:18px;font-size:18px}
@@ -274,7 +275,7 @@
 .portada .tramo{scroll-margin-top:0}
 .portada button{font-family:inherit}
 /* Botón flotante de avance por tramos (fiel a La Pinza) */
-.portada .guia-salto{position:fixed;right:clamp(16px,3vw,36px);bottom:clamp(16px,3vw,28px);z-index:40;display:inline-flex;align-items:stretch;gap:8px;font-variant-numeric:tabular-nums}
+.portada .guia-salto{position:fixed;right:clamp(16px,3vw,36px);bottom:calc(clamp(16px,3vw,28px) + var(--footer-lift, 0px));z-index:40;display:inline-flex;align-items:stretch;gap:8px;font-variant-numeric:tabular-nums}
 .portada .guia-salto [hidden]{display:none!important}
 .portada .guia-salto button{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;border:2px solid var(--tinta);border-radius:4px;background:var(--superficie);color:var(--tinta);font:600 15px/1.2 var(--font-chivo),Arial,sans-serif;cursor:pointer;box-shadow:0 10px 26px -12px rgba(38,10,27,.35);transition:background-color 160ms,border-color 160ms,transform 140ms,color 160ms}
 .dark .portada .guia-salto button{box-shadow:0 12px 30px -10px rgba(0,0,0,.72)}
@@ -292,7 +293,7 @@
 .portada .guia-salto[data-fin="true"] .salto-flecha svg{animation:none;transform:rotate(180deg)}
 @keyframes p-salto-baja{0%,100%{transform:translateY(-1.5px)}50%{transform:translateY(2px)}}
 @media (max-width:600px){
-  .portada .guia-salto{right:12px;bottom:12px;gap:6px}
+  .portada .guia-salto{right:12px;bottom:calc(12px + var(--footer-lift, 0px));gap:6px}
   .portada .guia-salto button{min-height:44px}
   .portada .guia-salto .salto-subir{width:44px}
   .portada .guia-salto .salto-sig{padding:6px 10px 6px 12px;gap:8px}

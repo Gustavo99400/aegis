@@ -37,6 +37,39 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const footerRef = useRef<HTMLElement | null>(null);
+
+  // Eleva los controles flotantes (Luma y botón de salto) por encima del pie al llegar al final
+  useEffect(() => {
+    const footer = footerRef.current;
+    if (!footer) return;
+    let raf = 0;
+    const syncLift = () => {
+      raf = 0;
+      const rect = footer.getBoundingClientRect();
+      const overlap = Math.max(0, window.innerHeight - rect.top);
+      document.documentElement.style.setProperty(
+        "--footer-lift",
+        `${Math.ceil(overlap)}px`
+      );
+    };
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(syncLift);
+    };
+    syncLift();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    const obs = new ResizeObserver(schedule);
+    obs.observe(footer);
+    obs.observe(document.body);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      obs.disconnect();
+      document.documentElement.style.removeProperty("--footer-lift");
+    };
+  }, [pathname]);
 
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
@@ -140,14 +173,38 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               >
                 <button
                   type="button"
-                  className="paso"
+                  className="cuenta-btn"
+                  aria-label={
+                    es
+                      ? `Cuenta (${user.name})`
+                      : `Account (${user.name})`
+                  }
+                  title={`${user.name} · ${
+                    es ? roleDef.shortEs : roleDef.shortEn
+                  }`}
                   aria-expanded={accountMenuOpen}
                   onClick={() => setAccountMenuOpen((o) => !o)}
                 >
-                  {es ? "Cuenta" : "Account"}
+                  <svg
+                    width={26}
+                    height={26}
+                    viewBox="0 0 32 32"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    {/* Cabeza geométrica estilo La Pinza */}
+                    <circle cx="16" cy="7.2" r="4.1" fill="var(--trazo)" />
+                    {/* Tronco con la forma de la A de Aegis */}
+                    <path
+                      d="M12.4 13.4H15.3L10 28.5H6.8ZM16.7 13.4H19.6L25.2 28.5H22Z"
+                      fill="var(--trazo)"
+                    />
+                    {/* Moneda Grana sostenida dentro de la A */}
+                    <circle cx="16" cy="23.6" r="3.4" fill="var(--grana)" />
+                  </svg>
                 </button>
                 {accountMenuOpen && (
-                  <div className="vault-overlay absolute right-0 top-full z-50 w-72 max-w-[calc(100vw-40px)] rounded border-2 border-trazo bg-vault-bg p-4">
+                  <div className="vault-overlay absolute right-0 top-full z-50 mt-2 w-72 max-w-[calc(100vw-40px)] rounded border-2 border-trazo bg-vault-bg p-4">
                     <p className="break-words font-bold">{user.name}</p>
                     <p className="break-words text-vault-muted">{user.email}</p>
                     <p className="mt-1">{es ? roleDef.labelEs : roleDef.labelEn}</p>
@@ -194,7 +251,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <main className="relative flex-1">{hydrated || !needsLocalData ? children : <p role="status" className="p-8">{lang === "es" ? "Cargando acuerdos locales…" : "Loading local agreements…"}</p>}</main>
 
       {/* Único aviso de demostración de la web */}
-      <footer className={`pie no-print ${enPortada || enAcceso ? "" : "mt-16 border-t border-vault-border"}`}>
+      <footer
+        ref={footerRef}
+        className={`pie no-print ${enPortada || enAcceso ? "" : "mt-16 border-t border-vault-border"}`}
+      >
         <div className={marco}>
           <p>
             {es
