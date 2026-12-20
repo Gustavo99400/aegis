@@ -1,19 +1,16 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import {
-  X,
-  ShieldCheck,
-  CheckCircle2,
-  Loader2,
-} from "lucide-react";
+import { X, ShieldCheck, CheckCircle2, Loader2 } from "lucide-react";
 import {
   useMockVaults,
   type WalletProviderName,
 } from "@/context/MockVaultContext";
+import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
-import { registerOrConnectPasskey } from "@/lib/webauthn-passkey";
+import { ROLE_DEFINITIONS, type UserRole } from "@/lib/auth";
 import AegisLogo from "@/components/brand/AegisLogo";
 import { IconBadge, IconBiometricKey } from "@/components/brand/AegisIcons";
 import { useEscapeKey } from "@/lib/useEscapeKey";
@@ -56,61 +53,83 @@ const WALLETS: {
 ];
 
 export default function WalletModal() {
-  const {
-    wallet,
-    walletModalOpen,
-    setWalletModalOpen,
-    connectSimulatedWallet,
-  } = useMockVaults();
+  const { walletModalOpen, setWalletModalOpen } = useMockVaults();
+  const { user, loginWithPasskey, loginWithWallet } = useAuth();
   const { lang } = useLanguage();
   useEscapeKey(walletModalOpen, () => closeModal());
-  const attempt = useRef(0);
+  // Current sign-in attempt; aborting it discards a late answer.
+  const attempt = useRef<AbortController | null>(null);
   const [notice, setNotice] = useState("");
 
+  const [selectedRole, setSelectedRole] = useState<UserRole>(
+    user?.role || "freelancer"
+  );
   const [stepState, setStepState] = useState<"idle" | "connecting" | "success">(
     "idle"
   );
-  const [selected, setSelected] = useState<WalletProviderName>("Passkey");
+  const [selectedProvider, setSelectedProvider] =
+    useState<WalletProviderName>("Passkey");
   const [connectedAddressPreview, setConnectedAddressPreview] = useState("");
+
+  // Start from the role of the current account each time the dialog opens.
+  useEffect(() => {
+    if (walletModalOpen && user) setSelectedRole(user.role);
+  }, [walletModalOpen, user]);
 
   if (!walletModalOpen) return null;
 
-  const handlePasskeyConnect = async () => {
-    const current = ++attempt.current;
+  const runAttempt = async (
+    provider: WalletProviderName,
+    login: (signal: AbortSignal) => ReturnType<typeof loginWithPasskey>,
+    failure: string
+  ) => {
+    attempt.current?.abort();
+    const current = new AbortController();
+    attempt.current = current;
     setNotice("");
-    setSelected("Passkey");
+    setSelectedProvider(provider);
     setStepState("connecting");
-    const session = await registerOrConnectPasskey(wallet.displayName);
-    if (current !== attempt.current) return;
-    if (!session) { setStepState("idle"); setNotice(lang === "es" ? "Passkey cancelada o no disponible. No se inició sesión." : "Passkey cancelled or unavailable. No session started."); return; }
-    setConnectedAddressPreview(session.smartAccountAddress);
+    const res = await login(current.signal);
+    if (current.signal.aborted) return;
+    if (!res.ok || !res.user) {
+      setStepState("idle");
+      setNotice(failure);
+      return;
+    }
+    setConnectedAddressPreview(res.user.stellarAddress);
     setStepState("success");
-    connectSimulatedWallet("Passkey", session.smartAccountAddress);
     setTimeout(() => {
+      if (current.signal.aborted) return;
       setStepState("idle");
       setWalletModalOpen(false);
-    }, 1050);
+    }, 950);
   };
 
-  const handleSelectWallet = (provider: WalletProviderName) => {
-    const current = ++attempt.current;
-    setNotice("");
-    setSelected(provider);
-    setStepState("connecting");
-    setTimeout(() => {
-      if (current !== attempt.current) return;
-      setConnectedAddressPreview("SIM-CARTERA-LOCAL");
-      setStepState("success");
-      connectSimulatedWallet(provider);
-      setTimeout(() => {
-        setStepState("idle");
-        setWalletModalOpen(false);
-      }, 1000);
-    }, 900);
-  };
+  const handlePasskeyConnect = () =>
+    runAttempt(
+      "Passkey",
+      (signal) =>
+        loginWithPasskey(
+          selectedRole,
+          user?.role === selectedRole ? user.name : undefined,
+          signal
+        ),
+      lang === "es"
+        ? "Passkey cancelada o no disponible. No se inició sesión."
+        : "Passkey cancelled or unavailable. No session started."
+    );
+
+  const handleSelectWallet = (provider: WalletProviderName) =>
+    runAttempt(
+      provider,
+      (signal) => loginWithWallet(provider, selectedRole, undefined, signal),
+      lang === "es"
+        ? "No se pudo abrir la sesión simulada."
+        : "The simulated session could not be opened."
+    );
 
   const closeModal = () => {
-    attempt.current++;
+    attempt.current?.abort();
     setNotice("");
     setStepState("idle");
     setWalletModalOpen(false);
@@ -122,14 +141,14 @@ export default function WalletModal() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="wallet-modal-title"
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
       >
         <motion.div
           initial={{ opacity: 0, scale: 0.96, y: 12 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: 12 }}
-          transition={{ duration: 0.22 }}
-          className="vault-card relative max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-3xl p-6 sm:p-7"
+          transition={{ duration: 0.2 }}
+          className="vault-card vault-overlay relative max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl p-6 sm:p-7"
         >
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -140,13 +159,13 @@ export default function WalletModal() {
                   className="font-display text-xl font-extrabold text-vault-text"
                 >
                   {lang === "es"
-                    ? "Entrar a tu cuenta Aegis"
-                    : "Sign in to your Aegis account"}
+                    ? "Entrar con Passkey o cartera (simulación)"
+                    : "Sign in with Passkey or wallet (simulation)"}
                 </h2>
                 <p className="text-xs text-vault-muted">
                   {lang === "es"
-                    ? "Elige la forma más cómoda para ti. No necesitas recordar contraseñas."
-                    : "Choose whichever method feels easiest. No passwords to memorize."}
+                    ? "Elige el tipo de cuenta. Se abre una sesión de prueba con ese rol."
+                    : "Choose the account type. A test session opens with that role."}
                 </p>
               </div>
             </div>
@@ -154,7 +173,7 @@ export default function WalletModal() {
               type="button"
               onClick={closeModal}
               aria-label="Cerrar"
-              className="flex h-11 w-11 items-center justify-center rounded-2xl text-vault-muted transition hover:bg-vault-elevated hover:text-vault-text"
+              className="flex h-10 w-10 items-center justify-center rounded-xl text-vault-muted transition hover:bg-vault-elevated hover:text-vault-text"
             >
               <X className="h-5 w-5" strokeWidth={1.5} />
             </button>
@@ -164,31 +183,47 @@ export default function WalletModal() {
           {notice && <p role="status" className="mt-3 text-sm text-vault-amber">{notice}</p>}
           {stepState === "idle" && (
             <>
-              {/* Featured Easy Biometric Sign-in */}
+              {/* Role Selector inside Wallet Modal */}
+              <div className="mt-4 grid grid-cols-3 gap-1.5 rounded-xl border border-vault-border bg-vault-elevated p-1 text-xs">
+                {(["freelancer", "client", "arbiter"] as UserRole[]).map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => setSelectedRole(r)}
+                    className={`min-h-[36px] rounded-lg font-semibold transition-colors ${
+                      selectedRole === r
+                        ? "bg-vault-surface text-vault-text shadow-sm"
+                        : "text-vault-muted hover:text-vault-text"
+                    }`}
+                  >
+                    {lang === "es"
+                      ? ROLE_DEFINITIONS[r].shortEs
+                      : ROLE_DEFINITIONS[r].shortEn}
+                  </button>
+                ))}
+              </div>
+
               <button
                 type="button"
                 onClick={handlePasskeyConnect}
-                className="mt-5 flex w-full items-center justify-between gap-3 rounded-2xl border border-vault-text bg-vault-surface p-4 text-left transition hover:border-vault-cyan"
+                className="vault-press mt-4 flex w-full items-center justify-between gap-3 rounded-xl border-2 border-vault-primary bg-vault-primary/10 p-4 text-left transition hover:bg-vault-primary/15"
               >
                 <div className="flex items-center gap-3.5">
-                  <IconBadge tone="cyan" size="md">
-                    <IconBiometricKey size={26} />
+                  <IconBadge tone="emerald" size="md">
+                    <IconBiometricKey size={24} />
                   </IconBadge>
                   <div>
                     <div className="flex flex-wrap items-center gap-2 font-display text-sm font-extrabold text-vault-text">
                       <span>
                         {lang === "es"
-                          ? "Entrar con huella o rostro"
-                          : "Sign in with fingerprint or face"}
-                      </span>
-                      <span className="rounded-full bg-vault-success/20 px-2.5 py-0.5 text-[10px] font-bold text-vault-success">
-                        {lang === "es" ? "Más fácil" : "Recommended"}
+                          ? "Entrar con huella o rostro (Passkey)"
+                          : "Sign in with fingerprint or face (Passkey)"}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs leading-relaxed text-vault-muted">
+                    <p className="mt-0.5 text-xs text-vault-muted">
                       {lang === "es"
-                        ? "Usa Face ID, Touch ID o el desbloqueo de tu computadora. Sin frases complicadas."
-                        : "Use Face ID, Touch ID, or device unlock. Zero complicated recovery phrases."}
+                        ? "Confirma el acceso en este dispositivo; no crea una cartera."
+                        : "Confirms access on this device; it does not create a wallet."}
                     </p>
                   </div>
                 </div>
@@ -196,8 +231,8 @@ export default function WalletModal() {
 
               <div className="my-3.5 text-center text-[11px] font-semibold uppercase tracking-wider text-vault-muted">
                 {lang === "es"
-                  ? "O conecta tu billetera digital"
-                  : "Or connect your digital wallet"}
+                  ? "O usa una cartera simulada"
+                  : "Or use a simulated wallet"}
               </div>
 
               <div className="space-y-2">
@@ -206,7 +241,7 @@ export default function WalletModal() {
                     key={w.id}
                     type="button"
                     onClick={() => handleSelectWallet(w.id)}
-                    className="flex min-h-[54px] w-full items-center justify-between rounded-2xl border border-vault-border bg-vault-elevated/50 px-4 py-2.5 text-left transition hover:border-vault-text hover:bg-vault-elevated"
+                    className="vault-press flex min-h-[52px] w-full items-center justify-between rounded-xl border border-vault-border bg-vault-bg px-4 py-2.5 text-left transition hover:border-vault-border-strong hover:bg-vault-elevated/60"
                   >
                     <div>
                       <div className="font-display text-sm font-extrabold text-vault-text">
@@ -216,30 +251,27 @@ export default function WalletModal() {
                         {lang === "es" ? w.taglineEs : w.taglineEn}
                       </div>
                     </div>
-                    <span className="rounded-full border border-vault-border bg-vault-surface px-2.5 py-1 text-[10px] font-semibold text-vault-cyan">
+                    <span className="rounded-full border border-vault-border bg-vault-surface px-2.5 py-0.5 text-[10px] font-semibold text-vault-muted">
                       {lang === "es" ? w.badgeEs : w.badgeEn}
                     </span>
                   </button>
                 ))}
               </div>
 
-              <div className="mt-4 rounded-2xl border border-vault-border bg-vault-elevated/40 p-3.5 text-xs text-vault-muted">
-                <div className="flex items-center gap-2 font-semibold text-vault-text">
-                  <ShieldCheck
-                    className="h-4 w-4 text-vault-success"
-                    strokeWidth={1.75}
-                  />
-                  <span>
-                    {lang === "es"
-                      ? "Demostración sin fondos reales"
-                      : "Demo without real funds"}
-                  </span>
-                </div>
-                <p className="mt-1 leading-relaxed">
+              <div className="mt-4 flex items-center justify-between rounded-xl border border-vault-border bg-vault-elevated/50 px-3.5 py-2.5 text-xs text-vault-muted">
+                <span className="flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4 text-vault-primary-ink" />
                   {lang === "es"
-                    ? "Ningún pago sale sin tu aprobación expresa. Aegis nunca puede mover tus fondos por su cuenta."
-                    : "No payment ever moves without your confirmation. Aegis can never touch your balance on its own."}
-                </p>
+                    ? "¿Prefieres correo y contraseña?"
+                    : "Prefer email & password?"}
+                </span>
+                <Link
+                  href="/login"
+                  onClick={closeModal}
+                  className="font-semibold text-vault-primary-ink underline"
+                >
+                  {lang === "es" ? "Ir al login" : "Go to sign in"}
+                </Link>
               </div>
             </>
           )}
@@ -247,17 +279,17 @@ export default function WalletModal() {
           {stepState === "connecting" && (
             <div className="py-10 text-center">
               <Loader2
-                className="mx-auto h-11 w-11 animate-spin text-vault-cyan"
-                strokeWidth={1.5}
+                className="mx-auto h-10 w-10 animate-spin text-vault-primary-ink"
+                strokeWidth={1.75}
               />
               <h3 className="mt-4 font-display text-lg font-extrabold text-vault-text">
-                {selected === "Passkey"
+                {selectedProvider === "Passkey"
                   ? lang === "es"
-                    ? "Confirmando tu huella o rostro..."
-                    : "Confirming your fingerprint or face..."
+                    ? "Confirmando la passkey en este dispositivo…"
+                    : "Confirming the passkey on this device…"
                   : lang === "es"
-                  ? `Conectando con ${selected}...`
-                  : `Connecting to ${selected}...`}
+                  ? `Abriendo sesión simulada de ${selectedProvider}…`
+                  : `Opening a simulated ${selectedProvider} session…`}
               </h3>
             </div>
           )}
@@ -265,16 +297,16 @@ export default function WalletModal() {
           {stepState === "success" && (
             <div className="py-10 text-center">
               <CheckCircle2
-                className="mx-auto h-12 w-12 text-vault-success"
-                strokeWidth={1.5}
+                className="mx-auto h-11 w-11 text-vault-success"
+                strokeWidth={1.75}
               />
               <h3 className="mt-4 font-display text-lg font-extrabold text-vault-text">
                 {lang === "es"
-                  ? "Sesión simulada activa"
-                  : "Simulated session active"}
+                  ? `Sesión simulada activa (${ROLE_DEFINITIONS[selectedRole].shortEs})`
+                  : `Simulated session active (${ROLE_DEFINITIONS[selectedRole].shortEn})`}
               </h3>
-              <p className="mt-1 font-mono text-xs text-vault-cyan">
-                {connectedAddressPreview.slice(0, 10)}...
+              <p className="mt-1 font-mono text-xs text-vault-muted">
+                {connectedAddressPreview.slice(0, 10)}…
                 {connectedAddressPreview.slice(-6)}
               </p>
             </div>

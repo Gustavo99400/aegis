@@ -1,14 +1,25 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Globe,
   Sun,
   Moon,
+  CheckCircle2,
+  Check,
+  Repeat,
+  LogOut,
+  ShieldCheck,
+  User,
 } from "lucide-react";
+import AuthGuard from "@/components/auth/AuthGuard";
+import { useAuth } from "@/context/AuthContext";
 import { useMockVaults } from "@/context/MockVaultContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useTheme } from "@/context/ThemeContext";
+import { ROLE_DEFINITIONS } from "@/lib/auth";
 import { HashBlock, VaultButton } from "@/components/ui/Primitives";
 import type { SupportedFiat } from "@/lib/reflector-fx";
 import {
@@ -16,89 +27,211 @@ import {
   IconLocalCurrency,
 } from "@/components/brand/AegisIcons";
 
-export default function SettingsPage() {
+function SettingsContent() {
+  const router = useRouter();
+  const { user, updateProfile, logout } = useAuth();
   const {
-    wallet,
     setWalletModalOpen,
-    disconnectSimulatedWallet,
     preferredFiat,
     setPreferredFiat,
+    pushToast,
   } = useMockVaults();
   const { lang, setLang } = useLanguage();
   const { theme, setTheme } = useTheme();
 
+  const [displayName, setDisplayName] = useState(user?.name || "");
+  const [org, setOrg] = useState(user?.org || "");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (user) {
+      setDisplayName(user.name);
+      setOrg(user.org);
+    }
+  }, [user]);
+
+  if (!user) return null;
+  const roleDef = ROLE_DEFINITIONS[user.role];
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    const res = await updateProfile({ name: displayName, org });
+    setSaving(false);
+    if (res.ok) {
+      pushToast(
+        lang === "es"
+          ? "Perfil guardado en tu sesión de prueba"
+          : "Profile saved to your test session",
+        "success"
+      );
+    } else {
+      pushToast(res.error || "Error al guardar", "error");
+    }
+  };
+
+  const handleSignOut = async () => {
+    await logout();
+    pushToast(
+      lang === "es" ? "Sesión cerrada correctamente" : "Signed out",
+      "info"
+    );
+    router.push("/login");
+  };
+
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
-      <h1 className="font-display text-3xl font-extrabold text-vault-text">
-        {lang === "es" ? "Ajustes de tu cuenta" : "Your account settings"}
-      </h1>
-      <p className="mt-1 text-sm text-vault-muted">
-        {lang === "es"
-          ? "Preferencias locales: acceso simulado, idioma, moneda de referencia y colores. Se aplican al elegirlas."
-          : "Local preferences: simulated access, language, reference currency and theme. Changes apply immediately."}
-      </p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="font-display text-3xl font-extrabold text-vault-text">
+            {lang === "es" ? "Perfil y ajustes de cuenta" : "Profile & account settings"}
+          </h1>
+          <p className="mt-1 text-sm text-vault-muted">
+            {lang === "es"
+              ? "Sesión de prueba (simulación local). El perfil se guarda con el botón; idioma, colores y moneda se aplican al elegirlos."
+              : "Test session (local simulation). Save the profile with the button; language, theme and currency apply immediately."}
+          </p>
+        </div>
 
-      <div className="mt-8 space-y-6">
-        {/* 2. Cuenta de cobro y pago */}
-        <section className="vault-card rounded-3xl p-6">
+        <div className="flex flex-wrap gap-2">
+          <Link href="/login">
+            <VaultButton
+              type="button"
+              variant="secondary"
+              size="sm"
+              icon={<Repeat className="h-4 w-4" />}
+            >
+              {lang === "es" ? "Cambiar cuenta / rol" : "Switch account / role"}
+            </VaultButton>
+          </Link>
+          <VaultButton
+            type="button"
+            variant="danger"
+            size="sm"
+            onClick={handleSignOut}
+            icon={<LogOut className="h-4 w-4" />}
+          >
+            {lang === "es" ? "Cerrar sesión" : "Sign out"}
+          </VaultButton>
+        </div>
+      </div>
+
+      {/* Account Type & Permissions Card */}
+      <section className="vault-card mt-7 rounded-2xl p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 font-display text-lg font-extrabold text-vault-text">
+            <ShieldCheck className="h-5 w-5 text-vault-primary-ink" strokeWidth={1.75} />
+            <span>
+              {lang === "es" ? "Tipo de cuenta asignado" : "Assigned account type"}
+            </span>
+          </div>
+          <span
+            className={`rounded-full border px-3 py-1 text-xs font-semibold ${roleDef.badgeClasses}`}
+          >
+            {lang === "es" ? roleDef.labelEs : roleDef.labelEn}
+          </span>
+        </div>
+        <p className="mt-2 text-xs leading-relaxed text-vault-muted">
+          {lang === "es" ? roleDef.summaryEs : roleDef.summaryEn}
+        </p>
+        <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3 text-xs text-vault-text">
+          {(lang === "es" ? roleDef.permissionsEs : roleDef.permissionsEn).map(
+            (p) => (
+              <li
+                key={p}
+                className="flex items-start gap-2 rounded-xl border border-vault-border bg-vault-bg p-3"
+              >
+                <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-vault-primary-ink" />
+                <span>{p}</span>
+              </li>
+            )
+          )}
+        </ul>
+      </section>
+
+      <form onSubmit={handleSave} className="mt-6 space-y-6">
+        {/* 1. Perfil */}
+        <section className="vault-card rounded-2xl p-6">
+          <div className="flex items-center gap-2.5 font-display text-lg font-extrabold text-vault-text">
+            <User className="h-5 w-5 text-vault-text" strokeWidth={1.75} />
+            <span>{lang === "es" ? "Datos de tu perfil" : "Your profile"}</span>
+          </div>
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-vault-muted">
+                {lang === "es" ? "Nombre visible" : "Display name"}
+              </label>
+              <input
+                type="text"
+                required
+                minLength={2}
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                className="min-h-[46px] w-full rounded-xl border border-vault-border bg-vault-elevated px-3.5 text-sm text-vault-text"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-vault-muted">
+                {lang === "es" ? "Organización / Estudio" : "Organization / Studio"}
+              </label>
+              <input
+                type="text"
+                required
+                minLength={2}
+                value={org}
+                onChange={(e) => setOrg(e.target.value)}
+                className="min-h-[46px] w-full rounded-xl border border-vault-border bg-vault-elevated px-3.5 text-sm text-vault-text"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-vault-muted">
+                {lang === "es" ? "Correo de acceso" : "Account email"}
+              </label>
+              <input
+                type="email"
+                value={user.email}
+                disabled
+                className="min-h-[46px] w-full rounded-xl border border-vault-border bg-vault-bg px-3.5 text-sm text-vault-muted"
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* 2. Cuenta Stellar / Passkey */}
+        <section className="vault-card rounded-2xl p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 font-display text-lg font-extrabold text-vault-text">
               <IconBiometricKey size={24} />
               <span>
                 {lang === "es"
-                  ? "Tu cuenta para recibir y enviar pagos"
-                  : "Your account for receiving & sending payments"}
+                  ? "Acceso simulado de esta sesión"
+                  : "Simulated access for this session"}
               </span>
             </div>
-            {wallet.connected ? (
-              <div className="flex gap-2">
-                <VaultButton
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setWalletModalOpen(true)}
-                >
-                  {lang === "es" ? "Cambiar acceso" : "Switch account"}
-                </VaultButton>
-                <VaultButton
-                  type="button"
-                  variant="danger"
-                  size="sm"
-                  onClick={disconnectSimulatedWallet}
-                >
-                  {lang === "es" ? "Cerrar sesión" : "Sign out"}
-                </VaultButton>
-              </div>
-            ) : (
-              <VaultButton
-                type="button"
-                variant="primary"
-                size="sm"
-                onClick={() => setWalletModalOpen(true)}
-              >
-                {lang === "es" ? "Entrar a mi cuenta" : "Sign in"}
-              </VaultButton>
-            )}
+            <VaultButton
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setWalletModalOpen(true)}
+            >
+              {lang === "es" ? "Entrar con Passkey o cartera" : "Sign in with Passkey or wallet"}
+            </VaultButton>
           </div>
 
           <div className="mt-4">
             <HashBlock
               label={
-                wallet.connected
-                  ? lang === "es"
-                    ? `Identificador de tu cuenta (${wallet.provider === "Passkey" ? "Huella / Rostro" : wallet.provider})`
-                    : `Your account identifier (${wallet.provider === "Passkey" ? "Fingerprint / Face" : wallet.provider})`
-                  : lang === "es"
-                  ? "Última cuenta utilizada (Sesión cerrada)"
-                  : "Last used account (Signed out)"
+                lang === "es"
+                  ? `Identificador de la cuenta de prueba (${user.authMethod === "password" ? "correo y contraseña" : user.walletProvider || "cartera simulada"})`
+                  : `Test account identifier (${user.authMethod === "password" ? "email and password" : user.walletProvider || "simulated wallet"})`
               }
-              value={wallet.address}
+              value={user.stellarAddress}
             />
           </div>
         </section>
 
-        {/* 4. Idioma, Apariencia y Moneda Local */}
-        <section className="vault-card grid grid-cols-1 gap-4 rounded-3xl p-6 sm:grid-cols-3">
+        {/* 3. Idioma, Tema y Moneda Local */}
+        <section className="vault-card grid grid-cols-1 gap-4 rounded-2xl p-6 sm:grid-cols-3">
           <div>
             <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-vault-muted">
               <Globe className="h-4 w-4" strokeWidth={1.75} />
@@ -108,7 +241,7 @@ export default function SettingsPage() {
               <button
                 type="button"
                 onClick={() => setLang("es")}
-                className={`min-h-[44px] rounded-2xl border text-xs font-bold ${
+                className={`min-h-[42px] rounded-xl border text-xs font-bold ${
                   lang === "es"
                     ? "border-vault-text bg-vault-text text-vault-bg"
                     : "border-vault-border bg-vault-elevated text-vault-muted"
@@ -119,7 +252,7 @@ export default function SettingsPage() {
               <button
                 type="button"
                 onClick={() => setLang("en")}
-                className={`min-h-[44px] rounded-2xl border text-xs font-bold ${
+                className={`min-h-[42px] rounded-xl border text-xs font-bold ${
                   lang === "en"
                     ? "border-vault-text bg-vault-text text-vault-bg"
                     : "border-vault-border bg-vault-elevated text-vault-muted"
@@ -142,25 +275,25 @@ export default function SettingsPage() {
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
-                onClick={() => setTheme("dark")}
-                className={`min-h-[44px] rounded-2xl border text-xs font-bold ${
-                  theme === "dark"
-                    ? "border-vault-text bg-vault-text text-vault-bg"
-                    : "border-vault-border bg-vault-elevated text-vault-muted"
-                }`}
-              >
-                {lang === "es" ? "Oscuro" : "Dark"}
-              </button>
-              <button
-                type="button"
                 onClick={() => setTheme("light")}
-                className={`min-h-[44px] rounded-2xl border text-xs font-bold ${
+                className={`min-h-[42px] rounded-xl border text-xs font-bold ${
                   theme === "light"
                     ? "border-vault-text bg-vault-text text-vault-bg"
                     : "border-vault-border bg-vault-elevated text-vault-muted"
                 }`}
               >
                 {lang === "es" ? "Claro" : "Light"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setTheme("dark")}
+                className={`min-h-[42px] rounded-xl border text-xs font-bold ${
+                  theme === "dark"
+                    ? "border-vault-text bg-vault-text text-vault-bg"
+                    : "border-vault-border bg-vault-elevated text-vault-muted"
+                }`}
+              >
+                {lang === "es" ? "Oscuro" : "Dark"}
               </button>
             </div>
           </div>
@@ -169,25 +302,43 @@ export default function SettingsPage() {
             <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-vault-muted">
               <IconLocalCurrency size={18} />
               <span>
-                {lang === "es" ? "Tu moneda local" : "Your local currency"}
+                {lang === "es" ? "Moneda informativa" : "Reference currency"}
               </span>
             </div>
             <select
               value={preferredFiat}
               onChange={(e) => setPreferredFiat(e.target.value as SupportedFiat)}
-              className="min-h-[44px] w-full rounded-2xl border border-vault-border bg-vault-elevated px-3 text-xs font-bold text-vault-cyan"
+              className="min-h-[42px] w-full rounded-xl border border-vault-border bg-vault-elevated px-3 text-xs font-bold text-vault-cyan"
             >
-              <option value="PEN">PEN · Sol peruano (S/)</option>
-              <option value="COP">COP · Peso colombiano ($)</option>
-              <option value="BRL">BRL · Real brasileño (R$)</option>
-              <option value="MXN">MXN · Peso mexicano ($)</option>
-              <option value="ARS">ARS · Peso argentino ($)</option>
-              <option value="EUR">EUR · Euro (€)</option>
+              <option value="BRL">BRL · Real brasileño (Reflector Testnet)</option>
+              <option value="MXN">MXN · Peso mexicano (Reflector Testnet)</option>
+              <option value="ARS">ARS · Peso argentino (Reflector Testnet)</option>
+              <option value="EUR">EUR · Euro (Reflector Testnet)</option>
+              <option value="PEN">PEN · Sol peruano (Ref. informativa)</option>
+              <option value="COP">COP · Peso colombiano (Ref. informativa)</option>
             </select>
           </div>
         </section>
 
-      </div>
+        <div className="flex justify-end">
+          <VaultButton
+            type="submit"
+            variant="primary"
+            loading={saving}
+            icon={<CheckCircle2 className="h-4 w-4" strokeWidth={1.75} />}
+          >
+            {lang === "es" ? "Guardar cambios" : "Save changes"}
+          </VaultButton>
+        </div>
+      </form>
     </div>
+  );
+}
+
+export default function SettingsPage() {
+  return (
+    <AuthGuard>
+      <SettingsContent />
+    </AuthGuard>
   );
 }

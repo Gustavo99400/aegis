@@ -15,10 +15,10 @@ import {
   ArrowUp,
   ArrowDown,
 } from "lucide-react";
-import {
-  useMockVaults,
-  type RolePerspective,
-} from "@/context/MockVaultContext";
+import AuthGuard from "@/components/auth/AuthGuard";
+import { useAuth } from "@/context/AuthContext";
+import { ROLE_DEFINITIONS } from "@/lib/auth";
+import { useMockVaults } from "@/context/MockVaultContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { VaultButton } from "@/components/ui/Primitives";
 import NetworkFees from "@/components/NetworkFees";
@@ -37,23 +37,30 @@ const COLORS = ["var(--vault-primary)", "var(--vault-cyan)", "var(--vault-amber)
 /**
  * Pantalla 4: CREAR BÓVEDA (Wizard de 4 pasos con barra de progreso + animación de cierre de cerradura)
  */
-export default function CreateVaultWizardPage() {
+function CreateVaultWizardContent() {
   const router = useRouter();
-  const { createVault, roleView } = useMockVaults();
+  const { user } = useAuth();
+  const { createVault } = useMockVaults();
   const { lang, t } = useLanguage();
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
 
+  // Role is locked to authenticated user role (Client deposits funds; Freelancer sends proposal)
+  const role: "client" | "freelancer" =
+    user?.role === "client" ? "client" : "freelancer";
+  const roleDef = ROLE_DEFINITIONS[role];
+  // The sample counterparty is always the other side of the agreement.
+  const sampleEmail = role === "client" ? "camila@estudiolima.pe" : "cliente@example.com";
+
   // Step 1: Partes (Aligned with Slide 9: 500 USDC, 2 deliveries, Peruvian designer + client)
-  const [role, setRole] = useState<RolePerspective>(roleView === "arbiter" ? "freelancer" : roleView);
   const [title, setTitle] = useState(
     "Identidad Visual y App Web — Estudio Lima"
   );
   const [inviteMode, setInviteMode] = useState<"email" | "address">("email");
-  const [counterpartyName, setCounterpartyName] = useState("Camila Paredes");
-  const [counterpartyContact, setCounterpartyContact] = useState(
-    "camila@estudiolima.pe"
+  const [counterpartyName, setCounterpartyName] = useState(
+    role === "client" ? "Camila Paredes" : "Cliente de ejemplo"
   );
+  const [counterpartyContact, setCounterpartyContact] = useState(sampleEmail);
   const [currency, setCurrency] = useState<"USDC" | "XLM" | "EURC">("USDC");
 
   // Step 2: Hitos arrastrables (2 entregas x $250 = $500 USDC)
@@ -196,27 +203,30 @@ export default function CreateVaultWizardPage() {
           </h1>
           <p className="mt-1 text-sm text-vault-muted">
             {lang === "es"
-              ? "Elige si vas a pagar o a cobrar e identifica a la otra persona. Es una simulación: no se envía ninguna invitación."
-              : "Choose whether you are paying or getting paid, and identify the other person. This is a simulation: no invitation is sent."}
+              ? "Tu papel sale de la cuenta con la que entraste. Identifica a la otra persona. Es una simulación: no se envía ninguna invitación."
+              : "Your side comes from the account you signed in with. Identify the other person. This is a simulation: no invitation is sent."}
           </p>
 
-          <div className="mt-6 grid grid-cols-2 gap-3">
-            {(["client", "freelancer"] as const).map((r) => (
-              <button
-                key={r}
-                type="button"
-                onClick={() => setRole(r)}
-                className={`min-h-[54px] rounded-2xl border p-3.5 text-left text-sm font-bold transition ${
-                  role === r
-                    ? "border-vault-text bg-vault-elevated text-vault-text"
-                    : "border-vault-border bg-vault-elevated/40 text-vault-muted"
-                }`}
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-vault-border bg-vault-elevated/60 px-4 py-3 text-xs">
+            <div className="flex items-center gap-2">
+              <span className="text-vault-muted">
+                {lang === "es" ? "Creando como:" : "Creating as:"}
+              </span>
+              <span
+                className={`rounded-full border px-2.5 py-0.5 font-semibold ${roleDef.badgeClasses}`}
               >
-                {r === "client"
-                  ? t.common.clientRole
-                  : t.common.freelancerRole}
-              </button>
-            ))}
+                {lang === "es" ? roleDef.labelEs : roleDef.labelEn}
+              </span>
+            </div>
+            <span className="text-vault-muted">
+              {role === "client"
+                ? lang === "es"
+                  ? "Simularás el depósito en la bóveda"
+                  : "You will simulate the vault deposit"
+                : lang === "es"
+                ? "La simulación da por hecho el depósito de tu cliente"
+                : "The simulation assumes your client's deposit"}
+            </span>
           </div>
 
           <div className="mt-5 space-y-4">
@@ -288,7 +298,7 @@ export default function CreateVaultWizardPage() {
                       );
                     } else {
                       setInviteMode("email");
-                      setCounterpartyContact("camila@estudioaustral.cl");
+                      setCounterpartyContact(sampleEmail);
                     }
                   }}
                   className="font-semibold text-vault-cyan underline"
@@ -840,5 +850,13 @@ export default function CreateVaultWizardPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function CreateVaultWizardPage() {
+  return (
+    <AuthGuard allowedRoles={["client", "freelancer"]}>
+      <CreateVaultWizardContent />
+    </AuthGuard>
   );
 }

@@ -6,7 +6,8 @@ import {
   Plus,
   Search,
   ArrowRight,
-  Wallet,
+  Scale,
+  Repeat,
 } from "lucide-react";
 import {
   IconBadge,
@@ -15,8 +16,11 @@ import {
   IconAutoTimer,
   IconGuideConcierge,
 } from "@/components/brand/AegisIcons";
-import { useMockVaults, type RolePerspective, type VaultRecord } from "@/context/MockVaultContext";
+import AuthGuard from "@/components/auth/AuthGuard";
+import { useAuth } from "@/context/AuthContext";
+import { useMockVaults, type VaultRecord } from "@/context/MockVaultContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { ROLE_DEFINITIONS, type UserRole } from "@/lib/auth";
 import {
   formatReflectorLocalEquivalent,
   isReflectorLiveFeed,
@@ -39,22 +43,26 @@ function getVaultPrimaryState(vault: VaultRecord): RingSegmentState {
 
 function getNextActionCopy(
   vault: VaultRecord,
-  role: RolePerspective,
+  role: UserRole,
   lang: "es" | "en"
 ): string {
   const disputed = vault.milestones.find((m) => m.state === "disputed");
-  if (disputed && role === "arbiter") {
-    return lang === "es" ? "Tu turno: resolver la disputa" : "Your turn: settle the dispute";
-  }
   if (disputed) {
+    if (role === "arbiter") {
+      return lang === "es"
+        ? `En disputa: el árbitro designado resuelve la Entrega ${disputed.number}`
+        : `In dispute: the designated arbiter settles Delivery ${disputed.number}`;
+    }
     return lang === "es"
       ? `En manos del árbitro · propuesta ${disputed.dispute?.proposedFreelancerPct ?? 75}%`
       : `With the arbiter · ${disputed.dispute?.proposedFreelancerPct ?? 75}% proposed`;
   }
-  const inReview = vault.milestones.find((m) => m.state === "in_review");
-  if (inReview && role === "arbiter") {
-    return lang === "es" ? "En revisión del cliente" : "Under client review";
+  if (role === "arbiter") {
+    return lang === "es"
+      ? "Sin disputa activa · supervisión de solo lectura"
+      : "No active dispute · read-only supervision";
   }
+  const inReview = vault.milestones.find((m) => m.state === "in_review");
   if (inReview) {
     return role === "client"
       ? lang === "es"
@@ -79,18 +87,17 @@ function getNextActionCopy(
   return lang === "es" ? "Acuerdo pagado al 100%" : "Agreement 100% paid";
 }
 
-export default function DashboardPage() {
+function DashboardContent() {
+  const { user } = useAuth();
   const {
     vaults,
-    roleView,
-    setRoleView,
-    wallet,
-    setWalletModalOpen,
     preferredFiat,
     setPreferredFiat,
     setGuideOpen,
   } = useMockVaults();
   const { lang, t } = useLanguage();
+  const activeRole: UserRole = user?.role || "freelancer";
+  const roleDef = ROLE_DEFINITIONS[activeRole];
 
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<
@@ -141,79 +148,70 @@ export default function DashboardPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-      {/* Sign-in Prompt Banner */}
-      {!wallet.connected && (
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-vault-amber/40 bg-vault-amber/10 px-4 py-3 text-xs">
+      {/* Arbiter Quick Shortcut Banner */}
+      {activeRole === "arbiter" && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-vault-amber/40 bg-vault-amber/10 px-5 py-3.5 text-sm">
           <span className="flex items-center gap-2 font-semibold text-vault-amber">
-            <Wallet className="h-4 w-4" strokeWidth={1.75} />
-            {t.common.disconnectedBanner}
+            <Scale className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+            {lang === "es"
+              ? "Vista de supervisión arbitral (solo lectura). Resuelve disputas desde tu Mesa Arbitral."
+              : "Arbiter supervision view (read-only). Resolve disputes from your Arbiter Desk."}
           </span>
-          <VaultButton
-            variant="primary"
-            size="sm"
-            onClick={() => setWalletModalOpen(true)}
-          >
-            {t.common.connectWallet}
-          </VaultButton>
+          <Link href="/arbiter">
+            <VaultButton variant="primary" size="sm">
+              {lang === "es" ? "Abrir Mesa Arbitral" : "Open Arbiter Desk"}
+            </VaultButton>
+          </Link>
         </div>
       )}
 
-      {/* Header + Perspective Toggle + Currency + New Agreement */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      {/* Role-Specific Header (Locked to Authenticated Account Role) */}
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl font-extrabold text-vault-text">
-            {lang === "es" ? "Mis acuerdos y pagos" : "My agreements & payments"}
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={`inline-flex items-center rounded-full border px-3 py-0.5 text-xs font-semibold ${roleDef.badgeClasses}`}
+            >
+              {lang === "es" ? roleDef.labelEs : roleDef.labelEn}
+            </span>
+            <Link
+              href="/login"
+              className="inline-flex items-center gap-1 text-xs font-medium text-vault-muted hover:text-vault-text"
+            >
+              <Repeat className="h-3.5 w-3.5" />
+              <span>{lang === "es" ? "Cambiar de cuenta" : "Switch account"}</span>
+            </Link>
+          </div>
+          <h1 className="mt-2 font-display text-3xl font-extrabold text-vault-text">
+            {activeRole === "freelancer"
+              ? lang === "es"
+                ? `Mis cobros y entregas · ${user?.name.split(" ")[0] || ""}`
+                : `My payouts & deliveries · ${user?.name.split(" ")[0] || ""}`
+              : activeRole === "client"
+              ? lang === "es"
+                ? `Mis acuerdos y pagos · ${user?.name.split(" ")[0] || ""}`
+                : `My agreements & payouts · ${user?.name.split(" ")[0] || ""}`
+              : lang === "es"
+              ? "Acuerdos bajo supervisión neutral"
+              : "Agreements under neutral supervision"}
           </h1>
           <p className="mt-1 text-sm text-vault-muted">
-            {lang === "es"
-              ? "Revisa dónde está tu dinero y cuál es el siguiente paso en cada proyecto."
-              : "See where your money is and what comes next in every project."}
+            {activeRole === "freelancer"
+              ? lang === "es"
+                ? "Registra huellas de entregas terminadas y revisa los plazos de cobro activos."
+                : "Log completed delivery proofs and monitor active payout windows."
+              : activeRole === "client"
+              ? lang === "es"
+                ? "Controla el capital resguardado en bóveda y aprueba cada entrega recibida."
+                : "Monitor safeguarded funds in escrow and approve each verified delivery."
+              : lang === "es"
+              ? "Consulta expedientes y pruebas ancladas; interviene solo en hitos en disputa."
+              : "Inspect agreements and anchored proofs; intervene only on disputed milestones."}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          {/* Perspective Switcher: Voy a cobrar / Voy a pagar */}
-          <div
-            role="group"
-            aria-label="Cambiar vista"
-            className="flex rounded-2xl border border-vault-border bg-vault-elevated p-1 text-xs"
-          >
-            <button
-              type="button"
-              onClick={() => setRoleView("freelancer")}
-              className={`min-h-[40px] rounded-xl px-3.5 font-semibold transition ${
-                roleView === "freelancer"
-                  ? "bg-vault-text text-vault-bg"
-                  : "text-vault-muted hover:text-vault-text"
-              }`}
-            >
-              {t.common.freelancerRole}
-            </button>
-            <button
-              type="button"
-              onClick={() => setRoleView("client")}
-              className={`min-h-[40px] rounded-xl px-3.5 font-semibold transition ${
-                roleView === "client"
-                  ? "bg-vault-text text-vault-bg"
-                  : "text-vault-muted hover:text-vault-text"
-              }`}
-            >
-              {t.common.clientRole}
-            </button>
-            <button
-              type="button"
-              onClick={() => setRoleView("arbiter")}
-              className={`min-h-[40px] rounded-xl px-3.5 font-semibold transition ${
-                roleView === "arbiter"
-                  ? "bg-vault-text text-vault-bg"
-                  : "text-vault-muted hover:text-vault-text"
-              }`}
-            >
-              {lang === "es" ? "Árbitro" : "Arbiter"}
-            </button>
-          </div>
-
-          {/* Local Currency Selector (Distinguishing live Reflector Testnet pairs vs informative refs) */}
+          {/* Local Currency Selector */}
           <select
             aria-label={lang === "es" ? "Cotización informativa local" : "Informative local currency"}
             value={preferredFiat}
@@ -228,14 +226,20 @@ export default function DashboardPage() {
             <option value="COP">COP · Peso colombiano (Ref. informativa)</option>
           </select>
 
-          <Link href="/vaults/new">
-            <VaultButton
-              variant="primary"
-              icon={<Plus className="h-4 w-4" strokeWidth={1.75} />}
-            >
-              {t.common.newVault}
-            </VaultButton>
-          </Link>
+          {activeRole !== "arbiter" && (
+            <Link href="/vaults/new">
+              <VaultButton
+                variant="primary"
+                icon={<Plus className="h-4 w-4" strokeWidth={1.75} />}
+              >
+                {activeRole === "freelancer"
+                  ? lang === "es"
+                    ? "Nueva propuesta"
+                    : "New proposal"
+                  : t.common.newVault}
+              </VaultButton>
+            </Link>
+          )}
         </div>
       </div>
 
@@ -409,11 +413,11 @@ export default function DashboardPage() {
                   {lang === "es" ? "Ver todos mis acuerdos" : "Show all agreements"}
                 </VaultButton>
               ) : null}
-              <Link href="/vaults/new">
+              {activeRole !== "arbiter" && <Link href="/vaults/new">
                 <VaultButton variant="primary">
                   {t.common.createVault}
                 </VaultButton>
-              </Link>
+              </Link>}
             </div>
           </div>
         ) : (
@@ -421,8 +425,8 @@ export default function DashboardPage() {
             {filtered.map((vault) => {
               const primaryState = getVaultPrimaryState(vault);
               const counterparty =
-                roleView === "freelancer" ? vault.client : vault.freelancer;
-              const nextAction = getNextActionCopy(vault, roleView, lang);
+                activeRole === "freelancer" ? vault.client : vault.freelancer;
+              const nextAction = getNextActionCopy(vault, activeRole, lang);
 
               return (
                 <Link
@@ -464,7 +468,7 @@ export default function DashboardPage() {
                     <div className="mt-5 grid grid-cols-2 gap-3 rounded-2xl border border-vault-border bg-vault-elevated/50 p-3.5 text-xs sm:grid-cols-3">
                       <div>
                         <span className="text-vault-muted">
-                          {roleView === "freelancer"
+                          {activeRole === "freelancer"
                             ? lang === "es"
                               ? "Quien paga"
                               : "Client"
@@ -516,5 +520,13 @@ export default function DashboardPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function DashboardPage() {
+  return (
+    <AuthGuard>
+      <DashboardContent />
+    </AuthGuard>
   );
 }

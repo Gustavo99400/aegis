@@ -18,12 +18,12 @@
   </p>
 
   <p>
+    <a href="https://aegis-stellar-beta.vercel.app"><strong>🌐 Demo en Vivo (Vercel)</strong></a> •
+    <a href="https://aegis-stellar-beta.vercel.app/testnet"><strong>⚡ Panel Testnet en Vivo</strong></a> •
     <a href="#-evidencia-verificable-en-stellar-testnet">Evidencia en Testnet</a> •
     <a href="#-integraciones-del-ecosistema-acreditadas">Integraciones Acreditadas</a> •
     <a href="#-flujo-completo-ejecutado-en-testnet-deal-1--500-xlm">Flujo Completo (500 XLM)</a> •
-    <a href="#-precisión-y-alcance-técnico">Precisión y Alcance</a> •
-    <a href="#-inicio-rápido-y-reproducción">Reproducir</a> •
-    <a href="#-equipo">Equipo</a>
+    <a href="#-inicio-rápido-y-reproducción">Reproducir</a>
   </p>
 </div>
 
@@ -32,8 +32,9 @@
 ## 🎯 Desafío: Build Your Bridge Hackathon — *"Construye tu puente"*
 
 > **Área:** Pagos y Remesas sobre Stellar &amp; Soroban  
+> **Demo en vivo (Vercel):** [https://aegis-stellar-beta.vercel.app](https://aegis-stellar-beta.vercel.app) · **Evidencia RPC en vivo:** [https://aegis-stellar-beta.vercel.app/testnet](https://aegis-stellar-beta.vercel.app/testnet)  
 > **Equipo:** Gustavo Alexander Flores Vera ([@Gustavo99400](https://github.com/Gustavo99400)), Abel Luciano Aragon Alvaro ([@abeluciano](https://github.com/abeluciano)) &amp; Daniel Casas ([@DACS-SLL](https://github.com/DACS-SLL))  
-> **Evidencia JSON completa:** [`docs/testnet-evidence.json`](./docs/testnet-evidence.json) · **Página de verificación en vivo en la app:** `/testnet`
+> **Evidencia JSON completa:** [`docs/testnet-evidence.json`](./docs/testnet-evidence.json)
 
 ---
 

@@ -40,8 +40,6 @@ export default function AegisGuideBot() {
     wallet,
     vaults,
     roleView,
-    setRoleView,
-    setWalletModalOpen,
     setAnchorModalTarget,
     guideOpen,
     setGuideOpen,
@@ -115,7 +113,7 @@ export default function AegisGuideBot() {
   // Helper actions that drive the user straight to each step
   const goConnectAccount = () => {
     setGuideOpen(false);
-    setWalletModalOpen(true);
+    router.push("/login");
   };
 
   const goCreateAgreement = () => {
@@ -129,7 +127,11 @@ export default function AegisGuideBot() {
   };
 
   const goLogDelivery = () => {
-    setRoleView("freelancer");
+    // Only the freelancer account can log deliveries; the role comes from the session.
+    if (roleView !== "freelancer") {
+      goConnectAccount();
+      return;
+    }
     const candidateVault =
       vaults.find((v) =>
         v.milestones.some(
@@ -155,7 +157,6 @@ export default function AegisGuideBot() {
   };
 
   const goReviewAndPay = () => {
-    setRoleView("client");
     const reviewVault =
       vaults.find((v) => v.milestones.some((m) => m.state === "in_review")) ||
       vaults[0];
@@ -170,12 +171,12 @@ export default function AegisGuideBot() {
     {
       num: 1,
       done: wallet.connected,
-      titleEs: "Entra a tu cuenta sin contraseñas",
-      titleEn: "Sign in without passwords",
+      titleEs: "Entra con una cuenta de prueba",
+      titleEn: "Sign in with a test account",
       descEs:
-        "Usa tu huella digital, tu rostro o tu billetera. Así solo tú puedes autorizar movimientos.",
+        "Elige Profesional, Cliente o Árbitro. El tipo de cuenta define qué puedes hacer en la simulación.",
       descEn:
-        "Use your fingerprint, face, or wallet so only you can approve actions.",
+        "Pick Freelancer, Client or Arbiter. The account type defines what you can do in the simulation.",
       ctaEs: wallet.connected ? "Cuenta ya conectada" : "1. Entrar ahora",
       ctaEn: wallet.connected ? "Already signed in" : "1. Sign in now",
       action: goConnectAccount,
@@ -258,9 +259,29 @@ export default function AegisGuideBot() {
         whereEs: "Estás en: Mis acuerdos y pagos",
         whereEn: "You are on: My agreements & payments",
         tipEs:
-          "Arriba a la derecha puedes alternar entre 'Voy a cobrar' y 'Voy a pagar', cambiar tu moneda local o tocar cualquier tarjeta para abrir sus entregas.",
+          "Lo que ves depende de tu tipo de cuenta. Usa 'Cambiar de cuenta' para probar otro rol, cambia tu moneda local o toca una tarjeta para abrir sus entregas.",
         tipEn:
-          "At the top right, switch between 'I'm getting paid' and 'I'm paying', pick your local currency, or click any card to manage its deliveries.",
+          "What you see depends on your account type. Use 'Switch account' to try another role, pick your local currency, or click any card to open its deliveries.",
+      };
+    }
+    if (pathname === "/arbiter") {
+      return {
+        whereEs: "Estás en: Mesa arbitral (simulación)",
+        whereEn: "You are on: Arbitration desk (simulation)",
+        tipEs:
+          "Aquí el árbitro designado reparte las entregas en disputa. La parte del cliente se reembolsa sin comisión.",
+        tipEn:
+          "Here the designated arbiter splits disputed deliveries. The client's share is refunded with no fee.",
+      };
+    }
+    if (pathname === "/login" || pathname === "/register") {
+      return {
+        whereEs: "Estás en: Acceso de prueba",
+        whereEn: "You are on: Test sign-in",
+        tipEs:
+          "Entra con una de las tres cuentas de prueba o crea la tuya. Todo es una simulación local; no uses una contraseña real.",
+        tipEn:
+          "Use one of the three test accounts or create your own. Everything is a local simulation; do not use a real password.",
       };
     }
     if (pathname === "/vaults/new") {
@@ -292,6 +313,14 @@ export default function AegisGuideBot() {
           whereEn: `You are viewing: ${currentVault.title}`,
           tipEs: `La Entrega ${disputedMs.number} tiene una propuesta de reparto amistoso. Revisa el recuadro "¿Qué sigue?" a la derecha solo el árbitro puede resolverla.`,
           tipEn: `Delivery ${disputedMs.number} has a friendly split proposal. Use the "What happens next?" box on the right only the arbiter can settle it.`,
+        };
+      }
+      if (roleView === "arbiter") {
+        return {
+          whereEs: `Estás en: ${currentVault.title}`,
+          whereEn: `You are viewing: ${currentVault.title}`,
+          tipEs: "Este acuerdo no tiene disputas abiertas. Como árbitro solo puedes revisarlo.",
+          tipEn: "This agreement has no open disputes. As arbiter you can only review it.",
         };
       }
       if (reviewMs) {
@@ -383,8 +412,8 @@ export default function AegisGuideBot() {
       return {
         text:
           lang === "es"
-            ? "¡Es súper sencillo! 1️⃣ Entras con tu huella o rostro (sin contraseñas). 2️⃣ Creas un acuerdo poniendo el correo de la otra persona y divides el trabajo en entregas. 3️⃣ El cliente deposita el dinero en la bóveda. 4️⃣ Al terminar cada entrega se registra la huella del archivo y, al aprobarla, se simula el pago."
-            : "It's super simple! 1️⃣ Sign in with your fingerprint or face. 2️⃣ Create an agreement with the other person's email and split the work into deliveries. 3️⃣ The client deposits the funds into the vault. 4️⃣ As each delivery is logged and approved, the payment is simulated.",
+            ? "¡Es súper sencillo! 1️⃣ Entras con una cuenta de prueba. 2️⃣ Creas un acuerdo poniendo el correo de la otra persona y divides el trabajo en entregas. 3️⃣ El cliente deposita el dinero en la bóveda. 4️⃣ Al terminar cada entrega se registra la huella del archivo y, al aprobarla, se simula el pago."
+            : "It's super simple! 1️⃣ Sign in with a test account. 2️⃣ Create an agreement with the other person's email and split the work into deliveries. 3️⃣ The client deposits the funds into the vault. 4️⃣ As each delivery is logged and approved, the payment is simulated.",
         action: {
           labelEs: "Empezar creando un acuerdo →",
           labelEn: "Start by creating an agreement →",
@@ -534,8 +563,8 @@ export default function AegisGuideBot() {
       return {
         text:
           lang === "es"
-            ? "Puedes entrar usando la huella o reconocimiento facial de tu teléfono o computadora (sin recordar contraseñas ni palabras secretas), o conectar tu billetera digital si ya tienes una."
-            : "You can sign in using your phone or computer's fingerprint or face unlock (nothing to memorize!), or connect an existing digital wallet.",
+            ? "Puedes entrar con una de las tres cuentas de prueba, con correo y contraseña, o con la passkey de tu dispositivo. Es un acceso simulado: no se conecta ninguna cartera."
+            : "You can sign in with one of the three test accounts, with email and password, or with your device's passkey. Access is simulated: no wallet is connected.",
         action: {
           labelEs: "Abrir ventana de acceso →",
           labelEn: "Open sign-in window →",

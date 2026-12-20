@@ -17,7 +17,8 @@
 `https://github.com/Gustavo99400/aegis`
 
 ### Demostración en vivo
-`[Se completará con la URL oficial de Vercel tras el despliegue]`
+`https://aegis-stellar-beta.vercel.app`  
+*(Panel de evidencia verificable en Stellar Testnet: `https://aegis-stellar-beta.vercel.app/testnet`)*
 
 ---
 
@@ -57,6 +58,7 @@
 - [x] Contratos compilados (`stellar contract build`) y `cargo test` (`6/6 PASS`)
 - [x] Contratos desplegados en Stellar Testnet (`AegisCore` + `AegisSmartWallet` + enlace Reflector)
 - [x] Flujo real de pago, liberación por vencimiento (60 s) y verificación ZK ejecutados en Testnet con hashes en [`docs/testnet-evidence.json`](./testnet-evidence.json)
+- [x] Aplicación web desplegada y verificada en producción en Vercel (`https://aegis-stellar-beta.vercel.app`, `HTTP 200` + RPC Testnet activo)
 - [x] README actualizado con evidencias verificables, alcance honesto y pasos de reproducción
 - [ ] Confirmar que cada integrante (`@Gustavo99400`, `@abeluciano`, `@DACS-SLL`) tenga su perfil de Stellar Passport vinculado a GitHub
 - [ ] Grabar el video de 3 minutos y guardar una copia de respaldo

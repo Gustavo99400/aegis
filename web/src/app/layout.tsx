@@ -4,6 +4,7 @@ import "./globals.css";
 import { ThemeProvider } from "@/context/ThemeContext";
 import { THEME_STORAGE_KEY } from "@/lib/theme";
 import { LanguageProvider } from "@/context/LanguageContext";
+import { AuthProvider } from "@/context/AuthContext";
 import { MockVaultProvider } from "@/context/MockVaultContext";
 import AppShell from "@/components/AppShell";
 
@@ -56,9 +57,11 @@ export default function RootLayout({
       <body className="min-h-screen bg-vault-bg font-sans text-vault-text antialiased">
         <ThemeProvider>
           <LanguageProvider>
-            <MockVaultProvider>
-              <AppShell>{children}</AppShell>
-            </MockVaultProvider>
+            <AuthProvider>
+              <MockVaultProvider>
+                <AppShell>{children}</AppShell>
+              </MockVaultProvider>
+            </AuthProvider>
           </LanguageProvider>
         </ThemeProvider>
       </body>

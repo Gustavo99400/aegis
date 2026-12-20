@@ -3,6 +3,8 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import evidence from "@/lib/testnet-evidence-data.json";
 import type { RingSegmentState } from "@/components/VaultRing";
+import { useAuth } from "@/context/AuthContext";
+import type { UserRole } from "@/lib/auth";
 
 export type WalletProviderName =
   | "Passkey"
@@ -10,7 +12,7 @@ export type WalletProviderName =
   | "xBull"
   | "LOBSTR"
   | "Albedo";
-export type RolePerspective = "freelancer" | "client" | "arbiter";
+export type RolePerspective = UserRole;
 
 export interface AnchoredProof {
   id: string;
@@ -140,19 +142,14 @@ interface CreateVaultPayload {
 
 interface MockVaultContextValue {
   hydrated: boolean;
-  roleView: RolePerspective;
-  setRoleView: (role: RolePerspective) => void;
+  /** Role of the signed-in account; null without a session, so every role check fails closed. */
+  roleView: RolePerspective | null;
   wallet: {
     connected: boolean;
     provider: WalletProviderName | null;
     address: string;
     displayName: string;
   };
-  connectSimulatedWallet: (
-    provider: WalletProviderName,
-    customAddress?: string
-  ) => void;
-  disconnectSimulatedWallet: () => void;
   preferredFiat: "PEN" | "COP" | "BRL" | "MXN" | "ARS" | "EUR";
   setPreferredFiat: (
     fiat: "PEN" | "COP" | "BRL" | "MXN" | "ARS" | "EUR"
@@ -207,6 +204,8 @@ interface MockVaultContextValue {
     milestoneId: string,
     input: { reason: string; details: string; proposedFreelancerPct: number }
   ) => void;
+  /** True only for the signed-in arbiter designated in that agreement. */
+  canResolveDispute: (vault: VaultRecord) => boolean;
   resolveDispute: (
     vaultId: string,
     milestoneId: string,
@@ -762,20 +761,20 @@ function randomHex(len: number): string {
 }
 
 export function MockVaultProvider({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
   const [hydrated, setHydrated] = useState(false);
   const settled = useRef(new Set<string>());
-  const [roleView, setRoleView] = useState<RolePerspective>("freelancer");
-  const [wallet, setWallet] = useState<{
-    connected: boolean;
-    provider: WalletProviderName | null;
-    address: string;
-    displayName: string;
-  }>({
-    connected: true,
-    provider: "Freighter",
-    address: "GA3ABELLUCIANOARAGONALVAROFREELANCERSTELLARVAULT883B",
-    displayName: "Abel Luciano Aragon",
-  });
+  // Role and simulated wallet always come from the session, never from this browser's saved data.
+  const roleView: RolePerspective | null = user?.role ?? null;
+  const wallet: MockVaultContextValue["wallet"] = {
+    connected: Boolean(user),
+    provider: user
+      ? (user.walletProvider as WalletProviderName) ||
+        (user.authMethod === "passkey" ? "Passkey" : "Freighter")
+      : null,
+    address: user?.stellarAddress ?? "",
+    displayName: user?.name ?? "Invitado",
+  };
   const [isOfflineSimulated, setIsOfflineSimulated] = useState(false);
   // Default local reference currency (BRL is live on Reflector Testnet SEP-0040)
   const [preferredFiat, setPreferredFiat] = useState<
@@ -830,7 +829,6 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
       if (saved) {
         const data = JSON.parse(saved);
         if (!Array.isArray(data.vaults) || !Array.isArray(data.proofs) || !Array.isArray(data.transactions) || !data.vaults.every((v: VaultRecord) => Array.isArray(v.milestones) && Number.isFinite(v.totalUsdc) && v.milestones.every(m => Number.isFinite(m.amountUsdc) && m.amountUsdc > 0))) throw new Error("Invalid demo data");
-        if (typeof data.wallet?.connected === "boolean" && typeof data.wallet.address === "string" && typeof data.wallet.displayName === "string" && ["freelancer", "client", "arbiter"].includes(data.roleView)) { setWallet(data.wallet); setRoleView(data.roleView); }
         setVaults(data.vaults); setProofsRegistry(data.proofs); setTransactions(data.transactions);
       }
     } catch { pushToast("No se pudieron recuperar los datos locales. Se muestran ejemplos; revisa el almacenamiento del navegador.", "warning"); }
@@ -838,62 +836,16 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
   }, []);
   useEffect(() => {
     if (!hydrated) return;
-    try { localStorage.setItem("aegis-demo-v2", JSON.stringify({ vaults, proofs: proofsRegistry, transactions, wallet, roleView })); }
+    try { localStorage.setItem("aegis-demo-v2", JSON.stringify({ vaults, proofs: proofsRegistry, transactions })); }
     catch { pushToast("No se pudieron guardar los cambios: mantén esta pestaña abierta y habilita almacenamiento local.", "error"); }
-  }, [hydrated, vaults, proofsRegistry, transactions, wallet, roleView]);
+  }, [hydrated, vaults, proofsRegistry, transactions]);
 
   const dismissToast = (id: string) => {
     setToasts((prev) => prev.filter((item) => item.id !== id));
   };
 
-  const handleSetRoleView = (nextRole: RolePerspective) => {
-    setRoleView(nextRole);
-    if (wallet.connected) {
-      setWallet((prev) => ({
-        ...prev,
-        address:
-          nextRole === "arbiter" ? evidence.accounts.arbiterAndGuardian.address : nextRole === "freelancer"
-            ? "GA3ABELLUCIANOARAGONALVAROFREELANCERSTELLARVAULT883B"
-            : "GB7GUSTAVOFLORESVERANORTHBRIDGECLIENTSTELLARVAULT772A",
-        displayName:
-          nextRole === "arbiter" ? "Árbitro (simulación)" : nextRole === "freelancer"
-            ? "Abel Luciano Aragon"
-            : "Gustavo Alexander Flores",
-      }));
-    }
-  };
-
-  const connectSimulatedWallet = (
-    provider: WalletProviderName,
-    customAddress?: string
-  ) => {
-    const defaultAddr =
-      roleView === "arbiter" ? evidence.accounts.arbiterAndGuardian.address : roleView === "freelancer"
-        ? "GA3ABELLUCIANOARAGONALVAROFREELANCERSTELLARVAULT883B"
-        : "GB7GUSTAVOFLORESVERANORTHBRIDGECLIENTSTELLARVAULT772A";
-    setWallet({
-      connected: true,
-      provider,
-      address: customAddress || defaultAddr,
-      displayName:
-        roleView === "arbiter" ? "Árbitro (simulación)" : roleView === "freelancer"
-          ? "Abel Luciano Aragon"
-          : "Gustavo Alexander Flores",
-    });
-    pushToast(
-      provider === "Passkey"
-        ? "Sesión de simulación iniciada tras confirmar la passkey local"
-        : `Cartera ${provider}: simulación local activa`,
-      "success"
-    );
-  };
-
-  const disconnectSimulatedWallet = () => {
-    setWallet((prev) => ({ ...prev, connected: false, provider: null }));
-    pushToast("Sesión cerrada correctamente", "info");
-  };
-
   const createVault = (payload: CreateVaultPayload): VaultRecord => {
+    if (!user || user.role === "arbiter" || payload.role !== user.role) throw new Error("Solo un cliente o profesional con sesión puede crear acuerdos");
     if (!payload.milestones.length || payload.milestones.some(m => !Number.isFinite(m.amountUsdc) || m.amountUsdc <= 0) || !Number.isFinite(payload.autoReleaseSeconds ?? payload.autoReleaseDays * 86400) || (payload.autoReleaseSeconds ?? payload.autoReleaseDays * 86400) <= 0) throw new Error("Cada importe y el plazo deben ser mayores que cero");
     const nextNum = Math.max(500, ...vaults.map(v => Number(v.id.replace("VLT-", "")) || 0)) + 1;
     const newId = `VLT-${nextNum}`;
@@ -925,10 +877,10 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
       contractAddress,
       client: isCreatorClient
         ? {
-            name: "Gustavo Alexander Flores",
-            org: "NorthBridge FinTech",
-            address: "GB7GUSTAVOFLORESVERANORTHBRIDGECLIENTSTELLARVAULT772A",
-            email: "gustavo@northbridge.io",
+            name: user.name,
+            org: user.org,
+            address: user.stellarAddress,
+            email: user.email,
           }
         : {
             name: payload.counterpartyName || "Cliente Internacional",
@@ -938,10 +890,10 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
           },
       freelancer: !isCreatorClient
         ? {
-            name: "Abel Luciano Aragon",
-            org: "Estudio Aegis Digital",
-            address: "GA3ABELLUCIANOARAGONALVAROFREELANCERSTELLARVAULT883B",
-            email: "abel@aegis.studio",
+            name: user.name,
+            org: user.org,
+            address: user.stellarAddress,
+            email: user.email,
           }
         : {
             name: payload.counterpartyName || "Talento Global",
@@ -964,9 +916,7 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
           timestamp: nowIso,
           titleEs: `Bóveda creada y fondeada con $${total.toLocaleString("en-US")} ${payload.currency} (simulación local)`,
           titleEn: `Vault created & funded with $${total.toLocaleString("en-US")} ${payload.currency} (local simulation)`,
-          actor: isCreatorClient
-            ? "Gustavo Alexander Flores"
-            : "Abel Luciano Aragon",
+          actor: user.name,
           txHash,
           ledger,
         },
@@ -1154,7 +1104,7 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
               timestamp: nowIso,
               titleEs: `Pago simulado liberado ($${targetMs.amountUsdc.toLocaleString("en-US")} ${v.currency})`,
               titleEn: `Simulated payment released ($${targetMs.amountUsdc.toLocaleString("en-US")} ${v.currency})`,
-              actor: isAuto ? "Contrato Inteligente Soroban" : v.client.name,
+              actor: isAuto ? v.freelancer.name : v.client.name,
               txHash,
               ledger,
             },
@@ -1176,7 +1126,7 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
     input: { reason: string; details: string; proposedFreelancerPct: number }
   ) => {
     const target = vaults.find(v => v.id === vaultId)?.milestones.find(m => m.id === milestoneId);
-    if (!target || !["in_review", "disputed"].includes(target.state) || roleView === "arbiter" || !Number.isFinite(input.proposedFreelancerPct) || input.proposedFreelancerPct < 0 || input.proposedFreelancerPct > 100) return;
+    if (!target || !["in_review", "disputed"].includes(target.state) || !roleView || roleView === "arbiter" || !Number.isFinite(input.proposedFreelancerPct) || input.proposedFreelancerPct < 0 || input.proposedFreelancerPct > 100) return;
     const nowIso = new Date().toISOString();
     setVaults((prev) =>
       prev.map((v) => {
@@ -1220,6 +1170,10 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
+  const canResolveDispute = (vault: VaultRecord) =>
+    roleView === "arbiter" &&
+    wallet.address === (vault.arbiterAddress ?? evidence.accounts.arbiterAndGuardian.address);
+
   const resolveDispute = (
     vaultId: string,
     milestoneId: string,
@@ -1228,7 +1182,7 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
     const targetVault = vaults.find((v) => v.id === vaultId);
     const targetMs = targetVault?.milestones.find((m) => m.id === milestoneId);
     if (!targetVault || !targetMs || targetMs.state !== "disputed" || targetMs.dispute?.status !== "open") return;
-    if (roleView !== "arbiter" || !wallet.connected || wallet.address !== (targetVault.arbiterAddress ?? evidence.accounts.arbiterAndGuardian.address)) { pushToast("Solo el árbitro designado puede resolver la disputa (simulación)", "warning"); return; }
+    if (!canResolveDispute(targetVault)) { pushToast("Solo el árbitro designado puede resolver la disputa (simulación)", "warning"); return; }
     if (!Number.isFinite(freelancerPct) || freelancerPct < 0 || freelancerPct > 100) return;
     const actionKey = vaultId + "/" + milestoneId;
     if (settled.current.has(actionKey)) return;
@@ -1303,10 +1257,7 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
       value={{
         hydrated,
         roleView,
-        setRoleView: handleSetRoleView,
         wallet,
-        connectSimulatedWallet,
-        disconnectSimulatedWallet,
         preferredFiat,
         setPreferredFiat,
         isOfflineSimulated,
@@ -1329,6 +1280,7 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
         anchorProof,
         releaseMilestone,
         openDispute,
+        canResolveDispute,
         resolveDispute,
         toasts,
         pushToast,
