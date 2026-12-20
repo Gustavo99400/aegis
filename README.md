@@ -18,11 +18,11 @@
   </p>
 
   <p>
-    <a href="https://aegis-stellar-beta.vercel.app"><strong>🌐 Demo en Vivo (Vercel)</strong></a> •
-    <a href="https://aegis-stellar-beta.vercel.app/testnet"><strong>⚡ Panel Testnet en Vivo</strong></a> •
-    <a href="#-evidencia-verificable-en-stellar-testnet">Evidencia en Testnet</a> •
-    <a href="#-integraciones-del-ecosistema-acreditadas">Integraciones Acreditadas</a> •
-    <a href="#-flujo-completo-ejecutado-en-testnet-deal-1--500-xlm">Flujo Completo (500 XLM)</a> •
+    <a href="https://aegis-stellar-beta.vercel.app"><strong>🌐 App en Vivo (Vercel)</strong></a> •
+    <a href="https://aegis-stellar-beta.vercel.app/testnet"><strong>⚡ Estado Testnet + RPC</strong></a> •
+    <a href="#-qué-es-real-en-testnet-y-qué-es-demo-local">Real vs Demo</a> •
+    <a href="#-cómo-probarlo-en-2-minutos-jueces">Probar en 2 min</a> •
+    <a href="#-evidencia-verificable-en-stellar-testnet">Contratos y Hashes</a> •
     <a href="#-inicio-rápido-y-reproducción">Reproducir</a>
   </p>
 </div>
@@ -32,9 +32,35 @@
 ## 🎯 Desafío: Build Your Bridge Hackathon — *"Construye tu puente"*
 
 > **Área:** Pagos y Remesas sobre Stellar &amp; Soroban  
-> **Demo en vivo (Vercel):** [https://aegis-stellar-beta.vercel.app](https://aegis-stellar-beta.vercel.app) · **Evidencia RPC en vivo:** [https://aegis-stellar-beta.vercel.app/testnet](https://aegis-stellar-beta.vercel.app/testnet)  
+> **App en vivo (Vercel):** [https://aegis-stellar-beta.vercel.app](https://aegis-stellar-beta.vercel.app) · **Lectura RPC + evidencia Testnet:** [https://aegis-stellar-beta.vercel.app/testnet](https://aegis-stellar-beta.vercel.app/testnet)  
 > **Equipo:** Gustavo Alexander Flores Vera ([@Gustavo99400](https://github.com/Gustavo99400)), Abel Luciano Aragon Alvaro ([@abeluciano](https://github.com/abeluciano)) &amp; Daniel Casas ([@DACS-SLL](https://github.com/DACS-SLL))  
 > **Evidencia JSON completa:** [`docs/testnet-evidence.json`](./docs/testnet-evidence.json)
+
+---
+
+## 🔍 Qué es real en Testnet y qué es demo local
+
+Para total claridad ante usuarios y evaluadores:
+
+- **Real en Stellar Testnet (en vivo desde la web y verificable en Stellar Expert):**
+  1. **Contratos Soroban desplegados y probados (`cargo test` 6/6):** `AegisCore` (`CDJAZ6...UVY2`) y `AegisSmartWallet` (`CAKKEB...O7G4`), más enlace on-chain al oráculo oficial Reflector (`CCSSOH...NV4W`) y verificación ZK BN254 Groth16 (`zk_verified = true` en Deal #2).
+  2. **Lectura en vivo por Soroban RPC desde la web (`@stellar/stellar-sdk`):** `GET /api/chain/deal/[id]` llama `get_deal(id)` y `get_deal_count()` mediante `simulateTransaction` (visible en `/testnet` y en el detalle de `VLT-500`), y `/verify` (`GET /api/chain/verify?hash=...`) contrasta huellas SHA-256 directamente contra los `evidence_hash` almacenados en `AegisCore`.
+  3. **Fondeo real con Freighter desde la web (`@stellar/freighter-api`):** en el paso 4 de `/vaults/new`, el botón **"Fondear en Testnet con Freighter"** construye, simula y firma en Freighter una transacción real `AegisCore::create_deal(fund_now=true)` con XLM nativo (SAC) en Testnet y muestra el hash y el nuevo `Deal #` leído en vivo del contrato.
+  4. **Evidencia histórica auditable:** las 5 transacciones del Deal #1 (500 XLM, incluyendo aprobación directa y vencimiento real de 60 s con `claim_auto_release`) y la prueba ZK del Deal #2 están registradas en Stellar Testnet y enlazadas a Stellar Expert.
+- **Demo local (claramente rotulada en pantalla):**
+  - El tablero interactivo completo (crear acuerdos sin cartera, registrar entregas simuladas, abrir/resolver disputas en `/arbiter` y las cuentas de prueba de rol) corre en el navegador (`localStorage`) con sesiones `HttpOnly` firmadas (`AEGIS_SESSION_SECRET`), sin mover dinero real ni exigir cartera para recorrer los 3 roles.
+
+---
+
+## ⏱️ Cómo probarlo en 2 minutos (jueces)
+
+1. **Ver contratos reales en vivo (sin cartera):** abre [https://aegis-stellar-beta.vercel.app/testnet](https://aegis-stellar-beta.vercel.app/testnet). El bloque superior consulta `AegisCore` en Stellar Testnet en ese instante (`Deal #1` y `Deal #2`, ledger actual y `evidence_hash`), seguido de la tabla histórica con enlaces a Stellar Expert.
+2. **Verificar una huella SHA-256 contra el contrato en vivo:** abre [https://aegis-stellar-beta.vercel.app/verify](https://aegis-stellar-beta.vercel.app/verify) y pulsa **"Probar huella real en Testnet (Deal #1)"** (o arrastra cualquier archivo; el archivo nunca sale del navegador). Verás la respuesta directa de Soroban RPC confirmando coincidencia en `Deal #1`.
+3. **Recorrer los 3 roles en la demo interactiva:** abre [https://aegis-stellar-beta.vercel.app/login](https://aegis-stellar-beta.vercel.app/login) y entra con un clic en las cuentas de prueba (clave `Aegis2026!`):
+   - **Profesional:** `camila@estudiolima.pe` (Camila Paredes)
+   - **Cliente:** `mateo@northbridge.io` (Mateo Salgado)
+   - **Árbitro:** `elena@aegis-arbitraje.org` (Elena Morales — acceso exclusivo a `/arbiter`)
+4. **Opcional — Fondear un acuerdo real en Testnet con Freighter:** con Freighter en **TESTNET** (XLM gratis en Friendbot), entra como Cliente, abre `/vaults/new`, llega al paso 4 y pulsa **"Fondear XLM en Testnet con Freighter"**. Verás el hash real en Stellar Expert y el nuevo `Deal #` leído en vivo desde `AegisCore`.
 
 ---
 
@@ -115,8 +141,8 @@ Para evitar afirmaciones imprecisas frente a usuarios y evaluadores, Aegis docum
 ```mermaid
 flowchart TB
     subgraph WEB["🖥️ Interfaz Web Aegis (Next.js 14 · ES/EN · Oscuro & Claro)"]
-        W1["Flujo Demo 500 + Wizard 4 Pasos + Bot Guía Paso a Paso"]
-        W2["Verificador Local SHA-256 + Panel /testnet con RPC en vivo"]
+        W1["Demo Interactiva 3 Roles + Fondeo Real Freighter (/vaults/new)"]
+        W2["Lectura en Vivo /api/chain/deal + Verificador /verify + Panel /testnet"]
     end
 
     subgraph TESTNET["⚡ Stellar Testnet (Contratos Desplegados)"]
@@ -125,8 +151,8 @@ flowchart TB
         C3["Reflector FX Oracle (CCSSOH...NV4W)<br/>SEP-0040 · BRL · MXN · ARS · EUR (14 decimales)"]
     end
 
-    W1 --> C1
-    W2 -->|GET /api/testnet/live| C1
+    W1 -->|Freighter create_deal + fund_now| C1
+    W2 -->|Soroban RPC get_deal / verify| C1
     C2 -->|Autorización Passkey P-256| C1
     C1 -->|quote_milestone_fx| C3
 ```

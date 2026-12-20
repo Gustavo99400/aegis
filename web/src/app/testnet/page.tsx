@@ -12,6 +12,7 @@ import {
   Info,
 } from "lucide-react";
 import NetworkFees from "@/components/NetworkFees";
+import LiveChainDealCard from "@/components/LiveChainDealCard";
 import { TESTNET_EVIDENCE } from "@/lib/testnet-evidence";
 import { useLanguage } from "@/context/LanguageContext";
 import { HashBlock, VaultButton } from "@/components/ui/Primitives";
@@ -75,13 +76,13 @@ export default function TestnetVerificationPage() {
           </span>
           <h1 className="mt-3 font-display text-3xl font-extrabold text-vault-text sm:text-4xl">
             {lang === "es"
-              ? "Contratos, transacciones e integraciones: evidencia histórica"
-              : "Contracts, transactions & integrations: historical evidence"}
+              ? "Contratos en vivo (Soroban RPC) y evidencia verificable en Testnet"
+              : "Live contract state (Soroban RPC) & verifiable Testnet evidence"}
           </h1>
           <p className="mt-2 max-w-3xl text-sm text-vault-muted">
             {lang === "es"
-              ? "Cada ID de contrato, cotización de Reflector, prueba ZK BN254 y hash de pago que ves aquí fue ejecutado realmente sobre Stellar Testnet y puede auditarse directamente en Stellar Expert."
-              : "Every contract ID, Reflector quote, BN254 ZK proof, and payment transaction hash below was executed on Stellar Testnet and can be independently audited on Stellar Expert."}
+              ? "Esta pantalla lee el estado actual de AegisCore en tiempo real vía Soroban Testnet RPC y muestra la evidencia histórica de las transacciones ejecutadas, auditables directamente en Stellar Expert."
+              : "This screen queries live AegisCore state over Soroban Testnet RPC right now and displays the historical transaction evidence, independently auditable on Stellar Expert."}
           </p>
         </div>
 
@@ -188,6 +189,11 @@ export default function TestnetVerificationPage() {
           </a>
         </div>
       </div>
+
+      {/* SECTION 0: LIVE ON-CHAIN CONTRACT STATE (Soroban RPC simulateTransaction) */}
+      <section className="mt-8">
+        <LiveChainDealCard initialDealId={1} allowSelector />
+      </section>
 
       {/* SECTION 1: 3 Live-Verified Contracts & Integrations */}
       <section className="mt-8">

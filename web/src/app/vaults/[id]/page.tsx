@@ -30,6 +30,7 @@ import {
 } from "@/lib/reflector-fx";
 import VaultRing from "@/components/VaultRing";
 import AutoReleaseCountdown from "@/components/AutoReleaseCountdown";
+import LiveChainDealCard from "@/components/LiveChainDealCard";
 import {
   HashBlock,
   StatusChip,
@@ -191,14 +192,22 @@ function VaultDetailContent() {
                 <span className="text-xs">{vault.currency}</span>
               </div>
               <div className="mt-0.5 font-mono text-[10px] text-vault-muted">
-                ≈ {formatReflectorLocalEquivalent(remainingInVault, preferredFiat)} ·{" "}
-                {isReflectorLiveFeed(preferredFiat)
-                  ? lang === "es"
-                    ? "Ref. Reflector (informativa)"
-                    : "Reflector quote (informative)"
-                  : lang === "es"
-                  ? "Ref. informativa"
-                  : "Informative ref."}
+                {vault.currency === "USDC" ? (
+                  <>
+                    ≈ {formatReflectorLocalEquivalent(remainingInVault, preferredFiat)} ·{" "}
+                    {isReflectorLiveFeed(preferredFiat)
+                      ? lang === "es"
+                        ? "Ref. Reflector (informativa)"
+                        : "Reflector quote (informative)"
+                      : lang === "es"
+                      ? "Ref. informativa"
+                      : "Informative ref."}
+                  </>
+                ) : lang === "es" ? (
+                  `Sin cotización ${vault.currency}/fiat en Reflector Testnet`
+                ) : (
+                  `No ${vault.currency}/fiat quote on Reflector Testnet`
+                )}
               </div>
             </div>
             <div className="rounded-2xl border border-vault-success/30 bg-vault-success/10 px-4 py-3">
@@ -215,6 +224,13 @@ function VaultDetailContent() {
       </div>
 
       {(vault.refundedUsdc ?? 0) > 0 && <p className="mt-4 font-mono text-sm">{lang === "es" ? "Reembolsado sin comisión:" : "Refunded with no fee:"} {vault.refundedUsdc} {vault.currency}</p>}
+
+      {vault.id === "VLT-500" && (
+        <div className="mt-6">
+          <LiveChainDealCard initialDealId={1} allowSelector={false} compact />
+        </div>
+      )}
+
       {/* 2-Column Content + Sticky "¿Qué sigue?" Action Sidebar */}
       <div className="mt-8 grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
         {/* Left 8 Columns: 5 Tabs */}
@@ -575,8 +591,20 @@ function VaultDetailContent() {
                       : "Informative local currency value"}
                   </div>
                   <p className="mt-1 leading-relaxed text-vault-muted">
-                    {moneySign(vault.currency)}{vault.totalUsdc.toLocaleString("en-US")} {vault.currency} ≈{" "}
-                    {formatReflectorLocalEquivalent(vault.totalUsdc, preferredFiat)}
+                    {vault.currency === "USDC" ? (
+                      <>
+                        {moneySign(vault.currency)}
+                        {vault.totalUsdc.toLocaleString("en-US")} {vault.currency} ≈{" "}
+                        {formatReflectorLocalEquivalent(
+                          vault.totalUsdc,
+                          preferredFiat
+                        )}
+                      </>
+                    ) : lang === "es" ? (
+                      `Acuerdo en ${vault.currency}: Reflector Testnet solo publica referencia USD/fiat (sin cotización directa ${vault.currency}/fiat).`
+                    ) : (
+                      `Agreement in ${vault.currency}: Reflector Testnet publishes USD/fiat references only (no direct ${vault.currency}/fiat quote).`
+                    )}
                   </p>
                 </div>
                 <div className="rounded-2xl border border-vault-success/30 bg-vault-success/[0.06] p-3.5">

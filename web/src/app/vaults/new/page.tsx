@@ -15,15 +15,24 @@ import {
   ShieldCheck,
   ArrowUp,
   ArrowDown,
+  ExternalLink,
+  AlertTriangle,
+  Wallet,
 } from "lucide-react";
 import AuthGuard from "@/components/auth/AuthGuard";
 import { useAuth } from "@/context/AuthContext";
 import { ROLE_DEFINITIONS } from "@/lib/auth";
 import { useMockVaults } from "@/context/MockVaultContext";
 import { useLanguage } from "@/context/LanguageContext";
-import { VaultButton } from "@/components/ui/Primitives";
+import { HashBlock, VaultButton } from "@/components/ui/Primitives";
 import NetworkFees from "@/components/NetworkFees";
 import VaultRing from "@/components/VaultRing";
+import LiveChainDealCard from "@/components/LiveChainDealCard";
+import {
+  fundDealOnTestnetWithFreighter,
+  type FreighterFundPhase,
+  type FreighterFundResult,
+} from "@/lib/freighter-testnet";
 
 interface DraftMilestone {
   id: string;
@@ -88,10 +97,72 @@ function CreateVaultWizardContent() {
   const requireHashProof = true;
   const disputePolicy = "neutral_panel";
 
-  // Step 4: Funding lock animation state
+  // Step 4: Funding lock animation state (local simulation)
   const [fundingPhase, setFundingPhase] = useState<
     "review" | "signing" | "locked"
   >("review");
+
+  // Step 4: Real Stellar Testnet funding via Freighter (Fase 1b)
+  const [testnetTotalXlm, setTestnetTotalXlm] = useState<number>(2);
+  const [freighterBusy, setFreighterBusy] = useState(false);
+  const [freighterPhase, setFreighterPhase] =
+    useState<FreighterFundPhase | null>(null);
+  const [freighterError, setFreighterError] = useState<string | null>(null);
+  const [freighterResult, setFreighterResult] =
+    useState<FreighterFundResult | null>(null);
+
+  const handleFundOnTestnetFreighter = async () => {
+    if (freighterBusy || !validAmounts) return;
+    setFreighterError(null);
+    setFreighterBusy(true);
+    try {
+      const safeTotal =
+        Number.isFinite(testnetTotalXlm) && testnetTotalXlm >= 0.2
+          ? testnetTotalXlm
+          : 2;
+      const weightSum = milestones.reduce(
+        (acc, m) => acc + Math.max(0.01, Number(m.amountUsdc) || 0),
+        0
+      );
+      const scaledMilestones = milestones.map((m) => {
+        const share = Math.max(0.01, Number(m.amountUsdc) || 0) / weightSum;
+        return {
+          title: m.title.trim() || "Entrega",
+          amountXlm: Math.max(0.1, Number((safeTotal * share).toFixed(4))),
+        };
+      });
+
+      const res = await fundDealOnTestnetWithFreighter(
+        {
+          title: title.trim() || "Acuerdo Aegis Testnet",
+          milestones: scaledMilestones,
+          autoReleaseSecs: shortTestWindow ? 60 : autoReleaseDays * 86400,
+          optionalProviderAddress:
+            inviteMode === "address" ? counterpartyContact.trim() : undefined,
+        },
+        (phase) => setFreighterPhase(phase)
+      );
+      setFreighterResult(res);
+      pushToast(
+        lang === "es"
+          ? `Acuerdo #${res.dealId ?? "?"} creado y fondeado en Stellar Testnet`
+          : `Deal #${res.dealId ?? "?"} created & funded on Stellar Testnet`,
+        "success"
+      );
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : lang === "es"
+          ? "No se pudo completar la firma en Freighter."
+          : "Could not complete Freighter signing.";
+      setFreighterError(msg);
+      pushToast(msg, "error");
+    } finally {
+      setFreighterBusy(false);
+      setFreighterPhase(null);
+    }
+  };
 
   const totalAmount = milestones.reduce(
     (acc, m) => acc + (Number(m.amountUsdc) > 0 ? Number(m.amountUsdc) : 0),
@@ -781,10 +852,11 @@ function CreateVaultWizardContent() {
                 </div>
               </div>
 
-              <div className="mt-8 flex justify-between">
+              <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
                 <VaultButton
                   variant="secondary"
                   onClick={() => setStep(3)}
+                  disabled={freighterBusy}
                   icon={<ArrowLeft className="h-4 w-4" strokeWidth={1.75} />}
                 >
                   {t.common.back}
@@ -792,14 +864,179 @@ function CreateVaultWizardContent() {
                 <VaultButton
                   variant="primary"
                   size="lg"
-                  disabled={!validAmounts}
+                  disabled={!validAmounts || freighterBusy}
                   onClick={handleFundAndLock}
                   icon={<Lock className="h-4 w-4" strokeWidth={1.75} />}
                 >
                   {lang === "es"
-                    ? `Depositar y proteger (${moneySign(currency)}${totalAmount.toLocaleString("en-US")} ${currency})`
-                    : `Deposit & protect (${moneySign(currency)}${totalAmount.toLocaleString("en-US")} ${currency})`}
+                    ? `Depositar en simulación (${moneySign(currency)}${totalAmount.toLocaleString("en-US")} ${currency})`
+                    : `Deposit in simulation (${moneySign(currency)}${totalAmount.toLocaleString("en-US")} ${currency})`}
                 </VaultButton>
+              </div>
+
+              {/* REAL STELLAR TESTNET FUNDING SECTION (FREIGHTER) */}
+              <div className="mt-8 rounded-3xl border-2 border-vault-cyan/40 bg-vault-cyan/[0.06] p-5 sm:p-6">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-vault-cyan/40 bg-vault-cyan/15 px-3 py-0.5 font-mono text-[11px] font-bold text-vault-cyan">
+                      <Wallet className="h-3.5 w-3.5" />
+                      {lang === "es"
+                        ? "Transacción real en Stellar Testnet"
+                        : "Real Stellar Testnet transaction"}
+                    </span>
+                    <h2 className="mt-2 font-display text-lg font-extrabold text-vault-text">
+                      {lang === "es"
+                        ? "Fondear este acuerdo en Testnet con Freighter"
+                        : "Fund this agreement on Testnet with Freighter"}
+                    </h2>
+                    <p className="mt-1 text-xs leading-relaxed text-vault-muted">
+                      {lang === "es"
+                        ? "Llama directamente a AegisCore::create_deal(fund_now=true) en Soroban Testnet usando XLM nativo (SAC). Firma desde tu extensión Freighter en red TESTNET (sin dinero real)."
+                        : "Calls AegisCore::create_deal(fund_now=true) directly on Soroban Testnet using native XLM (SAC). Sign from your Freighter extension on TESTNET (no real money)."}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2 text-xs">
+                    <label
+                      htmlFor="testnet-xlm-amount"
+                      className="font-semibold text-vault-muted"
+                    >
+                      {lang === "es" ? "Monto Testnet:" : "Testnet amount:"}
+                    </label>
+                    <input
+                      id="testnet-xlm-amount"
+                      type="number"
+                      min={0.5}
+                      max={1000}
+                      step={0.5}
+                      value={testnetTotalXlm}
+                      onChange={(e) =>
+                        setTestnetTotalXlm(Number(e.target.value))
+                      }
+                      className="min-h-[38px] w-24 rounded-xl border border-vault-border bg-vault-surface px-2.5 text-right font-mono font-bold text-vault-text"
+                    />
+                    <span className="font-mono font-bold text-vault-cyan">
+                      XLM
+                    </span>
+                  </div>
+                </div>
+
+                {freighterError && (
+                  <div
+                    role="alert"
+                    className="mt-4 flex items-start gap-2.5 rounded-2xl border border-vault-danger/40 bg-vault-danger/10 p-3.5 text-xs text-vault-text"
+                  >
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-vault-danger" />
+                    <div className="space-y-1">
+                      <div className="font-semibold text-vault-danger">
+                        {freighterError}
+                      </div>
+                      <div className="flex flex-wrap gap-3 text-[11px] text-vault-muted">
+                        <a
+                          href="https://www.freighter.app/"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-semibold text-vault-cyan underline"
+                        >
+                          {lang === "es"
+                            ? "Instalar Freighter"
+                            : "Install Freighter"}
+                        </a>
+                        <a
+                          href="https://laboratory.stellar.org/#account-creator?network=test"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-semibold text-vault-cyan underline"
+                        >
+                          {lang === "es"
+                            ? "Obtener XLM gratis en Testnet (Friendbot)"
+                            : "Get free Testnet XLM (Friendbot)"}
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {freighterResult ? (
+                  <div className="mt-4 space-y-4 rounded-2xl border border-vault-success/45 bg-vault-surface p-4 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 font-display text-base font-extrabold text-vault-success">
+                        <CheckCircle2 className="h-5 w-5" />
+                        <span>
+                          {lang === "es"
+                            ? `Acuerdo #${freighterResult.dealId ?? "?"} fondeado en Testnet (${freighterResult.totalXlm} XLM)`
+                            : `Deal #${freighterResult.dealId ?? "?"} funded on Testnet (${freighterResult.totalXlm} XLM)`}
+                        </span>
+                      </div>
+                      <a
+                        href={freighterResult.explorerTxUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-vault-primary px-3 py-1.5 font-mono text-xs font-bold text-vault-on-primary hover:brightness-105"
+                      >
+                        <span>
+                          {lang === "es"
+                            ? "Ver transacción en Stellar Expert"
+                            : "View tx on Stellar Expert"}
+                        </span>
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    </div>
+
+                    <HashBlock
+                      label="Transaction Hash (Stellar Testnet)"
+                      value={freighterResult.txHash}
+                    />
+
+                    {freighterResult.dealId !== null && (
+                      <LiveChainDealCard
+                        initialDealId={freighterResult.dealId}
+                        allowSelector={false}
+                        compact
+                      />
+                    )}
+                  </div>
+                ) : (
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-[11px] text-vault-muted">
+                      {freighterPhase
+                        ? freighterPhase === "connecting"
+                          ? lang === "es"
+                            ? "Conectando con Freighter…"
+                            : "Connecting to Freighter…"
+                          : freighterPhase === "preparing"
+                          ? lang === "es"
+                            ? "Simulando create_deal en Soroban Testnet…"
+                            : "Simulating create_deal on Soroban Testnet…"
+                          : freighterPhase === "signing"
+                          ? lang === "es"
+                            ? "Confirma la firma en tu ventana de Freighter…"
+                            : "Approve the signature in Freighter…"
+                          : freighterPhase === "submitting"
+                          ? lang === "es"
+                            ? "Enviando transacción a Stellar Testnet…"
+                            : "Submitting transaction to Stellar Testnet…"
+                          : lang === "es"
+                          ? "Esperando confirmación del ledger…"
+                          : "Waiting for ledger confirmation…"
+                        : lang === "es"
+                        ? `Se dividirá proporcionalmente en ${milestones.length} hitos · plazo ${shortTestWindow ? "60 s" : `${autoReleaseDays} días`}.`
+                        : `Split proportionally across ${milestones.length} milestones · window ${shortTestWindow ? "60 s" : `${autoReleaseDays} days`}.`}
+                    </p>
+                    <VaultButton
+                      variant="secondary"
+                      size="md"
+                      loading={freighterBusy}
+                      disabled={!validAmounts || freighterBusy}
+                      onClick={() => void handleFundOnTestnetFreighter()}
+                      icon={<Wallet className="h-4 w-4" strokeWidth={1.75} />}
+                    >
+                      {lang === "es"
+                        ? `Fondear ${testnetTotalXlm} XLM en Testnet con Freighter`
+                        : `Fund ${testnetTotalXlm} XLM on Testnet with Freighter`}
+                    </VaultButton>
+                  </div>
+                )}
               </div>
             </>
           )}

@@ -27,12 +27,13 @@
 
 ---
 
-### ¿Cómo utiliza Stellar? * *(Específico y respaldado con IDs y hashes reales en Testnet)*
-> Aegis está construido sobre **Stellar Soroban (`soroban-sdk v29`, `wasm32v1-none`)** con **3 contratos compilados, 6/6 tests en `cargo test` y despliegue verificado en Stellar Testnet**:
+### ¿Cómo utiliza Stellar? * *(Específico y respaldado con IDs, lectura RPC y firma Freighter reales en Testnet)*
+> Aegis está construido sobre **Stellar Soroban (`soroban-sdk v29`, `wasm32v1-none`)** y **`@stellar/stellar-sdk` + `@stellar/freighter-api`** en la aplicación web, con **3 contratos compilados, 6/6 tests en `cargo test` y despliegue verificado en Stellar Testnet**:
 > 1. **Bóveda Multi-Hito SEP-41 (`AegisCore` — `CDJAZ6GLBEDV2FQZF5TO75WXRJMRPVC6UKQW3Q5WQMJXZ6Q6DWCFUVY2`):** Custodia de activos SEP-41, creación y fondeo de acuerdos por hitos (`create_deal` tx `a6cf9ed8...`), registro de huellas SHA-256 (`submit_milestone` tx `49373440...`), aprobación con liquidación observada en 4,85 s (`approve_milestone` tx `d4431b93...`), y liberación tras vencimiento real de 60 s iniciada por la cuenta del profesional (`claim_auto_release` tx `19fa2e0f...`).
-> 2. **Reflector FX Oracle SEP-0040 (`CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W`):** Enlazado on-chain (`set_fx_oracle` tx `5ecf2828...`) y consultado cross-contract vía `quote_milestone_fx` sobre los pares activos en Testnet (`BRL`, `MXN`, `ARS`, `EUR`, 14 decimales, timestamp `2026-12-19T18:00:00Z`) como cotización informativa de referencia.
-> 3. **Smart Wallet Passkey (`AegisSmartWallet` — `CAKKEBZMPPCFNKPE5QLNLVS5URFB4SL5FPE3PZB7HYT3NBONNIBZO7G4`):** Desplegado en Testnet (`abacb5a6...`) implementando `CustomAccountInterface` (`__check_auth`) con verificación nativa `env.crypto().secp256r1_verify` (WebAuthn P-256) y recuperación por Guardián (`recover_passkey`).
-> 4. **ZK en Soroban (`BN254` Groth16):** Verificación nativa mediante `env.crypto().bn254().pairing_check` ejecutada en vivo en Testnet (`submit_zk_milestone` tx `253d93df...`, ledger `#6335983`, `zk_verified = true`), demostrando conocimiento consistente con el compromiso público del hito sin revelar metadatos privados (no evalúa calidad subjetiva).
+> 2. **Conexión directa desde la web a Testnet:** La web lee en vivo el estado actual de `AegisCore` mediante Soroban RPC `simulateTransaction` (`GET /api/chain/deal/[id]` en `/testnet` y `VLT-500`, y `GET /api/chain/verify` en `/verify` para contrastar huellas SHA-256 contra `evidence_hash` on-chain), y permite fondear acuerdos nuevos reales en Stellar Testnet firmando `create_deal(fund_now=true)` desde **Freighter** en `/vaults/new`.
+> 3. **Reflector FX Oracle SEP-0040 (`CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W`):** Enlazado on-chain (`set_fx_oracle` tx `5ecf2828...`) y consultado cross-contract vía `quote_milestone_fx` sobre los pares activos en Testnet (`BRL`, `MXN`, `ARS`, `EUR`, 14 decimales, timestamp `2026-12-19T18:00:00Z`) como cotización informativa de referencia (solo en acuerdos USDC).
+> 4. **Smart Wallet Passkey (`AegisSmartWallet` — `CAKKEBZMPPCFNKPE5QLNLVS5URFB4SL5FPE3PZB7HYT3NBONNIBZO7G4`):** Desplegado en Testnet (`abacb5a6...`) implementando `CustomAccountInterface` (`__check_auth`) con verificación nativa `env.crypto().secp256r1_verify` (WebAuthn P-256) y recuperación por Guardián (`recover_passkey`).
+> 5. **ZK en Soroban (`BN254` Groth16):** Verificación nativa mediante `env.crypto().bn254().pairing_check` ejecutada en vivo en Testnet (`submit_zk_milestone` tx `253d93df...`, ledger `#6335983`, `zk_verified = true`), demostrando conocimiento consistente con el compromiso público del hito sin revelar metadatos privados (no evalúa calidad subjetiva).
 
 ---
 

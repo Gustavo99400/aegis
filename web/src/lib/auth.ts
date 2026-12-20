@@ -160,12 +160,12 @@ export const DEMO_ACCOUNTS: Record<UserRole, DemoAccountDescriptor> = {
     },
   },
   client: {
-    email: "gustavo@northbridge.io",
+    email: "mateo@northbridge.io",
     demoPasswordHint: "Aegis2026!",
     user: {
-      id: "usr-client-gustavo",
-      email: "gustavo@northbridge.io",
-      name: "Gustavo Alexander Flores",
+      id: "usr-client-mateo",
+      email: "mateo@northbridge.io",
+      name: "Mateo Salgado",
       org: "NorthBridge FinTech",
       role: "client",
       stellarAddress:
@@ -176,12 +176,12 @@ export const DEMO_ACCOUNTS: Record<UserRole, DemoAccountDescriptor> = {
     },
   },
   arbiter: {
-    email: "daniel@aegis-arbitraje.org",
+    email: "elena@aegis-arbitraje.org",
     demoPasswordHint: "Aegis2026!",
     user: {
-      id: "usr-arbiter-daniel",
-      email: "daniel@aegis-arbitraje.org",
-      name: "Daniel Casas",
+      id: "usr-arbiter-elena",
+      email: "elena@aegis-arbitraje.org",
+      name: "Elena Morales",
       org: "Consejo de Mediación Aegis",
       role: "arbiter",
       stellarAddress:
