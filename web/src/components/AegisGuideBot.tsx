@@ -1,23 +1,31 @@
 "use client";
 
-import { formatShortAmount } from "@/lib/money";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  CheckCircle2,
-  Compass,
-  HelpCircle,
-  MessageCircle,
+  ArrowLeft,
   ArrowRight,
+  Compass,
+  Crosshair,
+  HelpCircle,
+  LogIn,
+  MessageCircle,
   Send,
   Sparkles,
   X,
-  MapPin,
 } from "lucide-react";
-import { IconGuideConcierge } from "@/components/brand/AegisIcons";
+import LumaRobot, { type LumaMood } from "@/components/brand/LumaRobot";
+import {
+  findVisibleElement,
+  getTourStepsForRoute,
+  type SpotlightTourStep,
+} from "@/components/guide/pageTours";
+import "@/components/guide/luma.css";
+import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useMockVaults } from "@/context/MockVaultContext";
+import { ROLE_DEFINITIONS } from "@/lib/auth";
 import { useEscapeKey } from "@/lib/useEscapeKey";
 
 interface ChatAction {
@@ -33,459 +41,337 @@ interface BotMessage {
   action?: ChatAction;
 }
 
+interface SpotlightRect {
+  top: number;
+  left: number;
+  width: number;
+  height: number;
+}
+
 export default function AegisGuideBot() {
   const pathname = usePathname();
   const router = useRouter();
+  const { user } = useAuth();
   const { lang } = useLanguage();
-  const {
-    wallet,
-    vaults,
-    roleView,
-    setAnchorModalTarget,
-    guideOpen,
-    setGuideOpen,
-    journeyProgress,
-  } = useMockVaults();
-  useEscapeKey(guideOpen, () => setGuideOpen(false));
+  const es = lang === "es";
+  const { guideOpen, setGuideOpen } = useMockVaults();
 
-  const [activeTab, setActiveTab] = useState<"steps" | "chat">("steps");
-  const [showWelcomeNudge, setShowWelcomeNudge] = useState(false);
+  const isLoggedIn = Boolean(user);
+  const userRole = user?.role || "freelancer";
+
+  const [activeTab, setActiveTab] = useState<"steps" | "chat">("chat");
+  const [mood, setMood] = useState<LumaMood>("idle");
+  const [isThinking, setIsThinking] = useState(false);
   const [inputText, setInputText] = useState("");
   const [messages, setMessages] = useState<BotMessage[]>([]);
+  const [showNudge, setShowNudge] = useState(false);
+
+  // Live DOM Spotlight state (ONLY available when logged in)
+  const [spotlightActive, setSpotlightActive] = useState(false);
+  const [spotlightIndex, setSpotlightIndex] = useState(0);
+  const [visibleSteps, setVisibleSteps] = useState<SpotlightTourStep[]>([]);
+  const [spotRect, setSpotRect] = useState<SpotlightRect | null>(null);
+  const [domTick, setDomTick] = useState(0);
+
   const chatEndRef = useRef<HTMLDivElement | null>(null);
 
-  // Show the welcome bubble once per browser, inside the app only: on the landing page
-  // it would sit on top of the product mock-up, and the page has its own calls to action.
+  // Close drawer or spotlight on Escape (never hijacks other dialogs when closed)
+  useEscapeKey(guideOpen || spotlightActive, () => {
+    if (spotlightActive) {
+      setSpotlightActive(false);
+      setMood("idle");
+    } else if (guideOpen) {
+      setGuideOpen(false);
+      setMood("idle");
+    }
+  });
+
+  // Enforce strict auth separation: logged-out users only get Q&A mode, never spotlight/steps
   useEffect(() => {
-    if (pathname === "/") {
-      setShowWelcomeNudge(false);
+    if (!isLoggedIn) {
+      setSpotlightActive(false);
+      setActiveTab("chat");
+    } else {
+      setActiveTab("steps");
+    }
+  }, [isLoggedIn]);
+
+  // Reset spotlight step when navigating to another page
+  useEffect(() => {
+    setSpotlightActive(false);
+    setSpotlightIndex(0);
+    setSpotRect(null);
+    setDomTick((n) => n + 1);
+  }, [pathname]);
+
+  // Compute currently visible tour steps on the current screen (logged-in only)
+  const refreshVisibleSteps = useCallback(() => {
+    if (!isLoggedIn) {
+      setVisibleSteps([]);
+      return [];
+    }
+    const candidates = getTourStepsForRoute(pathname, userRole);
+    const active = candidates.filter((s) => Boolean(findVisibleElement(s.selector)));
+    setVisibleSteps(active);
+    return active;
+  }, [isLoggedIn, pathname, userRole]);
+
+  // Re-scan visible DOM steps when wizard steps/tabs change (e.g. /vaults/new Step 1 -> Step 4)
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    const timer = setTimeout(() => {
+      refreshVisibleSteps();
+    }, 120);
+
+    const mainEl = document.querySelector("main");
+    if (!mainEl) return () => clearTimeout(timer);
+
+    let raf = 0;
+    const obs = new MutationObserver(() => {
+      if (!raf) {
+        raf = requestAnimationFrame(() => {
+          raf = 0;
+          refreshVisibleSteps();
+          setDomTick((n) => n + 1);
+        });
+      }
+    });
+    obs.observe(mainEl, { childList: true, subtree: true });
+    return () => {
+      clearTimeout(timer);
+      cancelAnimationFrame(raf);
+      obs.disconnect();
+    };
+  }, [isLoggedIn, pathname, userRole, refreshVisibleSteps]);
+
+  // Subtle one-time welcome nudge for logged-in users on interior workspaces
+  useEffect(() => {
+    if (!isLoggedIn || pathname === "/" || guideOpen || spotlightActive) {
+      setShowNudge(false);
       return;
     }
     try {
-      const dismissed = window.localStorage.getItem("aegis_guide_nudge_seen");
-      if (!dismissed) {
-        const timer = setTimeout(() => setShowWelcomeNudge(true), 6000);
-        return () => clearTimeout(timer);
+      const seen = window.localStorage.getItem("luma_guide_nudge_v1");
+      if (!seen) {
+        const t = setTimeout(() => {
+          setShowNudge(true);
+          setMood("wave");
+        }, 1800);
+        return () => clearTimeout(t);
       }
     } catch {
-      setShowWelcomeNudge(true);
+      // ignore storage restrictions
     }
-  }, [pathname]);
-
-  // Reset initial greeting when language changes if no user messages yet
-  useEffect(() => {
-    setMessages((prev) => {
-      const hasUserMsg = prev.some((m) => m.sender === "user");
-      if (hasUserMsg && prev.length > 0) return prev;
-      return [
-        {
-          id: "welcome-msg",
-          sender: "bot",
-          text:
-            lang === "es"
-              ? "¡Hola! Soy tu guía Aegis. Puedo llevarte de la mano desde cero o resolver cualquier duda en palabras sencillas. ¿Qué te gustaría saber o hacer?"
-              : "Hi! I'm your Aegis guide. I can walk you through from scratch or answer any question in plain words. What would you like to do?",
-        },
-      ];
-    });
-  }, [lang]);
-
-  useEffect(() => {
-    if (activeTab === "chat") {
-      chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    }
-  }, [messages, activeTab]);
+  }, [isLoggedIn, pathname, guideOpen, spotlightActive]);
 
   const dismissNudge = () => {
-    setShowWelcomeNudge(false);
+    setShowNudge(false);
+    setMood("idle");
     try {
-      window.localStorage.setItem("aegis_guide_nudge_seen", "1");
+      window.localStorage.setItem("luma_guide_nudge_v1", "1");
     } catch {
       // ignore
     }
   };
 
-  const openGuide = (tab: "steps" | "chat" = "steps") => {
-    dismissNudge();
-    setActiveTab(tab);
-    setGuideOpen(true);
-  };
+  // Initial bilingual greeting for Luma
+  useEffect(() => {
+    setMessages((prev) => {
+      if (prev.some((m) => m.sender === "user")) return prev;
+      return [
+        {
+          id: "luma-welcome",
+          sender: "bot",
+          text: isLoggedIn
+            ? es
+              ? `¡Hola ${user?.name.split(" ")[0] || ""}! Soy Luma, tu robot guía de Aegis. Puedo señalarte paso a paso qué rellenar en esta pantalla o responder cualquier duda.`
+              : `Hi ${user?.name.split(" ")[0] || ""}! I'm Luma, your Aegis robot guide. I can highlight what to fill step by step on this screen or answer any question.`
+            : es
+            ? "¡Hola! Soy Luma, el robot de ayuda de Aegis. Puedo responder tus preguntas sobre pagos por hitos, comisiones, privacidad SHA-256 y Stellar Testnet. Cuando inicies sesión también te guiaré señalando cada campo paso a paso."
+            : "Hi! I'm Luma, Aegis's help robot. I can answer your questions about milestone payments, fees, SHA-256 privacy, and Stellar Testnet. Once you sign in, I can also point out every field step by step.",
+        },
+      ];
+    });
+  }, [es, isLoggedIn, user?.name]);
 
-  // Helper actions that drive the user straight to each step
-  const goConnectAccount = () => {
-    setGuideOpen(false);
-    router.push("/login");
-  };
+  useEffect(() => {
+    if (activeTab === "chat" && guideOpen) {
+      chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [messages, activeTab, guideOpen]);
 
-  const goCreateAgreement = () => {
-    setGuideOpen(false);
-    router.push("/vaults/new");
-  };
+  // Active spotlight step tracking & live bounding box updates
+  const currentSpotStep = useMemo(() => {
+    if (!spotlightActive || !visibleSteps.length) return null;
+    const safeIdx = Math.min(spotlightIndex, visibleSteps.length - 1);
+    return visibleSteps[safeIdx] || null;
+  }, [spotlightActive, spotlightIndex, visibleSteps]);
 
-  const goViewAgreements = () => {
-    setGuideOpen(false);
-    router.push("/dashboard");
-  };
-
-  const goLogDelivery = () => {
-    // Only the freelancer account can log deliveries; the role comes from the session.
-    if (roleView !== "freelancer") {
-      goConnectAccount();
+  useEffect(() => {
+    if (!spotlightActive || !currentSpotStep) {
+      setSpotRect(null);
       return;
     }
-    const candidateVault =
-      vaults.find((v) =>
-        v.milestones.some(
-          (m) => m.state === "in_progress" || m.state === "in_vault"
-        )
-      ) || vaults[0];
-    const candidateMs = candidateVault?.milestones.find(
-      (m) => m.state === "in_progress" || m.state === "in_vault"
-    );
 
-    setGuideOpen(false);
-    if (candidateVault) {
-      router.push(`/vaults/${candidateVault.id}`);
-      if (candidateMs) {
-        setTimeout(() => {
-          setAnchorModalTarget({
-            vaultId: candidateVault.id,
-            milestoneId: candidateMs.id,
-          });
-        }, 350);
+    setMood(currentSpotStep.mood);
+
+    const updateRect = (scrollIntoCenter = false) => {
+      const el = findVisibleElement(currentSpotStep.selector);
+      if (!el) {
+        setSpotRect(null);
+        return;
       }
-    }
-  };
-
-  const goReviewAndPay = () => {
-    const reviewVault =
-      vaults.find((v) => v.milestones.some((m) => m.state === "in_review")) ||
-      vaults[0];
-    setGuideOpen(false);
-    if (reviewVault) {
-      router.push(`/vaults/${reviewVault.id}`);
-    }
-  };
-
-  // 5 End-to-End Steps (Inicio a Fin)
-  const stepsList = [
-    {
-      num: 1,
-      done: wallet.connected,
-      titleEs: "Entra con una cuenta de prueba",
-      titleEn: "Sign in with a test account",
-      descEs:
-        "Elige Profesional, Cliente o Árbitro. El tipo de cuenta define qué puedes hacer en la simulación.",
-      descEn:
-        "Pick Freelancer, Client or Arbiter. The account type defines what you can do in the simulation.",
-      ctaEs: wallet.connected ? "Cuenta ya conectada" : "1. Entrar ahora",
-      ctaEn: wallet.connected ? "Already signed in" : "1. Sign in now",
-      action: goConnectAccount,
-    },
-    {
-      num: 2,
-      done: journeyProgress.createdAgreement,
-      titleEs: "Crea un acuerdo y divídelo en entregas",
-      titleEn: "Create an agreement split into deliveries",
-      descEs:
-        "Ponle nombre al trabajo, escribe el correo de la otra persona, define cuánto vale cada entrega y cuántos días hay para revisarla.",
-      descEn:
-        "Name the project, enter the other person's email, set each delivery's payout, and pick how many review days apply.",
-      ctaEs: "2. Ir a crear un acuerdo",
-      ctaEn: "2. Create an agreement",
-      action: goCreateAgreement,
-    },
-    {
-      num: 3,
-      done: vaults.length > 0 && pathname.startsWith("/dashboard"),
-      titleEs: "Verifica el dinero resguardado en tu moneda",
-      titleEn: "Check safeguarded money in your local currency",
-      descEs:
-        "En 'Mis acuerdos' ves cuánto dinero está guardado en bóveda, cuánto ya se pagó y su valor en soles, pesos, reales o euros.",
-      descEn:
-        "In 'My agreements', see how much money is safeguarded, how much was paid, and its value in your local currency.",
-      ctaEs: "3. Ver mis acuerdos",
-      ctaEn: "3. View my agreements",
-      action: goViewAgreements,
-    },
-    {
-      num: 4,
-      done: journeyProgress.loggedDelivery,
-      titleEs: "Registra tu trabajo entregado (sin subir archivos)",
-      titleEn: "Log your finished work (without uploading files)",
-      descEs:
-        "Si eres quien cobra, eliges el archivo que terminaste para dejar constancia de fecha y hora. Así empieza el plazo de revisión del cliente.",
-      descEn:
-        "If you're getting paid, pick your finished file to record the exact date and time. That starts the client's review window.",
-      ctaEs: "4. Registrar una entrega",
-      ctaEn: "4. Log a delivery now",
-      action: goLogDelivery,
-    },
-    {
-      num: 5,
-      done: journeyProgress.releasedPayout,
-      titleEs: "Aprueba la entrega y simula el pago",
-      titleEn: "Approve delivery & simulate the payment",
-      descEs:
-        "Quien paga aprueba en un clic, o quien cobra reclama el pago si vence el plazo sin respuesta. Después se descarga el recibo.",
-      descEn:
-        "The payer approves in one click, or the payee claims the payment if the window expires with no reply. Then the receipt is ready to download.",
-      ctaEs: "5. Revisar y liberar un pago",
-      ctaEn: "5. Review & release a payment",
-      action: goReviewAndPay,
-    },
-  ];
-
-  const completedCount = stepsList.filter((s) => s.done).length;
-
-  // Live Context-Aware Screen Coaching
-  const getScreenAdvice = (): {
-    whereEs: string;
-    whereEn: string;
-    tipEs: string;
-    tipEn: string;
-  } => {
-    if (pathname === "/") {
-      return {
-        whereEs: "Estás en: Portada principal",
-        whereEn: "You are on: Home page",
-        tipEs:
-          "Aquí puedes usar la barra deslizante para ver cuánto ahorras frente al 8% tradicional, o pulsar 'Crear mi primer acuerdo' para empezar en menos de 2 minutos.",
-        tipEn:
-          "Use the slider here to see how much you save vs. typical 8% fees, or click 'Create my first agreement' to start in under 2 minutes.",
-      };
-    }
-    if (pathname === "/dashboard") {
-      return {
-        whereEs: "Estás en: Mis acuerdos y pagos",
-        whereEn: "You are on: My agreements & payments",
-        tipEs:
-          "Lo que ves depende de tu tipo de cuenta. Usa 'Cambiar de cuenta' para probar otro rol, cambia tu moneda local o toca una tarjeta para abrir sus entregas.",
-        tipEn:
-          "What you see depends on your account type. Use 'Switch account' to try another role, pick your local currency, or click any card to open its deliveries.",
-      };
-    }
-    if (pathname === "/arbiter") {
-      return {
-        whereEs: "Estás en: Mesa arbitral (simulación)",
-        whereEn: "You are on: Arbitration desk (simulation)",
-        tipEs:
-          "Aquí el árbitro designado reparte las entregas en disputa. La parte del cliente se reembolsa sin comisión.",
-        tipEn:
-          "Here the designated arbiter splits disputed deliveries. The client's share is refunded with no fee.",
-      };
-    }
-    if (pathname === "/login" || pathname === "/register") {
-      return {
-        whereEs: "Estás en: Acceso de prueba",
-        whereEn: "You are on: Test sign-in",
-        tipEs:
-          "Entra con una de las tres cuentas de prueba o crea la tuya. Todo es una simulación local; no uses una contraseña real.",
-        tipEn:
-          "Use one of the three test accounts or create your own. Everything is a local simulation; do not use a real password.",
-      };
-    }
-    if (pathname === "/vaults/new") {
-      return {
-        whereEs: "Estás en: Crear nuevo acuerdo (4 pasos cortos)",
-        whereEn: "You are on: Create new agreement (4 quick steps)",
-        tipEs:
-          "1) Elige quiénes participan y su correo → 2) Divide el monto en entregas → 3) Elige los días de revisión → 4) Confirma y deposita el dinero en la bóveda.",
-        tipEn:
-          "1) Enter who participates & their email → 2) Split the total into deliveries → 3) Pick review days → 4) Confirm & deposit into the vault.",
-      };
-    }
-    if (pathname.startsWith("/vaults/")) {
-      const id = pathname.split("/")[2];
-      const currentVault = vaults.find((v) => v.id === id) || vaults[0];
-      const reviewMs = currentVault?.milestones.find(
-        (m) => m.state === "in_review"
-      );
-      const workMs = currentVault?.milestones.find(
-        (m) => m.state === "in_progress" || m.state === "in_vault"
-      );
-      const disputedMs = currentVault?.milestones.find(
-        (m) => m.state === "disputed"
-      );
-
-      if (disputedMs) {
-        return {
-          whereEs: `Estás en: ${currentVault.title}`,
-          whereEn: `You are viewing: ${currentVault.title}`,
-          tipEs: `La Entrega ${disputedMs.number} tiene una propuesta de reparto amistoso. Revisa el recuadro "¿Qué sigue?" a la derecha solo el árbitro puede resolverla.`,
-          tipEn: `Delivery ${disputedMs.number} has a friendly split proposal. Use the "What happens next?" box on the right only the arbiter can settle it.`,
-        };
+      if (scrollIntoCenter) {
+        const reduced = window.matchMedia(
+          "(prefers-reduced-motion: reduce)"
+        ).matches;
+        el.scrollIntoView({
+          behavior: reduced ? "auto" : "smooth",
+          block: "center",
+          inline: "nearest",
+        });
       }
-      if (roleView === "arbiter") {
-        return {
-          whereEs: `Estás en: ${currentVault.title}`,
-          whereEn: `You are viewing: ${currentVault.title}`,
-          tipEs: "Este acuerdo no tiene disputas abiertas. Como árbitro solo puedes revisarlo.",
-          tipEn: "This agreement has no open disputes. As arbiter you can only review it.",
-        };
-      }
-      if (reviewMs) {
-        return {
-          whereEs: `Estás en: ${currentVault.title}`,
-          whereEn: `You are viewing: ${currentVault.title}`,
-          tipEs:
-            roleView === "client"
-              ? `Hay ${formatShortAmount(reviewMs.amountUsdc, currentVault.currency)} esperando tu aprobación en la Entrega ${reviewMs.number}. Pulsa el botón verde "Liberar" a la derecha para simular el pago.`
-              : `Tu Entrega ${reviewMs.number} ya está registrada. El plazo de revisión está corriendo: si el cliente no responde a tiempo, podrás cobrar tus ${formatShortAmount(reviewMs.amountUsdc, currentVault.currency)}.`,
-          tipEn:
-            roleView === "client"
-              ? `${formatShortAmount(reviewMs.amountUsdc, currentVault.currency)} is awaiting your approval on Delivery ${reviewMs.number}. Click the green "Release" button on the right to simulate the payment.`
-              : `Delivery ${reviewMs.number} is logged! The review window is running: if the client doesn't reply in time, you can claim ${formatShortAmount(reviewMs.amountUsdc, currentVault.currency)}.`,
-        };
-      }
-      if (workMs) {
-        return {
-          whereEs: `Estás en: ${currentVault.title}`,
-          whereEn: `You are viewing: ${currentVault.title}`,
-          tipEs:
-            roleView === "freelancer"
-              ? `El dinero de la Entrega ${workMs.number} (${formatShortAmount(workMs.amountUsdc, currentVault.currency)}) ya está guardado para ti. Cuando termines, pulsa "Registrar mi entrega" a la derecha.`
-              : `Tu dinero para la Entrega ${workMs.number} está resguardado en la bóveda. La entrega aparecerá aquí cuando el profesional la registre.`,
-          tipEn:
-            roleView === "freelancer"
-              ? `Funds for Delivery ${workMs.number} (${formatShortAmount(workMs.amountUsdc, currentVault.currency)}) are reserved for you. Once finished, click "Log my delivery" on the right.`
-              : `Your money for Delivery ${workMs.number} is safeguarded in the vault. The delivery appears here once the professional logs it.`,
-        };
-      }
-      return {
-        whereEs: `Estás en: ${currentVault?.title || "Detalle de acuerdo"}`,
-        whereEn: `You are viewing: ${currentVault?.title || "Agreement detail"}`,
-        tipEs:
-          "Todas las entregas de este acuerdo ya fueron pagadas. Puedes ir a 'Recibos' para descargar tus comprobantes.",
-        tipEn:
-          "All deliveries in this agreement are paid! Head to 'Receipts' to download your simulated records.",
-      };
-    }
-    if (pathname === "/verify") {
-      return {
-        whereEs: "Estás en: Verificador público de archivos",
-        whereEn: "You are on: Public file verifier",
-        tipEs:
-          "Arrastra aquí cualquier archivo que te hayan enviado (o usa los botones de ejemplo arriba). Te diremos al instante si COINCIDE con la entrega original.",
-        tipEn:
-          "Drop any received file here (or click the sample buttons at the top) to verify instantly whether it MATCHES the original delivery.",
-      };
-    }
-    if (pathname === "/history") {
-      return {
-        whereEs: "Estás en: Historial y Recibos",
-        whereEn: "You are on: History & Receipts",
-        tipEs:
-          "Toca cualquier operación de la tabla para ver su resumen a la derecha y pulsar 'Abrir recibo' para imprimirlo en PDF o descargarlo.",
-        tipEn:
-          "Click any row in the table to inspect it on the right, then click 'Open receipt' to print as PDF or download.",
-      };
-    }
-    return {
-      whereEs: "Estás en: Ajustes de tu cuenta",
-      whereEn: "You are on: Account settings",
-      tipEs:
-        "Aquí puedes cambiar el acceso simulado, tu moneda local preferida, el idioma y los colores claros u oscuros.",
-      tipEn:
-        "Change the simulated access, preferred local currency, language, and dark or light theme here.",
+      const r = el.getBoundingClientRect();
+      setSpotRect({
+        top: r.top,
+        left: r.left,
+        width: r.width,
+        height: r.height,
+      });
     };
+
+    updateRect(true);
+    const settleTimer = setTimeout(() => updateRect(false), 380);
+
+    let raf = 0;
+    const onMove = () => {
+      if (!raf) {
+        raf = requestAnimationFrame(() => {
+          raf = 0;
+          updateRect(false);
+        });
+      }
+    };
+
+    window.addEventListener("scroll", onMove, { passive: true });
+    window.addEventListener("resize", onMove);
+    return () => {
+      clearTimeout(settleTimer);
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onMove);
+      window.removeEventListener("resize", onMove);
+    };
+  }, [spotlightActive, currentSpotStep, domTick]);
+
+  const startSpotlightAt = (idx = 0) => {
+    if (!isLoggedIn) return;
+    dismissNudge();
+    const list = refreshVisibleSteps();
+    if (!list.length) return;
+    setGuideOpen(false);
+    setSpotlightIndex(Math.max(0, Math.min(idx, list.length - 1)));
+    setSpotlightActive(true);
+    setMood("pointing");
   };
 
-  // Natural Language Intent Matcher (Spanish & English, zero jargon)
-  const buildBotReply = (
+  const focusCurrentField = () => {
+    if (!currentSpotStep) return;
+    const el = findVisibleElement(currentSpotStep.selector);
+    if (!el) return;
+    if (
+      el instanceof HTMLInputElement ||
+      el instanceof HTMLTextAreaElement ||
+      el instanceof HTMLSelectElement ||
+      el instanceof HTMLButtonElement
+    ) {
+      el.focus({ preventScroll: true });
+    } else {
+      const inner = el.querySelector<HTMLElement>("input, select, textarea, button, a");
+      inner?.focus({ preventScroll: true });
+    }
+  };
+
+  // Screen summary copy (only shown inside logged-in Step-by-Step tab)
+  const screenTitle = useMemo(() => {
+    if (pathname === "/vaults/new")
+      return es ? "Crear un acuerdo (4 pasos)" : "Create an agreement (4 steps)";
+    if (pathname === "/dashboard")
+      return es ? "Tus acuerdos y pagos" : "Your agreements & payouts";
+    if (pathname.startsWith("/vaults/"))
+      return es ? "Detalle y acciones del acuerdo" : "Agreement details & actions";
+    if (pathname === "/arbiter")
+      return es ? "Mesa arbitral" : "Arbitration desk";
+    if (pathname === "/history")
+      return es ? "Historial y recibos" : "History & receipts";
+    if (pathname === "/verify")
+      return es ? "Verificador SHA-256 en vivo" : "Live SHA-256 verifier";
+    if (pathname === "/testnet")
+      return es ? "Estado en vivo en Stellar Testnet" : "Live Stellar Testnet state";
+    if (pathname === "/settings")
+      return es ? "Perfil y preferencias" : "Profile & preferences";
+    return es ? "Portada de Aegis" : "Aegis home";
+  }, [pathname, es]);
+
+  // Conversational Q&A engine (available to BOTH logged-out and logged-in users)
+  const buildAnswer = (
     rawQuery: string
-  ): { text: string; action?: ChatAction } => {
-    const q = rawQuery
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "");
+  ): { text: string; mood: LumaMood; action?: ChatAction } => {
+    const q = rawQuery.toLowerCase();
 
     if (
-      q.includes("empiez") ||
-      q.includes("empezar") ||
-      q.includes("inicio") ||
-      q.includes("primero") ||
-      q.includes("start") ||
-      q.includes("begin") ||
-      q.includes("funciona") ||
-      q.includes("how does")
+      q.includes("que es") ||
+      q.includes("qué es") ||
+      q.includes("como funciona") ||
+      q.includes("cómo funciona") ||
+      q.includes("how") ||
+      q.includes("what is")
     ) {
       return {
-        text:
-          lang === "es"
-            ? "¡Es súper sencillo! 1️⃣ Entras con una cuenta de prueba. 2️⃣ Creas un acuerdo poniendo el correo de la otra persona y divides el trabajo en entregas. 3️⃣ El cliente deposita el dinero en la bóveda. 4️⃣ Al terminar cada entrega se registra la huella del archivo y, al aprobarla, se simula el pago."
-            : "It's super simple! 1️⃣ Sign in with a test account. 2️⃣ Create an agreement with the other person's email and split the work into deliveries. 3️⃣ The client deposits the funds into the vault. 4️⃣ As each delivery is logged and approved, the payment is simulated.",
-        action: {
-          labelEs: "Empezar creando un acuerdo →",
-          labelEn: "Start by creating an agreement →",
-          onClick: goCreateAgreement,
-        },
+        mood: "celebrate",
+        text: es
+          ? "Aegis protege pagos por entregas entre freelancers y clientes: 1) El cliente deposita el total en un contrato Soroban antes de empezar. 2) El profesional entrega registrando solo la huella SHA-256 del archivo (sin subirlo). 3) Al aprobarse —o al vencer el plazo sin disputa— se libera el pago."
+          : "Aegis protects milestone payments between freelancers and clients: 1) The client deposits the full amount into a Soroban contract before work starts. 2) The freelancer logs only the file's SHA-256 fingerprint (never uploading it). 3) On approval—or after the review window expires—the milestone pays out.",
+        action: isLoggedIn
+          ? {
+              labelEs: "Crear un acuerdo ahora",
+              labelEn: "Create an agreement",
+              onClick: () => {
+                setGuideOpen(false);
+                router.push("/vaults/new");
+              },
+            }
+          : {
+              labelEs: "Iniciar sesión para probarlo",
+              labelEn: "Sign in to try it",
+              onClick: () => {
+                setGuideOpen(false);
+                router.push("/login");
+              },
+            },
       };
     }
 
     if (
-      q.includes("cliente") ||
-      q.includes("pagar") ||
-      q.includes("contratar") ||
-      q.includes("pay ") ||
-      q.includes("paying") ||
-      q.includes("buyer")
+      q.includes("comision") ||
+      q.includes("comisión") ||
+      q.includes("costo") ||
+      q.includes("cuanto") ||
+      q.includes("cuánto") ||
+      q.includes("fee") ||
+      q.includes("cost") ||
+      q.includes("precio")
     ) {
       return {
-        text:
-          lang === "es"
-            ? "Si vas a pagar un trabajo: depositas el dinero en la bóveda en vez de enviarlo a ciegas por adelantado. Tu dinero queda guardado y solo se libera entrega por entrega cuando revises el avance (si algo no cuadra, abres una disputa y el árbitro del acuerdo decide el reparto)."
-            : "If you're paying for work: you deposit funds into the vault instead of wiring money blindly upfront. Your money stays safeguarded and only releases stage by stage as you review deliveries.",
+        mood: "curious",
+        text: es
+          ? "La comisión propuesta de Aegis es de 0,5 % solo sobre los pagos aprobados al profesional. Los reembolsos al cliente no pagan comisión (0 %). La comisión de red de Stellar y el retiro bancario externo van aparte."
+          : "Aegis's proposed protocol fee is 0.5% only on payments released to the professional. Refunds to the client have 0% fee. Stellar network fees and external bank off-ramps are separate.",
         action: {
-          labelEs: "Ver cómo aprobar y liberar un pago →",
-          labelEn: "See how to review & release a payment →",
-          onClick: goReviewAndPay,
-        },
-      };
-    }
-
-    if (
-      q.includes("cobrar") ||
-      q.includes("freelance") ||
-      q.includes("profesional") ||
-      q.includes("entreg") ||
-      q.includes("subir") ||
-      q.includes("deliver") ||
-      q.includes("get paid")
-    ) {
-      return {
-        text:
-          lang === "es"
-            ? "Si vas a cobrar por tu trabajo: primero verificas que el cliente ya depositó el dinero en la bóveda antes de empezar. Cuando terminas una etapa, pulsas 'Registrar mi entrega', eliges tu archivo (sin que se suba a internet) y empieza el plazo de revisión del cliente."
-            : "If you're getting paid: first confirm the client deposited funds in the vault before starting. When you finish a stage, click 'Log my delivery', select your file (it never uploads online), and the client's review window starts.",
-        action: {
-          labelEs: "Probar registrar una entrega →",
-          labelEn: "Try logging a delivery →",
-          onClick: goLogDelivery,
-        },
-      };
-    }
-
-    if (
-      q.includes("responde") ||
-      q.includes("silencio") ||
-      q.includes("desaparece") ||
-      q.includes("ghost") ||
-      q.includes("automatic") ||
-      q.includes("reloj") ||
-      q.includes("tiempo")
-    ) {
-      return {
-        text:
-          lang === "es"
-            ? "Si el cliente deja de responder tras registrar tu entrega, vence el plazo acordado (en Testnet lo probamos con 60 segundos). En ese momento tu cuenta (o un relayer autorizado) envía la transacción claim_auto_release y el contrato Soroban valida el reloj del ledger antes de transferir tu pago."
-            : "If the client stops replying after you log delivery, once the agreed window expires (tested live with 60s on Testnet), your account (or an authorized relayer) submits claim_auto_release and the Soroban contract verifies the ledger timestamp before payout.",
-        action: {
-          labelEs: "Ver evidencia histórica del vencimiento en Testnet →",
-          labelEn: "See the recorded Testnet timelock tx →",
+          labelEs: "Ver simulador de comisión",
+          labelEn: "Open fee simulator",
           onClick: () => {
             setGuideOpen(false);
-            router.push("/testnet");
+            router.push("/#costo");
           },
         },
       };
@@ -494,20 +380,22 @@ export default function AegisGuideBot() {
     if (
       q.includes("archivo") ||
       q.includes("privad") ||
-      q.includes("segur") ||
-      q.includes("internet") ||
+      q.includes("sha") ||
+      q.includes("huella") ||
+      q.includes("sube") ||
       q.includes("file") ||
-      q.includes("upload") ||
-      q.includes("private")
+      q.includes("proof") ||
+      q.includes("verify") ||
+      q.includes("verific")
     ) {
       return {
-        text:
-          lang === "es"
-            ? "Tus archivos jamás salen de tu computadora o celular. Aegis solo genera un sello único en tu propio dispositivo (como la huella digital del archivo) para demostrar qué entregaste y a qué hora, manteniendo tu trabajo 100% privado."
-            : "Your files never leave your computer or phone. Aegis generates a unique stamp right on your device (like a document fingerprint) to prove what you delivered and when, keeping your work 100% private.",
+        mood: "pointing",
+        text: es
+          ? "Tus archivos nunca salen de tu dispositivo. El navegador calcula su huella SHA-256 de forma local y solo ese código se ancla para acreditar coincidencia exacta y fecha. Además puedes verificar huellas en vivo contra AegisCore Testnet en /verify."
+          : "Your files never leave your device. Your browser computes their SHA-256 fingerprint locally and only that code is logged to prove exact file match and timestamp. You can also verify fingerprints live against AegisCore Testnet in /verify.",
         action: {
-          labelEs: "Ir al verificador de archivos →",
-          labelEn: "Open file verifier →",
+          labelEs: "Ir al verificador SHA-256",
+          labelEn: "Open SHA-256 verifier",
           onClick: () => {
             setGuideOpen(false);
             router.push("/verify");
@@ -517,433 +405,729 @@ export default function AegisGuideBot() {
     }
 
     if (
-      q.includes("comision") ||
-      q.includes("costo") ||
-      q.includes("precio") ||
-      q.includes("cuanto") ||
-      q.includes("cobran") ||
-      q.includes("fee") ||
-      q.includes("cost") ||
-      q.includes("price")
+      q.includes("desaparece") ||
+      q.includes("ghost") ||
+      q.includes("responde") ||
+      q.includes("silencio") ||
+      q.includes("plazo") ||
+      q.includes("tiempo") ||
+      q.includes("reloj") ||
+      q.includes("deadline") ||
+      q.includes("timer")
     ) {
       return {
-        text:
-          lang === "es"
-            ? "La tarifa propuesta del protocolo es 0,5% al liberar un pago (aparte de la comisión mínima de red Stellar y cualquier costo externo de retiro a banco). En un escenario de referencia de 8% sobre $500, la diferencia estimada es de $37,50. Los reembolsos al cliente tienen 0% de tarifa propuesta."
-            : "The proposed protocol fee is 0.5% on milestone release (excluding minimal Stellar network fees and any external bank off-ramp). Compared to an 8% reference platform scenario on $500, that saves an estimated $37.50. Client refunds carry 0% proposed fee.",
+        mood: "pointing",
+        text: es
+          ? "Al registrar una entrega arranca el plazo de revisión acordado (ej. 5 días o 60 segundos en prueba). Si el cliente no aprueba ni abre disputa a tiempo, se habilita la solicitud de cobro (claim_auto_release) y el contrato valida el reloj del ledger antes de pagar."
+          : "Logging a delivery starts the agreed review window (e.g. 5 days, or 60 seconds in test mode). If the client neither approves nor opens a dispute in time, claim_auto_release unlocks and the contract checks the ledger clock before paying.",
+        action: {
+          labelEs: "Ver prueba real de 60 s en Testnet",
+          labelEn: "See live 60s Testnet proof",
+          onClick: () => {
+            setGuideOpen(false);
+            router.push("/testnet");
+          },
+        },
       };
     }
 
     if (
-      q.includes("desacuerdo") ||
       q.includes("disputa") ||
+      q.includes("arbitr") ||
       q.includes("problema") ||
-      q.includes("cambio") ||
-      q.includes("reembolso") ||
-      q.includes("dispute") ||
-      q.includes("refund") ||
-      q.includes("disagree")
+      q.includes("devolu") ||
+      q.includes("reembols") ||
+      q.includes("dispute")
     ) {
       return {
-        text:
-          lang === "es"
-            ? "Si algo necesita ajustes o deciden cerrar antes, cualquiera puede pulsar 'Abrir una disputa' antes de que venza el plazo. Esa entrega se congela, se propone cómo dividir el dinero (por ejemplo, 70% por lo avanzado y 30% devuelto al cliente) y el árbitro del acuerdo decide."
-            : "If adjustments are needed, either person can click 'Open a dispute' before the window closes. That milestone is frozen, a percentage split is proposed and the agreement's arbiter decides.",
+        mood: "curious",
+        text: es
+          ? "Si hay desacuerdo, cualquiera de las partes pausa el reloj abriendo una disputa con una propuesta de reparto (de 0 % a 100 %). El árbitro designado revisa las huellas registradas y dicta el reparto final; la parte devuelta al cliente no lleva comisión."
+          : "If there's a disagreement, either side pauses the clock by opening a dispute with a proposed split (0%–100%). The designated arbiter reviews the logged fingerprints and issues the final split; any client refund has 0% fee.",
       };
     }
 
     if (
-      q.includes("huella") ||
+      q.includes("testnet") ||
+      q.includes("stellar") ||
+      q.includes("soroban") ||
+      q.includes("freighter") ||
+      q.includes("real") ||
+      q.includes("contrato") ||
+      q.includes("zk") ||
+      q.includes("reflector")
+    ) {
+      return {
+        mood: "celebrate",
+        text: es
+          ? "Aegis tiene contratos reales desplegados en Stellar Testnet (AegisCore, AegisSmartWallet Passkey, Reflector FX y prueba ZK BN254). En /testnet lees el contrato en vivo por Soroban RPC, en /verify compruebas huellas en cadena y en /vaults/new (paso 4) puedes fondear un acuerdo real con Freighter en TESTNET."
+          : "Aegis has live contracts deployed on Stellar Testnet (AegisCore, AegisSmartWallet Passkey, Reflector FX, and BN254 ZK proof). /testnet reads live contract state over Soroban RPC, /verify checks hashes on-chain, and /vaults/new (step 4) lets you fund a real Testnet deal with Freighter.",
+        action: {
+          labelEs: "Abrir estado en vivo (/testnet)",
+          labelEn: "Open live state (/testnet)",
+          onClick: () => {
+            setGuideOpen(false);
+            router.push("/testnet");
+          },
+        },
+      };
+    }
+
+    if (
+      q.includes("rol") ||
       q.includes("cuenta") ||
       q.includes("entrar") ||
-      q.includes("contrasena") ||
       q.includes("login") ||
-      q.includes("sign in") ||
-      q.includes("wallet")
+      q.includes("passkey") ||
+      q.includes("role") ||
+      q.includes("account")
     ) {
       return {
-        text:
-          lang === "es"
-            ? "Puedes entrar con una de las tres cuentas de prueba, con correo y contraseña, o con la passkey de tu dispositivo. Es un acceso simulado: no se conecta ninguna cartera."
-            : "You can sign in with one of the three test accounts, with email and password, or with your device's passkey. Access is simulated: no wallet is connected.",
+        mood: "wave",
+        text: es
+          ? "Hay 3 tipos de cuenta separados: Profesional (registra entregas y cobra), Cliente (crea acuerdos, aprueba o abre disputas) y Árbitro (resuelve disputas en /arbiter). Puedes probar los tres con un clic en /login."
+          : "There are 3 separate account roles: Freelancer (logs deliveries & claims), Client (creates agreements, approves or disputes), and Arbiter (settles disputes on /arbiter). Try all three in one click at /login.",
         action: {
-          labelEs: "Abrir ventana de acceso →",
-          labelEn: "Open sign-in window →",
-          onClick: goConnectAccount,
+          labelEs: "Ir a iniciar sesión",
+          labelEn: "Go to sign in",
+          onClick: () => {
+            setGuideOpen(false);
+            router.push("/login");
+          },
         },
       };
     }
 
     return {
-      text:
-        lang === "es"
-          ? "Te acompaño en todo el recorrido: 1) Entra a tu cuenta arriba a la derecha, 2) Crea un acuerdo dividido en entregas, 3) Registra tu trabajo sin subir archivos y 4) Recibe o libera el pago simulado. También puedes tocar la pestaña 'Ruta 1 → 5' aquí arriba para ir directo a cada paso."
-          : "I'm here for every step: 1) Sign in at the top right, 2) Create an agreement split into deliveries, 3) Log work without uploading files, and 4) Get paid or release the simulated funds. Tap the 'Steps 1 → 5' tab above to jump straight to any step!",
-      action: {
-        labelEs: "Ver los 5 pasos de inicio a fin →",
-        labelEn: "View all 5 steps from start to finish →",
-        onClick: () => setActiveTab("steps"),
-      },
+      mood: "curious",
+      text: isLoggedIn
+        ? es
+          ? "Puedo ayudarte con comisiones (0,5 %), privacidad SHA-256, plazos anti-silencio, disputas o Stellar Testnet. Si quieres que te muestre qué rellenar aquí mismo, cambia a la pestaña «Guía aquí» y pulsa «Señalar qué rellenar»."
+          : "I can help with fees (0.5%), SHA-256 privacy, review deadlines, disputes, or Stellar Testnet. To see what to fill on this screen, switch to the 'Guide here' tab and tap 'Point out fields'."
+        : es
+        ? "Puedo responder tus dudas sobre cómo funciona Aegis, la comisión propuesta del 0,5 %, la privacidad de archivos SHA-256, los plazos de revisión, las disputas y los contratos en Stellar Testnet. ¿Sobre cuál de esos temas te gustaría saber más?"
+        : "I can answer questions about how Aegis works, the proposed 0.5% fee, SHA-256 file privacy, review deadlines, disputes, and our Stellar Testnet contracts. Which topic would you like to ask about?",
     };
   };
 
-  const askQuestion = (questionText: string) => {
-    const trimmed = questionText.trim();
+  const handleAsk = (text: string) => {
+    const trimmed = text.trim();
     if (!trimmed) return;
     const userMsg: BotMessage = {
       id: `u-${Date.now()}`,
       sender: "user",
       text: trimmed,
     };
-    const reply = buildBotReply(trimmed);
-    const botMsg: BotMessage = {
-      id: `b-${Date.now() + 1}`,
-      sender: "bot",
-      text: reply.text,
-      action: reply.action,
-    };
-    setMessages((prev) => [...prev, userMsg, botMsg]);
+    setMessages((prev) => [...prev, userMsg]);
     setInputText("");
+    setIsThinking(true);
+    setMood("thinking");
+
+    setTimeout(() => {
+      const reply = buildAnswer(trimmed);
+      setIsThinking(false);
+      setMood(reply.mood);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `b-${Date.now()}`,
+          sender: "bot",
+          text: reply.text,
+          action: reply.action,
+        },
+      ]);
+      setTimeout(() => {
+        setMood((m) => (m === reply.mood ? "idle" : m));
+      }, 2400);
+    }, 320);
   };
 
-  const quickQuestions =
-    lang === "es"
-      ? [
-          "¿Cómo empiezo desde cero?",
-          "Voy a pagar: ¿cómo me protege?",
-          "Voy a cobrar: ¿cómo aseguro mi pago?",
-          "¿Qué pasa si el cliente no responde?",
-          "¿Mis archivos se suben a internet?",
-          "¿Cuánto cuesta usar Aegis?",
-        ]
-      : [
-          "How do I start from scratch?",
-          "I'm paying: how am I protected?",
-          "I'm getting paid: how does it work?",
-          "What if the client doesn't reply?",
-          "Are my files uploaded online?",
-          "How much does Aegis cost?",
-        ];
+  const quickQuestions = es
+    ? [
+        "¿Cómo funciona Aegis?",
+        "¿Cuánto cuesta?",
+        "¿Mis archivos se suben?",
+        "¿Qué pasa si el cliente desaparece?",
+        "¿Qué es real en Stellar Testnet?",
+      ]
+    : [
+        "How does Aegis work?",
+        "How much does it cost?",
+        "Are my files uploaded?",
+        "What if the client disappears?",
+        "What is live on Stellar Testnet?",
+      ];
 
-  const advice = getScreenAdvice();
+  // Calculate smart tooltip placement for the spotlight card (zero horizontal overflow on 390px)
+  const spotlightCardLayout = useMemo(() => {
+    if (!spotRect || typeof window === "undefined") return null;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const cardW = Math.min(350, vw - 24);
+    const estCardH = 215;
+
+    const placeBelow = spotRect.top + spotRect.height + 16 + estCardH < vh - 12;
+    const top = placeBelow
+      ? Math.min(vh - estCardH - 12, spotRect.top + spotRect.height + 16)
+      : Math.max(74, spotRect.top - estCardH - 16);
+
+    const left = Math.max(12, Math.min(vw - cardW - 12, spotRect.left));
+    const arrowSide: "top" | "bottom" = placeBelow ? "top" : "bottom";
+    const arrowLeft = Math.max(
+      18,
+      Math.min(cardW - 36, spotRect.left + spotRect.width / 2 - left - 7)
+    );
+
+    return { top, left, arrowSide, arrowLeft };
+  }, [spotRect]);
+
+  const roleDef = user ? ROLE_DEFINITIONS[user.role] : null;
+  const activeMood: LumaMood = isThinking
+    ? "thinking"
+    : spotlightActive && currentSpotStep
+    ? currentSpotStep.mood
+    : guideOpen && mood === "idle"
+    ? "wave"
+    : mood;
 
   return (
     <>
-      {/* First-Visit Gentle Coach Bubble */}
-      <AnimatePresence>
-        {!guideOpen && showWelcomeNudge && (
-          <motion.div
-            initial={{ opacity: 0, y: 14, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.96 }}
-            className="vault-card fixed bottom-40 right-4 z-40 max-w-[300px] rounded-3xl border border-vault-cyan/45 p-4 shadow-2xl lg:bottom-24 lg:right-6"
+      {/* ====================================================================
+          SEÑALADOR VISUAL EN VIVO SOBRE CAMPOS (SOLO SI EL USUARIO ESTÁ LOGUEADO)
+          ==================================================================== */}
+      {isLoggedIn && spotlightActive && currentSpotStep && spotRect && spotlightCardLayout && (
+        <>
+          <div
+            className="luma-spotlight-ring no-print"
+            aria-hidden="true"
+            style={{
+              top: Math.max(4, spotRect.top - 6),
+              left: Math.max(4, spotRect.left - 6),
+              width: Math.min(window.innerWidth - 8, spotRect.width + 12),
+              height: spotRect.height + 12,
+            }}
           >
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs font-bold text-vault-cyan">
-                <Sparkles className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-                <span>
-                  {lang === "es"
-                    ? "¿Primera vez en Aegis?"
-                    : "First time on Aegis?"}
-                </span>
+            <span className="luma-spotlight-tag">
+              <Crosshair className="h-3 w-3" />
+              {es
+                ? `Luma · Paso ${Math.min(spotlightIndex + 1, visibleSteps.length)} de ${visibleSteps.length}`
+                : `Luma · Step ${Math.min(spotlightIndex + 1, visibleSteps.length)} of ${visibleSteps.length}`}
+            </span>
+          </div>
+
+          <aside
+            role="dialog"
+            aria-label={es ? "Guía paso a paso de Luma" : "Luma step-by-step guide"}
+            className="luma-spotlight-card no-print"
+            style={{
+              top: spotlightCardLayout.top,
+              left: spotlightCardLayout.left,
+            }}
+          >
+            <span
+              className="luma-spotlight-arrow"
+              data-side={spotlightCardLayout.arrowSide}
+              style={{ left: spotlightCardLayout.arrowLeft }}
+              aria-hidden="true"
+            />
+
+            <div className="flex items-start gap-3">
+              <LumaRobot size={50} mood={currentSpotStep.mood} />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-vault-primary-ink">
+                    Luma · {Math.min(spotlightIndex + 1, visibleSteps.length)} /{" "}
+                    {visibleSteps.length}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSpotlightActive(false);
+                      setMood("idle");
+                    }}
+                    aria-label={es ? "Cerrar guía visual" : "Close visual guide"}
+                    className="inline-flex h-7 w-7 items-center justify-center rounded border border-vault-border text-vault-muted hover:text-vault-text"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                <h3 className="mt-0.5 text-base font-bold leading-snug text-vault-text">
+                  {es ? currentSpotStep.titleEs : currentSpotStep.titleEn}
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-vault-muted">
+                  {es ? currentSpotStep.bodyEs : currentSpotStep.bodyEn}
+                </p>
+                {(currentSpotStep.hintEs || currentSpotStep.hintEn) && (
+                  <p className="mt-1.5 text-[11px] font-semibold text-vault-primary-ink">
+                    {es ? currentSpotStep.hintEs : currentSpotStep.hintEn}
+                  </p>
+                )}
               </div>
+            </div>
+
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-vault-border pt-2.5">
               <button
                 type="button"
-                onClick={dismissNudge}
-                aria-label="Cerrar sugerencia"
-                className="rounded-lg p-1 text-vault-muted hover:text-vault-text"
+                onClick={focusCurrentField}
+                className="inline-flex min-h-[34px] items-center gap-1 rounded border border-vault-border-strong bg-vault-elevated px-2.5 text-xs font-semibold text-vault-text hover:brightness-95"
               >
-                <X className="h-3.5 w-3.5" />
+                <Crosshair className="h-3.5 w-3.5" />
+                <span>{es ? "Escribir / enfocar" : "Focus field"}</span>
               </button>
+
+              <div className="flex items-center gap-1.5">
+                {spotlightIndex > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setSpotlightIndex((i) => Math.max(0, i - 1))}
+                    className="inline-flex min-h-[34px] items-center gap-1 rounded border border-vault-border-strong bg-vault-surface px-2.5 text-xs font-semibold text-vault-text hover:bg-vault-elevated"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    <span>{es ? "Atrás" : "Back"}</span>
+                  </button>
+                )}
+
+                {spotlightIndex < visibleSteps.length - 1 ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSpotlightIndex((i) =>
+                        Math.min(visibleSteps.length - 1, i + 1)
+                      )
+                    }
+                    className="inline-flex min-h-[34px] items-center gap-1 rounded bg-vault-primary px-3 text-xs font-bold text-vault-on-primary hover:brightness-105"
+                  >
+                    <span>{es ? "Siguiente" : "Next"}</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMood("celebrate");
+                      setSpotlightActive(false);
+                      setTimeout(() => setMood("idle"), 1600);
+                    }}
+                    className="inline-flex min-h-[34px] items-center gap-1 rounded bg-vault-primary px-3 text-xs font-bold text-vault-on-primary hover:brightness-105"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>{es ? "¡Listo!" : "Done!"}</span>
+                  </button>
+                )}
+              </div>
             </div>
-            <p className="mt-1.5 text-xs leading-relaxed text-vault-text">
-              {lang === "es"
-                ? "Soy tu asistente. Te explico todo sin palabras técnicas y te guío paso a paso de inicio a fin."
-                : "I'm your assistant. I explain everything in plain words and guide you step by step from start to finish."}
-            </p>
-            <button
-              type="button"
-              onClick={() => openGuide("steps")}
-              className="mt-3 inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-2xl bg-vault-primary px-3.5 py-2 text-xs font-bold text-vault-on-primary transition hover:brightness-105"
+          </aside>
+        </>
+      )}
+
+      {/* ====================================================================
+          LANZADOR FLOTANTE DE LUMA (EN TODA LA WEB · ESQUINA INFERIOR IZQUIERDA)
+          ==================================================================== */}
+      <div className="luma-dock no-print">
+        <AnimatePresence>
+          {showNudge && !guideOpen && !spotlightActive && isLoggedIn && (
+            <motion.div
+              initial={{ opacity: 0, y: 10, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.96 }}
+              className="luma-nudge"
             >
-              <span>
-                {lang === "es"
-                  ? "Sí, guíame paso a paso"
-                  : "Yes, guide me step by step"}
-              </span>
-              <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} />
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Persistent Floating Guide Bot Launcher Button */}
-      <button
-        type="button"
-        onClick={() => (guideOpen ? setGuideOpen(false) : openGuide("steps"))}
-        aria-label={
-          lang === "es"
-            ? "Abrir asistente guía paso a paso"
-            : "Open step-by-step guide assistant"
-        }
-        className="no-print fixed bottom-24 right-4 z-40 inline-flex min-h-[52px] items-center gap-2.5 rounded-full border border-vault-text/10 bg-vault-text px-4 py-3 text-xs font-bold text-vault-bg vault-overlay transition hover:scale-[1.02] active:scale-[0.98] lg:bottom-6 lg:right-6"
-      >
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-vault-bg/15">
-          {guideOpen ? (
-            <X className="h-4 w-4" strokeWidth={2} />
-          ) : (
-            <IconGuideConcierge size={22} />
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-xs leading-relaxed text-vault-text">
+                  <strong>{es ? "¡Hola! Soy Luma." : "Hi! I'm Luma."}</strong>{" "}
+                  {es
+                    ? "¿Te señalo paso a paso qué rellenar en esta pantalla?"
+                    : "Want me to point out what to fill step by step on this screen?"}
+                </p>
+                <button
+                  type="button"
+                  onClick={dismissNudge}
+                  aria-label={es ? "Cerrar aviso" : "Dismiss tip"}
+                  className="rounded p-1 text-vault-muted hover:text-vault-text"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              {visibleSteps.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => startSpotlightAt(0)}
+                  className="mt-2.5 inline-flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded bg-vault-primary px-3 text-xs font-bold text-vault-on-primary hover:brightness-105"
+                >
+                  <Crosshair className="h-3.5 w-3.5" />
+                  <span>
+                    {es ? "Sí, señálame qué hacer" : "Yes, show me step by step"}
+                  </span>
+                </button>
+              )}
+            </motion.div>
           )}
-        </span>
-        {/* Icon-only on phones so the pill does not cover content */}
-        <span className="hidden sm:inline">
-          {guideOpen
-            ? lang === "es"
-              ? "Cerrar guía"
-              : "Close guide"
-            : lang === "es"
-            ? "Asistente · Paso a paso"
-            : "Step-by-step Assistant"}
-        </span>
-      </button>
+        </AnimatePresence>
 
-      {/* Main Step-by-Step Interactive Guide Drawer / Panel */}
+        <button
+          type="button"
+          onClick={() => {
+            dismissNudge();
+            if (spotlightActive) {
+              setSpotlightActive(false);
+            }
+            setGuideOpen(!guideOpen);
+            setMood(!guideOpen ? "wave" : "idle");
+          }}
+          aria-expanded={guideOpen}
+          aria-label={
+            isLoggedIn
+              ? es
+                ? "Abrir Luma, guía paso a paso y preguntas"
+                : "Open Luma, step-by-step guide and Q&A"
+              : es
+              ? "Abrir Luma para hacer preguntas"
+              : "Open Luma to ask questions"
+          }
+          className="luma-launcher"
+        >
+          <LumaRobot size={40} mood={activeMood} />
+          <span className="flex flex-col items-start text-left leading-tight">
+            <span className="luma-launcher-badge">
+              <span className="luma-launcher-dot" aria-hidden="true" />
+              <span>
+                {isLoggedIn
+                  ? spotlightActive
+                    ? es
+                      ? "Señalando"
+                      : "Pointing"
+                    : es
+                    ? "Guía · Luma"
+                    : "Guide · Luma"
+                  : es
+                  ? "Preguntas · Luma"
+                  : "Q&A · Luma"}
+              </span>
+            </span>
+            <span className="luma-launcher-sub text-sm font-bold text-vault-text">
+              {isLoggedIn
+                ? es
+                  ? "¿Te guío aquí?"
+                  : "Guide me here"
+                : es
+                ? "¿Tienes dudas?"
+                : "Any questions?"}
+            </span>
+          </span>
+        </button>
+      </div>
+
+      {/* ====================================================================
+          PANEL DE LUMA (SOLO PREGUNTAS SI NO LOGUEADO · GUÍA + PREGUNTAS SI LOGUEADO)
+          ==================================================================== */}
       <AnimatePresence>
         {guideOpen && (
           <motion.aside
-            role="dialog"
-            aria-label={
-              lang === "es"
-                ? "Asistente guía paso a paso"
-                : "Step-by-step guide assistant"
-            }
-            initial={{ opacity: 0, y: 24, scale: 0.96 }}
+            initial={{ opacity: 0, y: 16, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 20, scale: 0.96 }}
-            transition={{ duration: 0.22 }}
-            className="no-print vault-card fixed bottom-40 right-3 left-3 z-50 flex max-h-[76vh] flex-col overflow-hidden rounded-3xl border border-vault-cyan/45 shadow-2xl sm:left-auto sm:right-6 sm:w-[420px] lg:bottom-24"
+            exit={{ opacity: 0, y: 14, scale: 0.97 }}
+            transition={{ duration: 0.2 }}
+            role="dialog"
+            aria-label={es ? "Asistente Luma de Aegis" : "Aegis Luma assistant"}
+            className="luma-panel no-print"
           >
-            {/* Bot Header */}
-            <div className="border-b border-vault-border bg-vault-elevated px-5 py-4">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-vault-cyan/35 bg-vault-cyan/15">
-                    <IconGuideConcierge size={26} />
+            {/* Cabecera del panel con Luma animado */}
+            <div className="flex items-center justify-between gap-2 border-b border-vault-border bg-vault-elevated px-4 py-3">
+              <div className="flex items-center gap-2.5">
+                <LumaRobot size={44} mood={activeMood} />
+                <div>
+                  <div className="flex items-center gap-1.5 text-sm font-bold text-vault-text">
+                    <span>Luma</span>
+                    <span className="rounded bg-vault-primary px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-vault-on-primary">
+                      {isLoggedIn
+                        ? es
+                          ? "Guía activa"
+                          : "Live guide"
+                        : es
+                        ? "Preguntas"
+                        : "Q&A"}
+                    </span>
                   </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h2 className="font-display text-base font-extrabold text-vault-text">
-                        {lang === "es"
-                          ? "Guía Aegis · Paso a Paso"
-                          : "Aegis Step-by-Step Guide"}
-                      </h2>
-                      <span className="h-2 w-2 rounded-full bg-vault-success" />
-                    </div>
-                    <p className="text-[11px] text-vault-muted">
-                      {lang === "es"
-                        ? "Te acompaño de inicio a fin en lenguaje claro"
-                        : "Walking you through from start to finish"}
-                    </p>
-                  </div>
+                  <p className="text-[11px] text-vault-muted">
+                    {isLoggedIn && roleDef
+                      ? `${es ? roleDef.shortEs : roleDef.shortEn} · ${screenTitle}`
+                      : es
+                      ? "Robot de ayuda Aegis · Respuestas claras"
+                      : "Aegis help robot · Plain answers"}
+                  </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setGuideOpen(false)}
-                  aria-label="Cerrar asistente"
-                  className="flex h-9 w-9 items-center justify-center rounded-xl text-vault-muted hover:bg-vault-elevated hover:text-vault-text"
-                >
-                  <X className="h-4 w-4" />
-                </button>
               </div>
 
-              {/* Mode Switcher Tabs */}
-              <div className="mt-3.5 grid grid-cols-2 gap-1.5 rounded-2xl border border-vault-border bg-vault-surface/90 p-1 text-xs">
+              <button
+                type="button"
+                onClick={() => {
+                  setGuideOpen(false);
+                  setMood("idle");
+                }}
+                aria-label={es ? "Cerrar Luma" : "Close Luma"}
+                className="inline-flex h-9 w-9 items-center justify-center rounded border border-vault-border bg-vault-surface text-vault-muted hover:text-vault-text"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Selector de pestañas SOLO para usuarios logueados */}
+            {isLoggedIn && (
+              <div className="grid grid-cols-2 border-b border-vault-border bg-vault-surface p-1 text-xs font-bold">
                 <button
                   type="button"
-                  onClick={() => setActiveTab("steps")}
-                  className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl px-2.5 font-bold transition ${
+                  onClick={() => {
+                    setActiveTab("steps");
+                    setMood("pointing");
+                  }}
+                  className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded transition ${
                     activeTab === "steps"
                       ? "bg-vault-text text-vault-bg"
                       : "text-vault-muted hover:text-vault-text"
                   }`}
                 >
-                  <Compass className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  <span>
-                    {lang === "es"
-                      ? `Ruta 1 → 5 (${completedCount}/5)`
-                      : `Steps 1 → 5 (${completedCount}/5)`}
-                  </span>
+                  <Compass className="h-3.5 w-3.5" />
+                  <span>{es ? "Guía paso a paso" : "Step-by-step"}</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => setActiveTab("chat")}
-                  className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl px-2.5 font-bold transition ${
+                  onClick={() => {
+                    setActiveTab("chat");
+                    setMood("curious");
+                  }}
+                  className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded transition ${
                     activeTab === "chat"
                       ? "bg-vault-text text-vault-bg"
                       : "text-vault-muted hover:text-vault-text"
                   }`}
                 >
-                  <MessageCircle className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  <span>
-                    {lang === "es" ? "Preguntar dudas" : "Ask questions"}
-                  </span>
+                  <MessageCircle className="h-3.5 w-3.5" />
+                  <span>{es ? "Preguntas" : "Questions"}</span>
                 </button>
-              </div>
-            </div>
-
-            {/* Live Current Screen Advice Strip */}
-            <div className="border-b border-vault-border bg-vault-elevated/65 px-5 py-3 text-xs">
-              <div className="flex items-center gap-1.5 font-bold text-vault-cyan">
-                <MapPin className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
-                <span>{lang === "es" ? advice.whereEs : advice.whereEn}</span>
-              </div>
-              <p className="mt-1 leading-relaxed text-vault-muted">
-                {lang === "es" ? advice.tipEs : advice.tipEn}
-              </p>
-            </div>
-
-            {/* TAB 1: 5-STEP END-TO-END INTERACTIVE JOURNEY */}
-            {activeTab === "steps" && (
-              <div className="flex-1 space-y-3 overflow-y-auto p-4">
-                {/* Progress Summary */}
-                <div className="rounded-2xl border border-vault-border bg-vault-elevated/45 p-3">
-                  <div className="flex items-center justify-between text-[11px] font-semibold">
-                    <span className="text-vault-muted">
-                      {lang === "es"
-                        ? "Tu recorrido completo en Aegis"
-                        : "Your complete Aegis walkthrough"}
-                    </span>
-                    <span className="text-vault-success">
-                      {completedCount} / 5{" "}
-                      {lang === "es" ? "listos" : "completed"}
-                    </span>
-                  </div>
-                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-vault-bg">
-                    <div
-                      style={{
-                        width: `${Math.max(10, (completedCount / 5) * 100)}%`,
-                      }}
-                      className="h-full rounded-full bg-vault-success transition-[width] duration-300 ease-out-strong"
-                    />
-                  </div>
-                </div>
-
-                {stepsList.map((st) => (
-                  <div
-                    key={st.num}
-                    className={`rounded-2xl border p-3.5 transition ${
-                      st.done
-                        ? "border-vault-success/35 bg-vault-success/[0.06]"
-                        : "border-vault-border bg-vault-elevated/35 hover:border-vault-border-strong"
-                    }`}
-                  >
-                    <div className="flex items-start gap-3">
-                      <div
-                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                          st.done
-                            ? "bg-vault-success text-vault-on-accent"
-                            : "bg-vault-elevated text-vault-cyan"
-                        }`}
-                      >
-                        {st.done ? (
-                          <CheckCircle2 className="h-4 w-4" strokeWidth={2.2} />
-                        ) : (
-                          st.num
-                        )}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="font-display text-sm font-extrabold text-vault-text">
-                          {lang === "es" ? st.titleEs : st.titleEn}
-                        </div>
-                        <p className="mt-1 text-xs leading-relaxed text-vault-muted">
-                          {lang === "es" ? st.descEs : st.descEn}
-                        </p>
-                        <button
-                          type="button"
-                          onClick={st.action}
-                          className={`mt-2.5 inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
-                            st.done
-                              ? "border border-vault-success/40 bg-vault-success/10 text-vault-success"
-                              : "bg-vault-primary text-vault-on-primary hover:brightness-105"
-                          }`}
-                        >
-                          <span>{lang === "es" ? st.ctaEs : st.ctaEn}</span>
-                          <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
               </div>
             )}
 
-            {/* TAB 2: CONVERSATIONAL Q&A CHAT + QUICK PILLS */}
-            {activeTab === "chat" && (
+            {/* ==============================================================
+                PESTAÑA 1 (SOLO LOGUEADOS): GUÍA VISUAL SEÑALANDO QUÉ RELLENAR
+                ============================================================== */}
+            {isLoggedIn && activeTab === "steps" ? (
+              <div className="flex-1 space-y-3 overflow-y-auto p-4 text-xs">
+                <div className="rounded border-l-2 border-vault-primary bg-vault-elevated p-3">
+                  <div className="font-bold text-vault-text">{screenTitle}</div>
+                  <p className="mt-1 leading-relaxed text-vault-muted">
+                    {visibleSteps.length > 0
+                      ? es
+                        ? `Detecté ${visibleSteps.length} puntos clave en esta pantalla. Pulsa el botón y te señalaré exactamente qué rellenar o pulsar.`
+                        : `I found ${visibleSteps.length} key items on this screen. Tap below and I will highlight exactly what to fill or click.`
+                      : es
+                      ? "Esta vista ya está lista. Elige a qué sección quieres ir y te acompaño paso a paso."
+                      : "This view is all set. Pick a section below and I'll guide you step by step."}
+                  </p>
+
+                  {visibleSteps.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => startSpotlightAt(0)}
+                      className="mt-3 inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded bg-vault-primary px-3.5 text-xs font-bold text-vault-on-primary hover:brightness-105"
+                    >
+                      <Crosshair className="h-4 w-4" />
+                      <span>
+                        {es
+                          ? "Señalar qué rellenar paso a paso"
+                          : "Point out fields step by step"}
+                      </span>
+                    </button>
+                  )}
+                </div>
+
+                {/* Lista interactiva: tocar cualquier paso señala ese elemento exacto */}
+                {visibleSteps.length > 0 && (
+                  <div className="space-y-2">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-vault-muted">
+                      {es
+                        ? "O elige un punto para señalarlo:"
+                        : "Or pick a step to highlight:"}
+                    </div>
+                    {visibleSteps.map((step, idx) => (
+                      <button
+                        key={step.id}
+                        type="button"
+                        onClick={() => startSpotlightAt(idx)}
+                        className="flex w-full items-start gap-2.5 rounded border border-vault-border bg-vault-surface p-2.5 text-left transition hover:border-vault-border-strong hover:bg-vault-elevated"
+                      >
+                        <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded bg-vault-elevated font-mono text-xs font-bold text-vault-text">
+                          {idx + 1}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-bold text-vault-text">
+                            {es ? step.titleEs : step.titleEn}
+                          </span>
+                          <span className="mt-0.5 block text-[11px] leading-snug text-vault-muted">
+                            {es ? step.bodyEs : step.bodyEn}
+                          </span>
+                        </span>
+                        <Crosshair className="mt-1 h-3.5 w-3.5 shrink-0 text-vault-primary-ink" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* Accesos directos por rol */}
+                <div className="border-t border-vault-border pt-3">
+                  <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-vault-muted">
+                    {es ? "Ir a otra pantalla con Luma:" : "Jump to another screen:"}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {userRole !== "arbiter" && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setGuideOpen(false);
+                          router.push("/vaults/new");
+                        }}
+                        className="rounded border border-vault-border-strong bg-vault-surface px-2.5 py-1.5 text-[11px] font-semibold text-vault-text hover:bg-vault-elevated"
+                      >
+                        {es ? "+ Crear acuerdo" : "+ Create agreement"}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setGuideOpen(false);
+                        router.push("/dashboard");
+                      }}
+                      className="rounded border border-vault-border-strong bg-vault-surface px-2.5 py-1.5 text-[11px] font-semibold text-vault-text hover:bg-vault-elevated"
+                    >
+                      {es ? "Acuerdos" : "Agreements"}
+                    </button>
+                    {userRole === "arbiter" && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setGuideOpen(false);
+                          router.push("/arbiter");
+                        }}
+                        className="rounded border border-vault-border-strong bg-vault-surface px-2.5 py-1.5 text-[11px] font-semibold text-vault-text hover:bg-vault-elevated"
+                      >
+                        {es ? "Mesa arbitral" : "Arbiter desk"}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setGuideOpen(false);
+                        router.push("/verify");
+                      }}
+                      className="rounded border border-vault-border-strong bg-vault-surface px-2.5 py-1.5 text-[11px] font-semibold text-vault-text hover:bg-vault-elevated"
+                    >
+                      {es ? "Verificar SHA-256" : "Verify SHA-256"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setGuideOpen(false);
+                        router.push("/testnet");
+                      }}
+                      className="rounded border border-vault-border-strong bg-vault-surface px-2.5 py-1.5 text-[11px] font-semibold text-vault-text hover:bg-vault-elevated"
+                    >
+                      Testnet RPC
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              /* ==============================================================
+                 PESTAÑA DE PREGUNTAS (ÚNICA VISTA SI NO ESTÁ LOGUEADO)
+                 ============================================================== */
               <div className="flex flex-1 flex-col overflow-hidden">
-                <div className="flex-1 space-y-3 overflow-y-auto p-4">
-                  {messages.map((msg) => (
+                {!isLoggedIn && (
+                  <div className="flex items-center justify-between gap-2 border-b border-vault-border bg-vault-elevated/70 px-3.5 py-2 text-[11px] text-vault-muted">
+                    <span>
+                      {es
+                        ? "Modo preguntas · Inicia sesión para activar la guía que señala cada campo."
+                        : "Q&A mode · Sign in to unlock the visual field-pointing guide."}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setGuideOpen(false);
+                        router.push("/login");
+                      }}
+                      className="inline-flex shrink-0 items-center gap-1 rounded border border-vault-border-strong bg-vault-surface px-2 py-1 font-bold text-vault-text hover:bg-vault-elevated"
+                    >
+                      <LogIn className="h-3 w-3" />
+                      <span>{es ? "Entrar" : "Sign in"}</span>
+                    </button>
+                  </div>
+                )}
+
+                <div className="flex-1 space-y-2.5 overflow-y-auto p-4 text-xs">
+                  {messages.map((m) => (
                     <div
-                      key={msg.id}
-                      className={`flex flex-col ${
-                        msg.sender === "user" ? "items-end" : "items-start"
+                      key={m.id}
+                      className={`flex ${
+                        m.sender === "user" ? "justify-end" : "justify-start"
                       }`}
                     >
                       <div
-                        className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${
-                          msg.sender === "user"
-                            ? "bg-vault-text font-medium text-vault-bg"
-                            : "border border-vault-border bg-vault-elevated/80 text-vault-text"
+                        className={`max-w-[88%] rounded px-3.5 py-2.5 leading-relaxed ${
+                          m.sender === "user"
+                            ? "bg-vault-primary font-medium text-vault-on-primary"
+                            : "border border-vault-border bg-vault-elevated text-vault-text"
                         }`}
                       >
-                        <p>{msg.text}</p>
-                        {msg.action && (
+                        <p>{m.text}</p>
+                        {m.action && (
                           <button
                             type="button"
-                            onClick={msg.action.onClick}
-                            className="mt-2.5 inline-flex min-h-[34px] items-center gap-1 rounded-xl bg-vault-cyan/15 px-3 py-1.5 font-bold text-vault-cyan transition hover:bg-vault-cyan/25"
+                            onClick={m.action.onClick}
+                            className="mt-2 inline-flex min-h-[32px] items-center gap-1 rounded bg-vault-surface px-2.5 py-1 text-[11px] font-bold text-vault-text underline underline-offset-4 hover:bg-vault-bg"
                           >
                             <span>
-                              {lang === "es"
-                                ? msg.action.labelEs
-                                : msg.action.labelEn}
+                              {es ? m.action.labelEs : m.action.labelEn}
                             </span>
+                            <ArrowRight className="h-3 w-3" />
                           </button>
                         )}
                       </div>
                     </div>
                   ))}
-
-                  {/* Quick One-Tap Questions */}
-                  <div className="pt-1">
-                    <div className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold text-vault-muted">
-                      <HelpCircle className="h-3.5 w-3.5" />
+                  {isThinking && (
+                    <div className="flex items-center gap-2 text-[11px] text-vault-muted">
+                      <LumaRobot size={26} mood="thinking" />
                       <span>
-                        {lang === "es"
-                          ? "Toca una pregunta frecuente:"
-                          : "Tap a common question:"}
+                        {es ? "Luma está respondiendo…" : "Luma is typing…"}
                       </span>
                     </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {quickQuestions.map((qq) => (
-                        <button
-                          key={qq}
-                          type="button"
-                          onClick={() => askQuestion(qq)}
-                          className="rounded-xl border border-vault-border bg-vault-surface px-2.5 py-1.5 text-left text-[11px] font-medium text-vault-text transition hover:border-vault-cyan hover:text-vault-cyan"
-                        >
-                          {qq}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                  )}
                   <div ref={chatEndRef} />
                 </div>
 
-                {/* Chat Text Input */}
+                {/* Preguntas rápidas */}
+                <div className="border-t border-vault-border bg-vault-surface px-3 py-2">
+                  <div className="mb-1.5 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-vault-muted">
+                    <HelpCircle className="h-3 w-3" />
+                    <span>{es ? "Preguntas frecuentes:" : "Quick questions:"}</span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {quickQuestions.map((q) => (
+                      <button
+                        key={q}
+                        type="button"
+                        onClick={() => handleAsk(q)}
+                        className="rounded border border-vault-border bg-vault-elevated px-2 py-1 text-[11px] font-medium text-vault-text transition hover:border-vault-border-strong"
+                      >
+                        {q}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Campo para escribir pregunta */}
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
-                    askQuestion(inputText);
+                    handleAsk(inputText);
                   }}
                   className="flex items-center gap-2 border-t border-vault-border bg-vault-surface p-3"
                 >
@@ -952,18 +1136,18 @@ export default function AegisGuideBot() {
                     value={inputText}
                     onChange={(e) => setInputText(e.target.value)}
                     placeholder={
-                      lang === "es"
-                        ? "Escribe tu pregunta aquí..."
-                        : "Type your question here..."
+                      es
+                        ? "Pregúntale a Luma cualquier duda…"
+                        : "Ask Luma anything about Aegis…"
                     }
-                    className="min-h-[42px] flex-1 rounded-xl border border-vault-border bg-vault-elevated px-3 text-xs text-vault-text placeholder-vault-muted"
+                    className="min-h-[42px] flex-1 rounded border border-vault-border-strong bg-vault-bg px-3 text-xs text-vault-text placeholder-vault-muted"
                   />
                   <button
                     type="submit"
-                    aria-label={lang === "es" ? "Enviar pregunta" : "Send"}
-                    className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl bg-vault-primary text-vault-on-primary transition hover:brightness-105"
+                    aria-label={es ? "Enviar pregunta" : "Send question"}
+                    className="inline-flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded bg-vault-primary text-vault-on-primary hover:brightness-105"
                   >
-                    <Send className="h-4 w-4" strokeWidth={1.75} />
+                    <Send className="h-4 w-4" />
                   </button>
                 </form>
               </div>

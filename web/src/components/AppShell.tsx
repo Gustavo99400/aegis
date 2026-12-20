@@ -25,7 +25,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth();
   const {
     hydrated,
-    guideOpen,
     isOfflineSimulated,
     setIsOfflineSimulated,
     toasts,
@@ -58,7 +57,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const es = lang === "es";
   const enPortada = pathname === "/";
   const enAcceso = pathname === "/login" || pathname === "/register";
-  const enProducto = /^\/(dashboard|history|vaults|arbiter)(\/|$)/.test(pathname);
   const marco = enPortada ? "marco" : enAcceso ? "marco acotado" : "marco interior";
 
   // La navegación depende de la sesión; lo menos usado vive en el menú Cuenta.
@@ -265,8 +263,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </AnimatePresence>
       </div>
 
-      {/* Guía paso a paso. En la portada y el acceso solo sigue si ya estaba abierta */}
-      {!enProducto && (!(enPortada || enAcceso) || guideOpen) && <AegisGuideBot />}
+      {/* Luma: aparece en toda la web (solo preguntas sin sesión; guía visual paso a paso al iniciar sesión) */}
+      <AegisGuideBot />
 
       {/* Global Modals */}
       <WalletModal />
