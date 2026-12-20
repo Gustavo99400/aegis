@@ -81,10 +81,16 @@ export default function AegisGuideBot() {
     SpotlightTourStep[]
   >([]);
   const [spotRect, setSpotRect] = useState<SpotlightRect | null>(null);
+  const [cardSize, setCardSize] = useState<{ width: number; height: number }>({
+    width: 344,
+    height: 236,
+  });
   const [domTick, setDomTick] = useState(0);
   const sessionHydratedRef = useRef(false);
   const lastStepKeyRef = useRef("");
   const lastScrolledStepKeyRef = useRef("");
+  const cardRef = useRef<HTMLElement | null>(null);
+  const cardHeightRef = useRef(236);
 
   const chatEndRef = useRef<HTMLDivElement | null>(null);
 
@@ -314,21 +320,47 @@ export default function AegisGuideBot() {
 
     setMood(currentSpotStep.mood);
 
-    const updateRect = (scrollIntoCenter = false) => {
+    const updateRect = (scrollIntoViewSmart = false) => {
       const el = findVisibleElement(currentSpotStep.selector);
       if (!el) {
         setSpotRect(null);
         return;
       }
-      if (scrollIntoCenter) {
+      if (scrollIntoViewSmart) {
         const reduced = window.matchMedia(
           "(prefers-reduced-motion: reduce)"
         ).matches;
-        el.scrollIntoView({
-          behavior: reduced ? "auto" : "smooth",
-          block: "center",
-          inline: "nearest",
-        });
+        const r0 = el.getBoundingClientRect();
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const estW = Math.min(350, vw - 24);
+        const estH = Math.max(cardHeightRef.current, 236);
+        const fitsHorizontallyOnSide =
+          r0.left - 24 >= estW + 12 || vw - r0.right - 24 >= estW + 12;
+
+        // Si el elemento es ancho y relativamente alto, alinéalo cerca de la parte superior
+        // para dejar todo el espacio vertical libre debajo para la tarjeta de Luma (sin taparlo)
+        if (!fitsHorizontallyOnSide && r0.height > vh * 0.32) {
+          const targetTop = Math.max(
+            0,
+            window.scrollY + r0.top - 96
+          );
+          window.scrollTo({
+            top: targetTop,
+            behavior: reduced ? "auto" : "smooth",
+          });
+        } else {
+          // Para elementos normales o que caben lateralmente, asegura que quede cómodo en pantalla
+          const desiredTop =
+            r0.height + estH + 140 <= vh
+              ? Math.max(96, Math.round((vh - r0.height - estH - 36) / 2))
+              : Math.max(96, Math.round((vh - r0.height) / 2));
+          const targetTop = Math.max(0, window.scrollY + r0.top - desiredTop);
+          window.scrollTo({
+            top: targetTop,
+            behavior: reduced ? "auto" : "smooth",
+          });
+        }
       }
       const r = el.getBoundingClientRect();
       setSpotRect({
@@ -650,28 +682,206 @@ export default function AegisGuideBot() {
         "What is live on Stellar Testnet?",
       ];
 
-  // Calculate smart tooltip placement for the spotlight card (zero horizontal overflow on 390px)
+  // Measure real rendered spotlight card dimensions so placement never overlaps the highlight frame
+  useEffect(() => {
+    const node = cardRef.current;
+    if (!node || !spotlightActive || !currentSpotStep) return;
+    const syncSize = () => {
+      const r = node.getBoundingClientRect();
+      if (r.width > 40 && r.height > 40) {
+        cardHeightRef.current = Math.ceil(r.height);
+        setCardSize((prev) =>
+          Math.abs(prev.width - r.width) > 2 || Math.abs(prev.height - r.height) > 2
+            ? { width: Math.ceil(r.width), height: Math.ceil(r.height) }
+            : prev
+        );
+      }
+    };
+    syncSize();
+    const obs = new ResizeObserver(syncSize);
+    obs.observe(node);
+    return () => obs.disconnect();
+  }, [spotlightActive, currentSpotStep, es, effectiveSpotlightMode]);
+
+  // Calculate 4-side collision-free placement so Luma's card ALWAYS sits outside the highlight frame
   const spotlightCardLayout = useMemo(() => {
     if (!spotRect || typeof window === "undefined") return null;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const cardW = Math.min(350, vw - 24);
-    const estCardH = 215;
+    const margin = 12;
+    const safeTop = 74;
+    const cardW = Math.min(350, vw - margin * 2, cardSize.width || 344);
+    const cardH = Math.min(vh - safeTop - margin, Math.max(160, cardSize.height || 236));
 
-    const placeBelow = spotRect.top + spotRect.height + 16 + estCardH < vh - 12;
-    const top = placeBelow
-      ? Math.min(vh - estCardH - 12, spotRect.top + spotRect.height + 16)
-      : Math.max(74, spotRect.top - estCardH - 16);
+    // Exact rendered bounds of .luma-spotlight-ring
+    const ringTop = Math.max(4, spotRect.top - 6);
+    const ringLeft = Math.max(4, spotRect.left - 6);
+    const ringW = Math.min(vw - 8, spotRect.width + 12);
+    const ringH = spotRect.height + 12;
+    const ringRight = ringLeft + ringW;
+    const ringBottom = ringTop + ringH;
 
-    const left = Math.max(12, Math.min(vw - cardW - 12, spotRect.left));
-    const arrowSide: "top" | "bottom" = placeBelow ? "top" : "bottom";
-    const arrowLeft = Math.max(
-      18,
-      Math.min(cardW - 36, spotRect.left + spotRect.width / 2 - left - 7)
-    );
+    // Forbidden zone: ring + outer pulse halo (8px) + top pill tag (22px above ring)
+    const forbid = {
+      left: ringLeft - 8,
+      right: ringRight + 8,
+      top: ringTop - 22,
+      bottom: ringBottom + 8,
+    };
 
-    return { top, left, arrowSide, arrowLeft };
-  }, [spotRect]);
+    const clamp = (val: number, min: number, max: number) =>
+      max <= min ? min : Math.max(min, Math.min(max, val));
+
+    const gap = 14;
+    const centerX = ringLeft + ringW / 2;
+    const centerY = ringTop + ringH / 2;
+
+    type Candidate = {
+      side: "bottom" | "top" | "right" | "left";
+      arrowSide: "top" | "bottom" | "left" | "right";
+      top: number;
+      left: number;
+      fitsViewport: boolean;
+      overlapArea: number;
+    };
+
+    const calcOverlap = (top: number, left: number) => {
+      const ox = Math.max(
+        0,
+        Math.min(left + cardW, forbid.right) - Math.max(left, forbid.left)
+      );
+      const oy = Math.max(
+        0,
+        Math.min(top + cardH, forbid.bottom) - Math.max(top, forbid.top)
+      );
+      return ox * oy;
+    };
+
+    const makeCandidate = (side: Candidate["side"]): Candidate => {
+      if (side === "bottom") {
+        const rawTop = forbid.bottom + gap;
+        const left = clamp(centerX - cardW / 2, margin, vw - cardW - margin);
+        const fits = rawTop + cardH <= vh - margin;
+        const top = fits ? rawTop : clamp(rawTop, safeTop, vh - cardH - margin);
+        return {
+          side,
+          arrowSide: "top",
+          top,
+          left,
+          fitsViewport: fits,
+          overlapArea: calcOverlap(top, left),
+        };
+      }
+      if (side === "top") {
+        const rawTop = forbid.top - cardH - gap;
+        const left = clamp(centerX - cardW / 2, margin, vw - cardW - margin);
+        const fits = rawTop >= safeTop;
+        const top = fits ? rawTop : clamp(rawTop, safeTop, vh - cardH - margin);
+        return {
+          side,
+          arrowSide: "bottom",
+          top,
+          left,
+          fitsViewport: fits,
+          overlapArea: calcOverlap(top, left),
+        };
+      }
+      if (side === "right") {
+        const rawLeft = forbid.right + gap;
+        const top = clamp(centerY - cardH / 2, safeTop, vh - cardH - margin);
+        const fits = rawLeft + cardW <= vw - margin;
+        const left = fits ? rawLeft : clamp(rawLeft, margin, vw - cardW - margin);
+        return {
+          side,
+          arrowSide: "left",
+          top,
+          left,
+          fitsViewport: fits,
+          overlapArea: calcOverlap(top, left),
+        };
+      }
+      // left
+      const rawLeft = forbid.left - cardW - gap;
+      const top = clamp(centerY - cardH / 2, safeTop, vh - cardH - margin);
+      const fits = rawLeft >= margin;
+      const left = fits ? rawLeft : clamp(rawLeft, margin, vw - cardW - margin);
+      return {
+        side,
+        arrowSide: "right",
+        top,
+        left,
+        fitsViewport: fits,
+        overlapArea: calcOverlap(top, left),
+      };
+    };
+
+    // Prefer lateral placement for tall or side-rail elements, vertical for regular inputs/buttons
+    const order: Candidate["side"][] =
+      ringH > vh * 0.4 || ringW < vw * 0.36
+        ? ["right", "left", "bottom", "top"]
+        : ["bottom", "top", "right", "left"];
+
+    const candidates = order.map(makeCandidate);
+
+    // 1) First choice: strictly fits inside viewport AND has zero overlap with the ring
+    let chosen =
+      candidates.find((c) => c.fitsViewport && c.overlapArea === 0) ||
+      // 2) Second choice: zero overlap even if slightly tight against viewport edge
+      candidates.find((c) => c.overlapArea === 0) ||
+      // 3) Fallback on tiny mobile screens with giant blocks: smallest overlap area
+      candidates.reduce((best, cur) =>
+        cur.overlapArea < best.overlapArea ? cur : best
+      );
+
+    // Extra safeguard: if chosen still overlapped (giant element in small viewport),
+    // try pinning card to whichever viewport edge has the largest free strip outside the ring
+    if (chosen.overlapArea > 0) {
+      const freeBelow = vh - forbid.bottom;
+      const freeAbove = forbid.top - safeTop;
+      const freeRight = vw - forbid.right;
+      const freeLeft = forbid.left;
+      const maxFree = Math.max(freeBelow, freeAbove, freeRight, freeLeft);
+      if (maxFree === freeRight && freeRight > 120) {
+        chosen = {
+          ...chosen,
+          arrowSide: "left",
+          left: Math.min(vw - cardW - margin, forbid.right + gap),
+        };
+      } else if (maxFree === freeLeft && freeLeft > 120) {
+        chosen = {
+          ...chosen,
+          arrowSide: "right",
+          left: Math.max(margin, forbid.left - cardW - gap),
+        };
+      } else if (maxFree === freeBelow) {
+        chosen = {
+          ...chosen,
+          arrowSide: "top",
+          top: Math.max(safeTop, vh - cardH - margin),
+        };
+      } else {
+        chosen = {
+          ...chosen,
+          arrowSide: "bottom",
+          top: safeTop,
+        };
+      }
+    }
+
+    const isHorizontalArrow =
+      chosen.arrowSide === "left" || chosen.arrowSide === "right";
+    const arrowOffset = isHorizontalArrow
+      ? clamp(centerY - chosen.top - 7, 20, cardH - 34)
+      : clamp(centerX - chosen.left - 7, 20, cardW - 34);
+
+    return {
+      top: Math.round(chosen.top),
+      left: Math.round(chosen.left),
+      arrowSide: chosen.arrowSide,
+      arrowOffset: Math.round(arrowOffset),
+      isHorizontalArrow,
+    };
+  }, [spotRect, cardSize]);
 
   const roleDef = user ? ROLE_DEFINITIONS[user.role] : null;
   const activeMood: LumaMood = isThinking
@@ -717,6 +927,7 @@ export default function AegisGuideBot() {
           </div>
 
           <aside
+            ref={cardRef}
             role="dialog"
             aria-label={
               effectiveSpotlightMode === "summaries"
@@ -737,7 +948,11 @@ export default function AegisGuideBot() {
             <span
               className="luma-spotlight-arrow"
               data-side={spotlightCardLayout.arrowSide}
-              style={{ left: spotlightCardLayout.arrowLeft }}
+              style={
+                spotlightCardLayout.isHorizontalArrow
+                  ? { top: spotlightCardLayout.arrowOffset }
+                  : { left: spotlightCardLayout.arrowOffset }
+              }
               aria-hidden="true"
             />
 

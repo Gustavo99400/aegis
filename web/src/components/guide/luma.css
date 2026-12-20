@@ -360,6 +360,18 @@
   transform: rotate(225deg);
 }
 
+.luma-spotlight-arrow[data-side="left"] {
+  left: -9px;
+  top: 28px;
+  transform: rotate(-45deg);
+}
+
+.luma-spotlight-arrow[data-side="right"] {
+  right: -9px;
+  top: 28px;
+  transform: rotate(135deg);
+}
+
 @keyframes luma-ring-pulse {
   0%, 100% {
     box-shadow:

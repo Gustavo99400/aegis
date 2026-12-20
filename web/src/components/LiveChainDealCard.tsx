@@ -84,7 +84,10 @@ export default function LiveChainDealCard({
 
   return (
     <div className="min-w-0 rounded border border-vault-border-strong bg-vault-surface p-4 sm:p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div
+        data-tour="live-deal-header"
+        className="flex flex-wrap items-start justify-between gap-3"
+      >
         <div className="min-w-0">
           <div className="inline-flex items-center gap-2 rounded border border-vault-border-strong bg-vault-elevated px-2.5 py-1 font-mono text-xs font-semibold text-vault-text">
             <Radio className="h-3.5 w-3.5 text-vault-primary" />
@@ -193,7 +196,10 @@ export default function LiveChainDealCard({
 
       {data && !error && (
         <div className="mt-4 space-y-3">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div
+            data-tour="live-deal-metrics"
+            className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
+          >
             <div className="min-w-0 rounded border border-vault-border bg-vault-elevated p-3 text-sm">
               <div className="text-xs text-vault-muted">
                 {lang === "es" ? "Título en cadena" : "On-chain title"}

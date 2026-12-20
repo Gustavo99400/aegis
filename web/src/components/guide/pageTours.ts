@@ -593,7 +593,7 @@ export function getTourStepsForRoute(
       },
       {
         id: "tn-live",
-        selector: "main section",
+        selector: "[data-tour='live-deal-header'], main section",
         mood: "pointing",
         titleEs: "Explora Deal #1 y Deal #2 en vivo en cadena",
         titleEn: "Inspect live on-chain Deal #1 & Deal #2",
@@ -930,14 +930,14 @@ export function getSummaryStepsForRoute(
       },
       {
         id: "sum-tn-card",
-        selector: "main section",
+        selector: "[data-tour='live-deal-metrics'], [data-tour='live-deal-header']",
         mood: "pointing",
         titleEs: "Resumen en cadena de AegisCore::get_deal()",
         titleEn: "On-chain AegisCore::get_deal() summary",
         bodyEs:
-          "Resume los datos leídos directamente del contrato en Testnet: estado del acuerdo, monto total, monto liberado, plazo de auto-liberación y si la prueba ZK fue verificada.",
+          "Resume los datos leídos directamente del contrato en Testnet: título en cadena, estado del acuerdo, total/liquidado y ventana anti-silencio.",
         bodyEn:
-          "Summarizes live data read directly from the Testnet contract: deal status, total amount, released amount, auto-release window, and whether the ZK proof passed.",
+          "Summarizes live data read directly from the Testnet contract: on-chain title, deal status, total/settled amount, and auto-release window.",
       },
     ];
   }
