@@ -72,9 +72,12 @@
 .portada{--ancho:1280px;--x:calc(var(--margen) + 72px);--col:calc(var(--margen) + 200px)}
 #portada .viajera i::before,#portada .viajera.suelta i::before{transform:none}
 #portada .viajera.suelta i::before{box-shadow:0 0 0 3px var(--papel)}
+#portada .viajera.en-lila i::before{box-shadow:0 0 0 3px var(--lila)}
 #portada .viajera.blanca i::before{background:#fff;box-shadow:0 0 0 3px var(--grana)}
+#portada .viajera.en-parada i::before{transform:scale(.86)}
 #portada .parada{--r:calc(var(--moneda)/2 + 5px)}
 #portada .parada.pasada::before{background:var(--fondo,var(--papel))}
+#portada .parada.activa::before{border-color:var(--trazo)}
 #portada p{max-width:60ch}
 #portada .tramo>.centro{padding-block:clamp(40px,5vw,64px)}
 #portada .entrada{margin-top:10px;font-size:18px}
@@ -270,4 +273,31 @@
 .portada:not(.viva) :is(.viajera,#repetir,.toca){display:none}
 .portada .tramo{scroll-margin-top:0}
 .portada button{font-family:inherit}
-@media (prefers-reduced-motion:reduce){.portada :is(.toca,#repetir){display:none}}
+/* Botón flotante de avance por tramos (fiel a La Pinza) */
+.portada .guia-salto{position:fixed;right:clamp(16px,3vw,36px);bottom:clamp(16px,3vw,28px);z-index:40;display:inline-flex;align-items:stretch;gap:8px;font-variant-numeric:tabular-nums}
+.portada .guia-salto [hidden]{display:none!important}
+.portada .guia-salto button{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;border:2px solid var(--tinta);border-radius:4px;background:var(--superficie);color:var(--tinta);font:600 15px/1.2 var(--font-chivo),Arial,sans-serif;cursor:pointer;box-shadow:0 10px 26px -12px rgba(38,10,27,.35);transition:background-color 160ms,border-color 160ms,transform 140ms,color 160ms}
+.dark .portada .guia-salto button{box-shadow:0 12px 30px -10px rgba(0,0,0,.72)}
+.portada .guia-salto button:hover{background:var(--vault-elevated);transform:translateY(-1px)}
+.portada .guia-salto button:active{transform:translateY(1px)}
+.portada .guia-salto button:focus-visible{outline:3px solid var(--grana);outline-offset:3px}
+.portada .guia-salto .salto-subir{width:48px;padding:0}
+.portada .guia-salto .salto-sig{padding:8px 14px 8px 16px}
+.portada .guia-salto .salto-meta{display:flex;flex-direction:column;align-items:flex-start;text-align:left;line-height:1.15}
+.portada .guia-salto .salto-paso{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--suave)}
+.portada .guia-salto .salto-punto{width:8px;height:8px;border-radius:50%;background:var(--grana);display:inline-block}
+.portada .guia-salto .salto-destino{font-size:15px;font-weight:700;color:var(--tinta);white-space:nowrap}
+.portada .guia-salto .salto-flecha{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--grana);color:#fff;flex-shrink:0}
+.portada .guia-salto .salto-flecha svg{width:16px;height:16px;animation:p-salto-baja 1.8s ease-in-out infinite}
+.portada .guia-salto[data-fin="true"] .salto-flecha svg{animation:none;transform:rotate(180deg)}
+@keyframes p-salto-baja{0%,100%{transform:translateY(-1.5px)}50%{transform:translateY(2px)}}
+@media (max-width:600px){
+  .portada .guia-salto{right:12px;bottom:12px;gap:6px}
+  .portada .guia-salto button{min-height:44px}
+  .portada .guia-salto .salto-subir{width:44px}
+  .portada .guia-salto .salto-sig{padding:6px 10px 6px 12px;gap:8px}
+  .portada .guia-salto .salto-destino{font-size:13px;max-width:128px;overflow:hidden;text-overflow:ellipsis}
+  .portada .guia-salto .salto-flecha{width:24px;height:24px}
+}
+@media print{.portada .guia-salto{display:none!important}}
+@media (prefers-reduced-motion:reduce){.portada :is(.toca,#repetir){display:none}.portada .guia-salto .salto-flecha svg{animation:none}}
