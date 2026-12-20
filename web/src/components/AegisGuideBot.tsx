@@ -502,8 +502,8 @@ export default function AegisGuideBot() {
       mood: "curious",
       text: isLoggedIn
         ? es
-          ? "Puedo ayudarte con comisiones (0,5 %), privacidad SHA-256, plazos anti-silencio, disputas o Stellar Testnet. Si quieres que te muestre qué rellenar aquí mismo, cambia a la pestaña «Guía aquí» y pulsa «Señalar qué rellenar»."
-          : "I can help with fees (0.5%), SHA-256 privacy, review deadlines, disputes, or Stellar Testnet. To see what to fill on this screen, switch to the 'Guide here' tab and tap 'Point out fields'."
+          ? "Puedo ayudarte con comisiones (0,5 %), privacidad SHA-256, plazos anti-silencio, disputas o Stellar Testnet. Si quieres que te muestre qué hacer aquí mismo, cambia a la pestaña «Guía paso a paso» y pulsa «Guíame en esta pantalla»."
+          : "I can help with fees (0.5%), SHA-256 privacy, review deadlines, disputes, or Stellar Testnet. To see what to do on this screen, switch to the 'Step-by-step' tab and tap 'Guide me on this screen'."
         : es
         ? "Puedo responder tus dudas sobre cómo funciona Aegis, la comisión propuesta del 0,5 %, la privacidad de archivos SHA-256, los plazos de revisión, las disputas y los contratos en Stellar Testnet. ¿Sobre cuál de esos temas te gustaría saber más?"
         : "I can answer questions about how Aegis works, the proposed 0.5% fee, SHA-256 file privacy, review deadlines, disputes, and our Stellar Testnet contracts. Which topic would you like to ask about?",
@@ -756,7 +756,7 @@ export default function AegisGuideBot() {
                 >
                   <Crosshair className="h-3.5 w-3.5" />
                   <span>
-                    {es ? "Sí, señálame qué hacer" : "Yes, show me step by step"}
+                    {es ? "Guíame en esta pantalla" : "Guide me on this screen"}
                   </span>
                 </button>
               )}
@@ -933,8 +933,8 @@ export default function AegisGuideBot() {
                       <Crosshair className="h-4 w-4" />
                       <span>
                         {es
-                          ? "Señalar qué rellenar paso a paso"
-                          : "Point out fields step by step"}
+                          ? "Guíame en esta pantalla"
+                          : "Guide me on this screen"}
                       </span>
                     </button>
                   )}
