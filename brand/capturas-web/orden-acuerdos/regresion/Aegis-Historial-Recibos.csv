@@ -1,0 +1,3 @@
+Mode,ID,Vault,Milestone,Type,Amount,Currency,Protocol_Fee,Network_Fee_XLM,Reference_Seconds,Ledger,Tx_Hash,Timestamp
+"Simulation","TX-8911","<b>Acuerdo de revisión</b>","Prototipo y archivos finales","proof_anchored","250","XLM","0","No network transaction","4.4","54912797","SIM-2005f9c5558b11ceb1358eb26687d3f381949e7427847b18ba29b1915d31b7ec","2026-12-20T21:38:50.206Z"
+"Simulation","TX-8909","<b>Acuerdo de revisión</b>","Fondeo completo (2 hitos)","funding","500","XLM","0","No network transaction","4.7","54905435","SIM-f07d869a95b3a5f38fcd560802c97fa0a61db0681de7e2aaf98c319d783d3548","2026-12-20T21:38:48.995Z"

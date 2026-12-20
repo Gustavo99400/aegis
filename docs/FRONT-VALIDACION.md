@@ -70,3 +70,7 @@ La web sigue siendo una simulación local. Los pagos, repartos, carteras y regis
 La matriz visual usa Chromium: no se comprobó Safari ni un dispositivo móvil físico. El HTML descargado usa Chivo si está disponible y Arial como alternativa. Los textos de los acuerdos de ejemplo y las otras pantallas, como Ajustes y el verificador, no forman parte de este rediseño.
 
 El estado y los informes antiguos de Nox no se sobrescribieron: este documento registra el trabajo completado en la sesión de Codex, sin volver a lanzar las tareas antiguas.
+
+## Revisión posterior de cabecera y Acuerdos
+
+La cabecera y Acuerdos tienen una revisión posterior con el registro vanguardista solicitado: perfil a la derecha, controles de icono e índice de estados sobre Lila. El [informe de esa revisión](FRONT-CABECERA-ACUERDOS.md) contiene el criterio vigente, las capturas y las comprobaciones específicas.
