@@ -2,83 +2,198 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import {
-  Eye,
-  EyeOff,
-  Check,
-  ArrowRight,
-  Fingerprint,
-  Briefcase,
-  Building2,
-  Scale,
-  AlertCircle,
-  KeyRound,
-  UserPlus,
-} from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { useLanguage } from "@/context/LanguageContext";
+import { useLanguage, type Lang } from "@/context/LanguageContext";
 import { useMockVaults } from "@/context/MockVaultContext";
-import {
-  DEMO_ACCOUNTS,
-  ROLE_DEFINITIONS,
-  type UserRole,
-} from "@/lib/auth";
-import AegisLogo from "@/components/brand/AegisLogo";
-import { VaultButton } from "@/components/ui/Primitives";
+import { DEMO_ACCOUNTS, ROLE_DEFINITIONS, type AuthUser, type UserRole } from "@/lib/auth";
+import { Icono, type IconoNombre } from "@/components/brand/Iconos";
+import { DialogoAcceso, mensajeEntrada, type MetodoAcceso } from "@/components/modals/WalletModal";
+import TipoDeCuenta, { ICONO_ROL, ROLES, rolCorto } from "./TipoDeCuenta";
+import "./acceso.css";
 
 interface AuthScreenProps {
   initialMode: "login" | "register";
 }
 
-const ROLE_ICON: Record<UserRole, React.ElementType> = {
-  freelancer: Briefcase,
-  client: Building2,
-  arbiter: Scale,
+/** Lo que hace cada cuenta, según los permisos de lib/auth.ts. */
+const PUEDE: Record<UserRole, { icono: IconoNombre; es: string; en: string }[]> = {
+  freelancer: [
+    { icono: "hoja", es: "Registras entregas con huella SHA-256", en: "You log deliveries with a SHA-256 fingerprint" },
+    { icono: "reloj", es: "Cobras al vencer el plazo de revisión", en: "You claim payment when the review window ends" },
+    { icono: "hitos", es: "Creas acuerdos de cobro", en: "You create agreements to get paid" },
+  ],
+  client: [
+    { icono: "hitos", es: "Creas acuerdos con depósito simulado", en: "You create agreements with a simulated deposit" },
+    { icono: "aprueba", es: "Apruebas entregas y liberas cada pago", en: "You approve deliveries and release each payment" },
+    { icono: "reparto", es: "Abres disputas y pausas el plazo", en: "You open disputes and pause the window" },
+  ],
+  arbiter: [
+    { icono: "hoja", es: "Revisas las huellas de los casos en disputa", en: "You review the fingerprints of disputed cases" },
+    { icono: "reparto", es: "Decides el reparto, del 0 al 100\u00a0%", en: "You decide the split, from 0 to 100%" },
+    { icono: "persona", es: "Solo actúas donde eres el árbitro designado", en: "You only act where you are the designated arbiter" },
+  ],
 };
 
+const ORGANIZACION: Record<UserRole, Record<Lang, string>> = {
+  freelancer: { es: "Estudio o especialidad (opcional)", en: "Studio or specialty (optional)" },
+  client: { es: "Empresa u organización (opcional)", en: "Company or organization (optional)" },
+  arbiter: { es: "Entidad o especialidad (opcional)", en: "Entity or specialty (optional)" },
+};
+
+type Campos = "nombre" | "org" | "correo" | "clave" | "otra" | "dir";
+const VACIO: Record<Campos, string> = { nombre: "", org: "", correo: "", clave: "", otra: "", dir: "" };
+
+/** Devuelve el error de un campo, o «» si está bien. */
+function validar(campo: Campos, v: Record<Campos, string>, registro: boolean, es: boolean): string {
+  switch (campo) {
+    case "nombre":
+      return v.nombre.trim().length < 2 ? (es ? "Escribe tu nombre completo." : "Enter your full name.") : "";
+    case "correo":
+      if (!v.correo.trim()) return es ? "Escribe tu correo." : "Enter your email.";
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.correo.trim())
+        ? ""
+        : es ? "Escribe un correo válido, como nombre@correo.com." : "Enter a valid email, like name@mail.com.";
+    case "clave":
+      if (!registro) return v.clave ? "" : es ? "Escribe tu contraseña." : "Enter your password.";
+      return v.clave.length < 8 ? (es ? "Usa 8 caracteres o más." : "Use 8 characters or more.") : "";
+    case "otra":
+      if (!v.otra) return es ? "Repite la contraseña." : "Repeat the password.";
+      return v.otra !== v.clave ? (es ? "Las contraseñas no coinciden." : "The passwords don’t match.") : "";
+    case "dir":
+      return !v.dir.trim() || /^G[A-Z2-7]{55}$/.test(v.dir.trim())
+        ? ""
+        : es ? "Empieza por G y tiene 56 caracteres." : "It starts with G and has 56 characters.";
+    default:
+      return "";
+  }
+}
+
+interface CampoProps extends React.InputHTMLAttributes<HTMLInputElement> {
+  id: string;
+  rotulo: string;
+  error?: string;
+  ayuda?: string;
+  todo?: boolean;
+  lang: Lang;
+}
+
+function Campo({ id, rotulo, error, ayuda, todo, lang, type, ...resto }: CampoProps) {
+  const [visible, setVisible] = useState(false);
+  const es = lang === "es";
+  const secreto = type === "password";
+  const accion = visible ? (es ? "Ocultar" : "Hide") : es ? "Mostrar" : "Show";
+  const descrito = [ayuda && `${id}-a`, error && `${id}-e`].filter(Boolean).join(" ");
+  const entrada = (
+    <input
+      {...resto}
+      id={id}
+      type={secreto && visible ? "text" : type}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={descrito || undefined}
+    />
+  );
+  return (
+    <div className={todo ? "campo todo" : "campo"}>
+      <label htmlFor={id}>{rotulo}</label>
+      {secreto ? (
+        <div className="con-ver">
+          {entrada}
+          <button
+            type="button"
+            className="ver"
+            aria-label={`${accion}: ${rotulo}`}
+            onClick={() => setVisible((x) => !x)}
+          >
+            {accion}
+          </button>
+        </div>
+      ) : (
+        entrada
+      )}
+      {error && <p className="error" id={`${id}-e`}>{error}</p>}
+      {ayuda && <p className="ayuda" id={`${id}-a`}>{ayuda}</p>}
+    </div>
+  );
+}
+
+function Permisos({ rol, titulo, lang }: { rol: UserRole; titulo: string; lang: Lang }) {
+  return (
+    <>
+      <h2>{titulo}</h2>
+      <ul className="puede">
+        {PUEDE[rol].map((p) => (
+          <li key={p.es}>
+            <Icono nombre={p.icono} />
+            <span>{p[lang]}</span>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 export default function AuthScreen({ initialMode }: AuthScreenProps) {
+  const registro = initialMode === "register";
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const nextPath = searchParams.get("next");
+  const cambiando = searchParams.get("cambiar") === "1";
 
-  const {
-    user,
-    isAuthenticated,
-    loginWithEmail,
-    registerAccount,
-    loginDemoRole,
-    loginWithPasskey,
-    logout,
-  } = useAuth();
+  const { user, loginWithEmail, registerAccount, loginDemoRole, logout } = useAuth();
   const { lang } = useLanguage();
   const { pushToast } = useMockVaults();
+  const es = lang === "es";
 
-  const [mode, setMode] = useState<"login" | "register">(initialMode);
-  const [selectedRole, setSelectedRole] = useState<UserRole>("freelancer");
-  const [name, setName] = useState("");
-  const [org, setOrg] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [stellarAddress, setStellarAddress] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [rol, setRol] = useState<UserRole>("freelancer");
+  const [valores, setValores] = useState(VACIO);
+  const [errores, setErrores] = useState<Partial<Record<Campos, string>>>({});
+  const [fallo, setFallo] = useState<{ texto: string; enlace?: boolean } | null>(null);
+  const [metodo, setMetodo] = useState<MetodoAcceso | null>(null);
+  // Qué control está esperando. Tras entrar no se suelta: la pantalla ya se va.
+  const [ocupado, setOcupado] = useState<string | null>(null);
+  const enCurso = useRef(false);
 
-  // Leaving the page discards a passkey attempt that is still waiting.
-  const passkeyAttempt = useRef<AbortController | null>(null);
-  useEffect(() => () => passkeyAttempt.current?.abort(), []);
+  const formulario = useRef<HTMLFormElement>(null);
+  const titulo = useRef<HTMLHeadingElement>(null);
+  const enfocarTitulo = useRef(false);
+
+  // Salir de la pantalla a mitad de un intento no arrastra a la persona a otra.
+  const montada = useRef(true);
+  useEffect(() => {
+    montada.current = true;
+    return () => {
+      montada.current = false;
+    };
+  }, []);
+
+  // Con la sesión abierta se ve la cuenta, salvo que se quiera cambiar o se esté entrando.
+  const cuenta = user && !cambiando && !ocupado && !metodo ? user : null;
+  const hayCuenta = Boolean(cuenta);
+  useEffect(() => {
+    if (!enfocarTitulo.current) return;
+    enfocarTitulo.current = false;
+    titulo.current?.focus();
+  }, [hayCuenta]);
+
+  // Solo rutas internas, nunca de vuelta al acceso.
+  const safeNext =
+    nextPath &&
+    /^\/(?![/\\])/.test(nextPath) &&
+    !nextPath.startsWith("/login") &&
+    !nextPath.startsWith("/register")
+      ? nextPath
+      : null;
+
+  const enlaceA = (ruta: string, cambiar: boolean) => {
+    const q = new URLSearchParams();
+    if (safeNext) q.set("next", safeNext);
+    if (cambiar) q.set("cambiar", "1");
+    return q.size ? `${ruta}?${q}` : ruta;
+  };
 
   const navigateAfterAuth = (role: UserRole) => {
-    const safeNext =
-      nextPath &&
-      /^\/(?![/\\])/.test(nextPath) &&
-      !nextPath.startsWith("/login") &&
-      !nextPath.startsWith("/register")
-        ? nextPath
-        : null;
-
     if (role === "arbiter") {
       router.push(safeNext === "/arbiter" || safeNext?.startsWith("/vaults/") ? safeNext : "/arbiter");
       return;
@@ -90,675 +205,352 @@ export default function AuthScreen({ initialMode }: AuthScreenProps) {
     router.push("/dashboard");
   };
 
-  const handleLoginSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMsg(null);
-    setSubmitting(true);
-    const res = await loginWithEmail(email, password);
-    setSubmitting(false);
-
-    if (!res.ok || !res.user) {
-      setErrorMsg(res.error || "Credenciales inválidas.");
-      return;
-    }
-    pushToast(
-      lang === "es"
-        ? `Sesión iniciada como ${res.user.name} (${ROLE_DEFINITIONS[res.user.role].shortEs})`
-        : `Signed in as ${res.user.name} (${ROLE_DEFINITIONS[res.user.role].shortEn})`,
-      "success"
-    );
-    navigateAfterAuth(res.user.role);
+  const entrar = (u: AuthUser) => {
+    pushToast(mensajeEntrada(u, lang), "success");
+    navigateAfterAuth(u.role);
   };
 
-  const handleRegisterSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMsg(null);
-    if (password !== confirmPassword) {
-      setErrorMsg(
-        lang === "es"
-          ? "Las contraseñas no coinciden."
-          : "Passwords do not match."
-      );
-      return;
+  /** Un intento a la vez. Devuelve el resultado solo si la pantalla sigue abierta. */
+  const intentar = async (control: string, hacer: () => ReturnType<typeof loginDemoRole>) => {
+    if (enCurso.current) return null;
+    enCurso.current = true;
+    setFallo(null);
+    setOcupado(control);
+    const res = await hacer();
+    if (!montada.current) return null;
+    if (res.ok && res.user) {
+      entrar(res.user);
+      return null;
     }
-    setSubmitting(true);
-    const res = await registerAccount({
-      name,
-      org,
-      email,
-      password,
-      role: selectedRole,
-      stellarAddress: stellarAddress.trim() || undefined,
+    enCurso.current = false;
+    setOcupado(null);
+    return res;
+  };
+
+  const falloGeneral = () =>
+    setFallo({
+      texto: es
+        ? "No pudimos completar el acceso. Lo que escribiste sigue aquí: intenta otra vez."
+        : "We couldn’t complete the access. What you typed is still here: try again.",
     });
-    setSubmitting(false);
 
-    if (!res.ok || !res.user) {
-      setErrorMsg(res.error || "No pudimos crear la cuenta.");
-      return;
-    }
-    pushToast(
-      lang === "es"
-        ? `Cuenta creada (${ROLE_DEFINITIONS[res.user.role].labelEs})`
-        : `Account created (${ROLE_DEFINITIONS[res.user.role].labelEn})`,
-      "success"
-    );
-    navigateAfterAuth(res.user.role);
+  const enfocar = (campo: Campos) =>
+    formulario.current?.querySelector<HTMLInputElement>(`[name="${campo}"]`)?.focus();
+
+  const revisarTodo = (campos: Campos[]) => {
+    const nuevos: Partial<Record<Campos, string>> = {};
+    for (const c of campos) nuevos[c] = validar(c, valores, registro, es);
+    setErrores(nuevos);
+    const malo = campos.find((c) => nuevos[c]);
+    if (malo) enfocar(malo);
+    return !malo;
   };
 
-  const handleDemoAccess = async (role: UserRole) => {
-    setErrorMsg(null);
-    setSubmitting(true);
-    const res = await loginDemoRole(role);
-    setSubmitting(false);
-    if (!res.ok || !res.user) {
-      setErrorMsg(res.error || "No se pudo abrir la sesión.");
-      return;
-    }
-    pushToast(
-      lang === "es"
-        ? `Entraste como ${res.user.name} · ${ROLE_DEFINITIONS[role].shortEs}`
-        : `Signed in as ${res.user.name} · ${ROLE_DEFINITIONS[role].shortEn}`,
-      "success"
-    );
-    navigateAfterAuth(role);
+  const enviarEntrada = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (enCurso.current || !revisarTodo(["correo", "clave"])) return;
+    const res = await intentar("formulario", () => loginWithEmail(valores.correo, valores.clave));
+    if (!res) return;
+    if (res.campo === "correo") {
+      setFallo({
+        texto: es
+          ? "No encontramos una cuenta con ese correo. Usa una de prueba o crea una nueva."
+          : "We couldn’t find an account with that email. Use a test account or create one.",
+        enlace: true,
+      });
+      enfocar("correo");
+    } else if (res.campo === "clave") {
+      setErrores({ clave: es ? "Contraseña incorrecta. Revísala e intenta otra vez." : "Wrong password. Check it and try again." });
+      enfocar("clave");
+    } else falloGeneral();
   };
 
-  const handlePasskeyAccess = async () => {
-    setErrorMsg(null);
-    setSubmitting(true);
-    passkeyAttempt.current?.abort();
-    const current = new AbortController();
-    passkeyAttempt.current = current;
-    const res = await loginWithPasskey(
-      selectedRole,
-      name.trim() || undefined,
-      current.signal
+  const enviarRegistro = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (enCurso.current || !revisarTodo(["nombre", "correo", "clave", "otra", "dir"])) return;
+    const res = await intentar("formulario", () =>
+      registerAccount({
+        name: valores.nombre,
+        org: valores.org,
+        email: valores.correo,
+        password: valores.clave,
+        role: rol,
+        stellarAddress: valores.dir.trim() || undefined,
+      })
     );
-    if (current.signal.aborted) return;
-    setSubmitting(false);
-    if (!res.ok || !res.user) {
-      setErrorMsg(
-        lang === "es"
-          ? "Passkey cancelada o no disponible. No se inició sesión."
-          : "Passkey cancelled or unavailable. No session started."
-      );
-      return;
-    }
-    pushToast(
-      lang === "es"
-        ? `Sesión simulada con passkey · ${ROLE_DEFINITIONS[selectedRole].shortEs}`
-        : `Simulated passkey session · ${ROLE_DEFINITIONS[selectedRole].shortEn}`,
-      "success"
-    );
-    navigateAfterAuth(selectedRole);
+    if (!res) return;
+    if (res.campo === "correo") {
+      setFallo({
+        texto: es ? "Ya existe una cuenta con ese correo." : "An account with that email already exists.",
+        enlace: true,
+      });
+      enfocar("correo");
+    } else falloGeneral();
   };
 
-  const roleOrder: UserRole[] = ["freelancer", "client", "arbiter"];
-  const activeRoleDef = ROLE_DEFINITIONS[selectedRole];
+  const entrarDePrueba = async (r: UserRole) => {
+    if (await intentar(r, () => loginDemoRole(r))) falloGeneral();
+  };
 
-  return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:py-14">
-      {/* If already signed in, show clean active session banner */}
-      {isAuthenticated && user && (
-        <div className="vault-card mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-5 py-3.5 text-sm">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-vault-success" />
-            <span className="text-vault-muted">
-              {lang === "es" ? "Sesión activa:" : "Active session:"}
-            </span>
-            <strong className="text-vault-text">{user.name}</strong>
-            <span
-              className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${ROLE_DEFINITIONS[user.role].badgeClasses}`}
-            >
-              {lang === "es"
-                ? ROLE_DEFINITIONS[user.role].labelEs
-                : ROLE_DEFINITIONS[user.role].labelEn}
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <Link href={ROLE_DEFINITIONS[user.role].homeRoute}>
-              <VaultButton variant="primary" size="sm">
-                {lang === "es" ? "Ir a mi panel" : "Go to my workspace"}
-              </VaultButton>
+  const campo = (nombre: Campos) => ({
+    id: `acceso-${nombre}`,
+    name: nombre,
+    lang,
+    value: valores[nombre],
+    error: errores[nombre],
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+      const v = { ...valores, [nombre]: e.target.value };
+      setValores(v);
+      // El error se corrige mientras se escribe; uno nuevo espera a salir del campo.
+      setErrores((x) => ({
+        ...x,
+        ...(x[nombre] && { [nombre]: validar(nombre, v, registro, es) }),
+        ...(nombre === "clave" && v.otra && { otra: validar("otra", v, registro, es) }),
+      }));
+    },
+    onBlur: () => {
+      if (valores[nombre]) setErrores((x) => ({ ...x, [nombre]: validar(nombre, valores, registro, es) }));
+    },
+  });
+
+  const cambiarVista = (cambiar: boolean) => {
+    enfocarTitulo.current = true;
+    setFallo(null);
+    router.replace(enlaceA(pathname, cambiar), { scroll: false });
+  };
+
+  const abrirDialogo = (m: MetodoAcceso) => {
+    if (enCurso.current) return;
+    setFallo(null);
+    setMetodo(m);
+  };
+
+  const cancelarDialogo = () => {
+    const que =
+      metodo === "passkey"
+        ? es ? "Cancelaste la passkey." : "You cancelled the passkey."
+        : es ? "Cancelaste el acceso con cartera." : "You cancelled the wallet access.";
+    const estado = user
+      ? es ? `Sigues con la sesión de ${user.name}.` : `You are still signed in as ${user.name}.`
+      : es ? "No se inició sesión." : "No session was started.";
+    setMetodo(null);
+    setFallo({ texto: `${que} ${estado}` });
+  };
+
+  const avisoFallo = fallo && (
+    <p className="fallo" role="alert">
+      {fallo.texto}
+      {fallo.enlace && (
+        <>
+          {" "}
+          <Link href={enlaceA(registro ? "/login" : "/register", Boolean(user))}>
+            {registro ? (es ? "Iniciar sesión" : "Sign in") : es ? "Crear cuenta" : "Create account"}
+          </Link>
+        </>
+      )}
+    </p>
+  );
+
+  const sigueSesion = user && cambiando && !ocupado && (
+    <p className="sigue-sesion">
+      {es ? `Sigues como ${user.name} hasta que entres con otra cuenta.` : `You stay signed in as ${user.name} until you use another account.`}{" "}
+      <button className="enlace" type="button" onClick={() => cambiarVista(false)}>
+        {es ? "Volver a mi cuenta" : "Back to my account"}
+      </button>
+    </p>
+  );
+
+  if (cuenta) {
+    const def = ROLE_DEFINITIONS[cuenta.role];
+    const dir = cuenta.stellarAddress;
+    const filas = [
+      [es ? "Nombre" : "Name", cuenta.name],
+      [es ? "Tipo de cuenta" : "Account type", es ? def.labelEs : def.labelEn],
+      [es ? "Organización" : "Organization", cuenta.org],
+      [es ? "Correo" : "Email", cuenta.email],
+      [
+        es ? "Acceso" : "Access",
+        cuenta.authMethod === "password"
+          ? es ? "Correo" : "Email"
+          : `${cuenta.walletProvider ?? (es ? "Cartera" : "Wallet")} (${es ? "simulado" : "simulated"})`,
+      ],
+      [es ? "Identificador de prueba" : "Test identifier", `${dir.slice(0, dir.startsWith("SIM-") ? 18 : 6)}…${dir.slice(-6)}`],
+    ];
+    return (
+      <div className="acceso">
+        <div className="lado">
+          <h1 ref={titulo} tabIndex={-1}>{es ? "Tu cuenta" : "Your account"}</h1>
+          <p className="simulado">{es ? "Sesión simulada en este navegador." : "Simulated session in this browser."}</p>
+          <dl className="ficha">
+            {filas.map(([k, v]) => (
+              <div key={k}>
+                <dt>{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="mandos">
+            <Link className="boton" href={def.homeRoute}>
+              {cuenta.role === "arbiter"
+                ? es ? "Ir a la mesa arbitral" : "Go to the arbiter desk"
+                : es ? "Ir a mis acuerdos" : "Go to my agreements"}
             </Link>
-            <VaultButton
-              variant="secondary"
-              size="sm"
-              onClick={() => logout()}
+            <button className="boton segundo" type="button" onClick={() => cambiarVista(true)}>
+              {es ? "Cambiar de cuenta" : "Switch account"}
+            </button>
+            <button
+              className="boton segundo"
+              type="button"
+              onClick={() => {
+                enfocarTitulo.current = true;
+                logout();
+              }}
             >
-              {lang === "es" ? "Cerrar sesión" : "Sign out"}
-            </VaultButton>
+              {es ? "Salir" : "Sign out"}
+            </button>
           </div>
         </div>
-      )}
-
-      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
-        {/* LEFT COLUMN (7 cols): Main Auth Card */}
-        <section className="vault-card rounded-2xl p-6 sm:p-8 lg:col-span-7">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-vault-border pb-5">
-            <div>
-              <AegisLogo variant="full" size="sm" />
-              <h1 className="mt-3 font-display text-2xl font-extrabold text-vault-text sm:text-3xl">
-                {mode === "login"
-                  ? lang === "es"
-                    ? "Entrar a una cuenta de prueba"
-                    : "Sign in to a test account"
-                  : lang === "es"
-                  ? "Crear una cuenta de prueba"
-                  : "Create a test account"}
-              </h1>
-              <p className="mt-1 text-sm text-vault-muted">
-                {mode === "login"
-                  ? lang === "es"
-                    ? "Cada perfil accede solo a su espacio y permisos correspondientes."
-                    : "Each profile only accesses its own workspace and permissions."
-                  : lang === "es"
-                  ? "Elige si trabajarás como Profesional, Cliente o Árbitro neutral."
-                  : "Choose whether you operate as a Freelancer, Client, or Neutral Arbiter."}
-              </p>
-              <p className="mt-2 text-sm text-vault-amber">
-                {lang === "es"
-                  ? "Simulación local: las cuentas nuevas se guardan en este navegador. No uses una contraseña real."
-                  : "Local simulation: new accounts are saved in this browser. Do not use a real password."}
-              </p>
-            </div>
-          </div>
-
-          {/* Mode Tabs */}
-          <div
-            role="tablist"
-            className="mt-5 grid grid-cols-2 gap-1.5 rounded-xl border border-vault-border bg-vault-elevated p-1 text-sm"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === "login"}
-              onClick={() => {
-                setMode("login");
-                setErrorMsg(null);
-              }}
-              className={`inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg font-semibold transition-colors ${
-                mode === "login"
-                  ? "bg-vault-surface text-vault-text shadow-sm"
-                  : "text-vault-muted hover:text-vault-text"
-              }`}
-            >
-              <KeyRound className="h-4 w-4" strokeWidth={1.75} />
-              <span>{lang === "es" ? "Iniciar sesión" : "Sign in"}</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === "register"}
-              onClick={() => {
-                setMode("register");
-                setErrorMsg(null);
-              }}
-              className={`inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg font-semibold transition-colors ${
-                mode === "register"
-                  ? "bg-vault-surface text-vault-text shadow-sm"
-                  : "text-vault-muted hover:text-vault-text"
-              }`}
-            >
-              <UserPlus className="h-4 w-4" strokeWidth={1.75} />
-              <span>{lang === "es" ? "Crear cuenta" : "Create account"}</span>
-            </button>
-          </div>
-
-          {/* Inline Error Banner */}
-          {errorMsg && (
-            <div
-              role="alert"
-              className="mt-4 flex items-start gap-2.5 rounded-xl border border-vault-danger/35 bg-vault-danger/10 px-4 py-3 text-sm text-vault-danger"
-            >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
-              <span>{errorMsg}</span>
-            </div>
-          )}
-
-          {/* ==================== LOGIN FORM ==================== */}
-          {mode === "login" && (
-            <div className="mt-6 space-y-6">
-              <form onSubmit={handleLoginSubmit} className="space-y-4">
-                <div>
-                  <label
-                    htmlFor="login-email"
-                    className="mb-1.5 block text-xs font-semibold text-vault-text"
-                  >
-                    {lang === "es" ? "Correo electrónico" : "Email address"}
-                  </label>
-                  <input
-                    id="login-email"
-                    type="email"
-                    required
-                    autoComplete="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="camila@estudiolima.pe"
-                    className="min-h-[46px] w-full rounded-xl border border-vault-border bg-vault-bg px-3.5 text-sm text-vault-text placeholder-vault-muted/70"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="login-password"
-                    className="mb-1.5 block text-xs font-semibold text-vault-text"
-                  >
-                    {lang === "es" ? "Contraseña" : "Password"}
-                  </label>
-                  <div className="relative">
-                    <input
-                      id="login-password"
-                      type={showPassword ? "text" : "password"}
-                      required
-                      autoComplete="current-password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="••••••••"
-                      className="min-h-[46px] w-full rounded-xl border border-vault-border bg-vault-bg px-3.5 pr-11 text-sm text-vault-text placeholder-vault-muted/70"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((v) => !v)}
-                      aria-label={
-                        showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
-                      }
-                      className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-vault-muted hover:text-vault-text"
-                    >
-                      {showPassword ? (
-                        <EyeOff className="h-4 w-4" />
-                      ) : (
-                        <Eye className="h-4 w-4" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                <VaultButton
-                  type="submit"
-                  variant="primary"
-                  size="lg"
-                  loading={submitting}
-                  className="w-full"
-                  icon={<ArrowRight className="h-4 w-4" strokeWidth={1.75} />}
-                >
-                  {lang === "es" ? "Entrar con correo" : "Sign in with email"}
-                </VaultButton>
-              </form>
-
-              {/* Passkey Sign-In Block */}
-              <div className="rounded-xl border border-vault-border bg-vault-elevated/60 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-vault-text">
-                    {lang === "es"
-                      ? "Passkey del dispositivo (acceso simulado)"
-                      : "Device passkey (simulated access)"}
-                  </span>
-                  <div className="flex gap-1">
-                    {roleOrder.map((r) => (
-                      <button
-                        key={r}
-                        type="button"
-                        onClick={() => setSelectedRole(r)}
-                        className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                          selectedRole === r
-                            ? "bg-vault-text text-vault-bg"
-                            : "bg-vault-surface text-vault-muted hover:text-vault-text"
-                        }`}
-                      >
-                        {lang === "es"
-                          ? ROLE_DEFINITIONS[r].shortEs
-                          : ROLE_DEFINITIONS[r].shortEn}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  disabled={submitting}
-                  onClick={handlePasskeyAccess}
-                  className="vault-press mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-vault-border-strong bg-vault-surface px-4 text-sm font-semibold text-vault-text hover:bg-vault-elevated"
-                >
-                  <Fingerprint className="h-4 w-4 text-vault-primary-ink" strokeWidth={1.75} />
-                  <span>
-                    {lang === "es"
-                      ? `Entrar con Passkey como ${ROLE_DEFINITIONS[selectedRole].shortEs}`
-                      : `Sign in with Passkey as ${ROLE_DEFINITIONS[selectedRole].shortEn}`}
-                  </span>
-                </button>
-              </div>
-
-              {/* Perforated Talonario Quick Demo Accounts for All 3 Roles */}
-              <div className="vault-perforation-h pt-6">
-                <div className="flex items-center justify-between">
-                  <h2 className="font-mono text-xs font-semibold uppercase tracking-wider text-vault-muted">
-                    {lang === "es"
-                      ? "Cuentas de prueba · Simulación local"
-                      : "Test accounts · Local simulation"}
-                  </h2>
-                  <span className="font-mono text-[11px] text-vault-muted">
-                    Pass: Aegis2026!
-                  </span>
-                </div>
-
-                <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                  {roleOrder.map((roleKey) => {
-                    const acc = DEMO_ACCOUNTS[roleKey];
-                    const def = ROLE_DEFINITIONS[roleKey];
-                    const Icon = ROLE_ICON[roleKey];
-                    return (
-                      <button
-                        key={roleKey}
-                        type="button"
-                        disabled={submitting}
-                        onClick={() => handleDemoAccess(roleKey)}
-                        className="vault-press flex flex-col justify-between rounded-xl border border-vault-border bg-vault-bg p-3.5 text-left transition-colors hover:border-vault-border-strong hover:bg-vault-elevated/60"
-                      >
-                        <div>
-                          <div className="flex items-center justify-between gap-2">
-                            <span
-                              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${def.badgeClasses}`}
-                            >
-                              <Icon className="h-3 w-3" strokeWidth={1.75} />
-                              {lang === "es" ? def.shortEs : def.shortEn}
-                            </span>
-                          </div>
-                          <div className="mt-2.5 font-display text-sm font-extrabold text-vault-text">
-                            {acc.user.name}
-                          </div>
-                          <div className="mt-0.5 truncate font-mono text-[11px] text-vault-muted">
-                            {acc.email}
-                          </div>
-                        </div>
-                        <div className="mt-3 flex items-center justify-between border-t border-vault-border pt-2 font-mono text-[10px] text-vault-muted">
-                          <span>
-                            {acc.user.stellarAddress.slice(0, 5)}…
-                            {acc.user.stellarAddress.slice(-4)}
-                          </span>
-                          <span className="font-sans text-[11px] font-semibold text-vault-primary-ink">
-                            {lang === "es" ? "Entrar →" : "Enter →"}
-                          </span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ==================== REGISTER FORM ==================== */}
-          {mode === "register" && (
-            <form onSubmit={handleRegisterSubmit} className="mt-6 space-y-5">
-              {/* Step 1: Select Account Type */}
-              <div>
-                <label className="mb-2 block text-xs font-semibold text-vault-text">
-                  {lang === "es"
-                    ? "1. Elige tu tipo de cuenta (define tus permisos)"
-                    : "1. Choose your account type (defines your permissions)"}
-                </label>
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                  {roleOrder.map((roleKey) => {
-                    const def = ROLE_DEFINITIONS[roleKey];
-                    const Icon = ROLE_ICON[roleKey];
-                    const active = selectedRole === roleKey;
-                    return (
-                      <button
-                        key={roleKey}
-                        type="button"
-                        onClick={() => setSelectedRole(roleKey)}
-                        aria-pressed={active}
-                        className={`vault-press rounded-xl border p-3.5 text-left transition-colors ${
-                          active
-                            ? "border-vault-primary bg-vault-primary/10"
-                            : "border-vault-border bg-vault-bg hover:border-vault-border-strong"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <Icon
-                            className={`h-4 w-4 ${
-                              active ? "text-vault-primary-ink" : "text-vault-muted"
-                            }`}
-                            strokeWidth={1.75}
-                          />
-                          {active && (
-                            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-vault-primary text-vault-on-primary">
-                              <Check className="h-3 w-3" strokeWidth={2.5} />
-                            </span>
-                          )}
-                        </div>
-                        <div className="mt-2 font-display text-sm font-extrabold text-vault-text">
-                          {lang === "es" ? def.shortEs : def.shortEn}
-                        </div>
-                        <p className="mt-1 text-[11px] leading-snug text-vault-muted">
-                          {lang === "es" ? def.summaryEs : def.summaryEn}
-                        </p>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Step 2: Account Details */}
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="reg-name"
-                    className="mb-1.5 block text-xs font-semibold text-vault-text"
-                  >
-                    {lang === "es" ? "Nombre completo" : "Full name"}
-                  </label>
-                  <input
-                    id="reg-name"
-                    type="text"
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder={
-                      selectedRole === "client"
-                        ? "Valeria Mendoza"
-                        : selectedRole === "arbiter"
-                        ? "Carlos Medina"
-                        : "Sofía Herrera"
-                    }
-                    className="min-h-[46px] w-full rounded-xl border border-vault-border bg-vault-bg px-3.5 text-sm text-vault-text"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="reg-org"
-                    className="mb-1.5 block text-xs font-semibold text-vault-text"
-                  >
-                    {selectedRole === "client"
-                      ? lang === "es"
-                        ? "Empresa u organización"
-                        : "Company or organization"
-                      : selectedRole === "arbiter"
-                      ? lang === "es"
-                        ? "Entidad o especialidad"
-                        : "Entity or specialty"
-                      : lang === "es"
-                      ? "Estudio o especialidad (opcional)"
-                      : "Studio or specialty (optional)"}
-                  </label>
-                  <input
-                    id="reg-org"
-                    type="text"
-                    value={org}
-                    onChange={(e) => setOrg(e.target.value)}
-                    placeholder={
-                      selectedRole === "client"
-                        ? "AndesPay S.A.C."
-                        : selectedRole === "arbiter"
-                        ? "Mediación Digital LATAM"
-                        : "Diseño de Producto · Lima"
-                    }
-                    className="min-h-[46px] w-full rounded-xl border border-vault-border bg-vault-bg px-3.5 text-sm text-vault-text"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="reg-email"
-                  className="mb-1.5 block text-xs font-semibold text-vault-text"
-                >
-                  {lang === "es" ? "Correo electrónico" : "Email address"}
-                </label>
-                <input
-                  id="reg-email"
-                  type="email"
-                  required
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="tu@correo.com"
-                  className="min-h-[46px] w-full rounded-xl border border-vault-border bg-vault-bg px-3.5 text-sm text-vault-text"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="reg-password"
-                    className="mb-1.5 block text-xs font-semibold text-vault-text"
-                  >
-                    {lang === "es"
-                      ? "Contraseña (mín. 8 caracteres)"
-                      : "Password (min 8 characters)"}
-                  </label>
-                  <input
-                    id="reg-password"
-                    type={showPassword ? "text" : "password"}
-                    required
-                    minLength={8}
-                    autoComplete="new-password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="min-h-[46px] w-full rounded-xl border border-vault-border bg-vault-bg px-3.5 text-sm text-vault-text"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="reg-confirm"
-                    className="mb-1.5 block text-xs font-semibold text-vault-text"
-                  >
-                    {lang === "es" ? "Confirmar contraseña" : "Confirm password"}
-                  </label>
-                  <input
-                    id="reg-confirm"
-                    type={showPassword ? "text" : "password"}
-                    required
-                    minLength={8}
-                    autoComplete="new-password"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="min-h-[46px] w-full rounded-xl border border-vault-border bg-vault-bg px-3.5 text-sm text-vault-text"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="reg-stellar"
-                  className="mb-1.5 block text-xs font-semibold text-vault-text"
-                >
-                  {lang === "es"
-                    ? "Dirección Stellar G… (opcional; si la dejas vacía se usa un identificador simulado)"
-                    : "Stellar G… address (optional; a simulated identifier is used if blank)"}
-                </label>
-                <input
-                  id="reg-stellar"
-                  type="text"
-                  value={stellarAddress}
-                  onChange={(e) => setStellarAddress(e.target.value)}
-                  placeholder="G..."
-                  className="min-h-[44px] w-full rounded-xl border border-vault-border bg-vault-bg px-3.5 font-mono text-xs text-vault-text"
-                />
-              </div>
-
-              <VaultButton
-                type="submit"
-                variant="primary"
-                size="lg"
-                loading={submitting}
-                className="w-full"
-                icon={<ArrowRight className="h-4 w-4" strokeWidth={1.75} />}
-              >
-                {lang === "es"
-                  ? `Crear cuenta de ${ROLE_DEFINITIONS[selectedRole].shortEs}`
-                  : `Create ${ROLE_DEFINITIONS[selectedRole].shortEn} account`}
-              </VaultButton>
-            </form>
-          )}
-        </section>
-
-        {/* RIGHT COLUMN (5 cols): Talonario Role Separation Specification Stub */}
-        <aside className="vault-card rounded-2xl p-6 sm:p-7 lg:col-span-5">
-          <div className="flex items-center justify-between border-b border-vault-border pb-4">
-            <span className="font-mono text-xs font-semibold uppercase tracking-wider text-vault-primary-ink">
-              {lang === "es" ? "N.º 01 · Separación de roles" : "No. 01 · Role separation"}
-            </span>
-            <span
-              className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${activeRoleDef.badgeClasses}`}
-            >
-              {lang === "es" ? activeRoleDef.shortEs : activeRoleDef.shortEn}
-            </span>
-          </div>
-
-          <h2 className="mt-4 font-display text-xl font-extrabold text-vault-text">
-            {lang === "es"
-              ? "Qué puede hacer cada perfil en Aegis"
-              : "What each account type can do in Aegis"}
-          </h2>
-          <p className="mt-1.5 text-sm leading-relaxed text-vault-muted">
-            {lang === "es"
-              ? "La simulación aplica la misma separación de roles que el contrato: quien deposita aprueba, quien entrega registra huellas y cobra tras el plazo, y el árbitro solo actúa en disputas."
-              : "The simulation applies the same role separation as the contract: the client funds and approves, the freelancer logs fingerprints and claims after the deadline, and the arbiter only acts on disputes."}
-          </p>
-
-          <div className="mt-5 space-y-3">
-            {roleOrder.map((r) => {
-              const def = ROLE_DEFINITIONS[r];
-              const Icon = ROLE_ICON[r];
-              const focused = selectedRole === r;
-              return (
-                <div
-                  key={r}
-                  onClick={() => setSelectedRole(r)}
-                  className={`cursor-pointer rounded-xl border p-4 transition-colors ${
-                    focused
-                      ? "border-vault-border-strong bg-vault-elevated/70"
-                      : "border-vault-border bg-vault-bg/60 hover:bg-vault-elevated/40"
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <Icon className="h-4 w-4 text-vault-text" strokeWidth={1.75} />
-                    <span className="font-display text-sm font-extrabold text-vault-text">
-                      {lang === "es" ? def.labelEs : def.labelEn}
-                    </span>
-                  </div>
-                  <ul className="mt-2.5 space-y-1.5 text-xs text-vault-muted">
-                    {(lang === "es" ? def.permissionsEs : def.permissionsEn).map(
-                      (perm) => (
-                        <li key={perm} className="flex items-start gap-2">
-                          <Check
-                            className="mt-0.5 h-3.5 w-3.5 shrink-0 text-vault-primary-ink"
-                            strokeWidth={2.2}
-                          />
-                          <span>{perm}</span>
-                        </li>
-                      )
-                    )}
-                  </ul>
-                </div>
-              );
-            })}
+        <aside className="lado" aria-label={es ? "Permisos de la cuenta" : "Account permissions"}>
+          <div>
+            <Permisos rol={cuenta.role} titulo={es ? "Qué puedes hacer" : "What you can do"} lang={lang} />
           </div>
         </aside>
       </div>
+    );
+  }
+
+  if (registro) {
+    return (
+      <div className="acceso registro">
+        <div className="lado">
+          <h1 ref={titulo} tabIndex={-1}>{es ? "Crear cuenta" : "Create account"}</h1>
+          <p className="simulado">
+            {es
+              ? "Simulación en este navegador. No uses una contraseña real."
+              : "Simulation in this browser. Don’t use a real password."}
+          </p>
+          {sigueSesion}
+          {avisoFallo}
+          <form ref={formulario} noValidate onSubmit={enviarRegistro}>
+            <TipoDeCuenta lang={lang} valor={rol} onCambio={setRol} disabled={Boolean(ocupado)} />
+            <div className="campos">
+              <Campo {...campo("nombre")} rotulo={es ? "Nombre completo" : "Full name"} maxLength={60} autoComplete="name" />
+              <Campo {...campo("org")} rotulo={ORGANIZACION[rol][lang]} maxLength={60} autoComplete="organization" />
+              <Campo {...campo("correo")} todo rotulo={es ? "Correo electrónico" : "Email address"} type="email" maxLength={80} autoComplete="email" />
+              <Campo {...campo("clave")} rotulo={es ? "Contraseña (mín. 8 caracteres)" : "Password (min. 8 characters)"} type="password" autoComplete="new-password" />
+              <Campo {...campo("otra")} rotulo={es ? "Confirmar contraseña" : "Confirm password"} type="password" autoComplete="new-password" />
+              <Campo
+                {...campo("dir")}
+                todo
+                rotulo={es ? "Cuenta de Stellar (opcional)" : "Stellar account (optional)"}
+                ayuda={es ? "Si la dejas vacía, usamos un identificador simulado." : "If you leave it empty, we use a simulated identifier."}
+                maxLength={60}
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="G…"
+              />
+            </div>
+            <button className="boton" type="submit" aria-busy={ocupado === "formulario"}>
+              {ocupado === "formulario"
+                ? es ? "Creando la cuenta…" : "Creating the account…"
+                : es
+                ? `Crear cuenta de ${rolCorto(rol, lang).toLowerCase()}`
+                : `Create ${rolCorto(rol, lang).toLowerCase()} account`}
+            </button>
+          </form>
+          <p className="cambio">
+            {es ? "¿Ya tienes cuenta?" : "Already have an account?"}{" "}
+            <Link href={enlaceA("/login", Boolean(user))}>{es ? "Iniciar sesión" : "Sign in"}</Link>
+          </p>
+        </div>
+        <aside className="lado" aria-label={es ? "Permisos de la cuenta" : "Account permissions"}>
+          <div aria-live="polite">
+            <Permisos rol={rol} titulo={es ? ROLE_DEFINITIONS[rol].labelEs : ROLE_DEFINITIONS[rol].labelEn} lang={lang} />
+          </div>
+        </aside>
+      </div>
+    );
+  }
+
+  const pedido = !safeNext || user
+    ? null
+    : safeNext.startsWith("/vaults/new")
+    ? es ? "Entra para crear un acuerdo." : "Sign in to create an agreement."
+    : safeNext.startsWith("/arbiter")
+    ? es ? "Entra como árbitro para ver la mesa arbitral." : "Sign in as an arbiter to see the arbiter desk."
+    : /^\/(dashboard|vaults)/.test(safeNext)
+    ? es ? "Entra para ver los acuerdos." : "Sign in to see the agreements."
+    : es ? "Entra para continuar." : "Sign in to continue.";
+
+  return (
+    <>
+    <div className="acceso">
+      <div className="lado">
+        <h1 ref={titulo} tabIndex={-1}>{es ? "Iniciar sesión" : "Sign in"}</h1>
+        <p className="simulado">
+          {es ? "Simulación local. No uses una contraseña real." : "Local simulation. Don’t use a real password."}
+        </p>
+        {sigueSesion}
+        {pedido && <p className="pedido">{pedido}</p>}
+        {avisoFallo}
+        <form ref={formulario} noValidate onSubmit={enviarEntrada}>
+          <Campo {...campo("correo")} rotulo={es ? "Correo electrónico" : "Email address"} type="email" autoComplete="email" />
+          <Campo {...campo("clave")} rotulo={es ? "Contraseña" : "Password"} type="password" autoComplete="current-password" />
+          <button className="boton" type="submit" aria-busy={ocupado === "formulario"}>
+            {ocupado === "formulario" ? (es ? "Entrando…" : "Signing in…") : es ? "Entrar con correo" : "Sign in with email"}
+          </button>
+        </form>
+        <div className="otros">
+          <button className="boton segundo" type="button" onClick={() => abrirDialogo("passkey")}>
+            <Icono nombre="llave" />
+            Passkey
+          </button>
+          <button className="boton segundo" type="button" onClick={() => abrirDialogo("cartera")}>
+            <Icono nombre="cartera" />
+            {es ? "Cartera" : "Wallet"}
+          </button>
+        </div>
+        <p className="cambio">
+          {es ? "¿No tienes cuenta?" : "Don’t have an account?"}{" "}
+          <Link href={enlaceA("/register", Boolean(user))}>{es ? "Crear cuenta" : "Create account"}</Link>
+        </p>
+      </div>
+      <aside className="lado" aria-label={es ? "Cuentas de prueba" : "Test accounts"}>
+        <div>
+          <h2>{es ? "Cuentas de prueba" : "Test accounts"}</h2>
+          <ul className="cuentas">
+            {ROLES.map((r) => (
+              <li key={r}>
+                <button type="button" aria-busy={ocupado === r} onClick={() => entrarDePrueba(r)}>
+                  <Icono nombre={ICONO_ROL[r]} />
+                  <span>
+                    <b>{DEMO_ACCOUNTS[r].user.name}</b>
+                    <small>{rolCorto(r, lang)}</small>
+                    <small>{DEMO_ACCOUNTS[r].email}</small>
+                  </span>
+                  <i>{ocupado === r ? (es ? "Entrando…" : "Signing in…") : es ? "Entrar" : "Sign in"}</i>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="pista-clave">
+            {es ? "Contraseña de las tres:" : "Password for all three:"} <b>{DEMO_ACCOUNTS.freelancer.demoPasswordHint}</b>
+          </p>
+        </div>
+      </aside>
     </div>
+    {metodo && (
+      <DialogoAcceso
+        metodo={metodo}
+        onCancelar={cancelarDialogo}
+        onHecho={(u) => {
+          enCurso.current = true;
+          setOcupado("dialogo");
+          setMetodo(null);
+          entrar(u);
+        }}
+      />
+    )}
+    </>
   );
 }

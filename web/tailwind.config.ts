@@ -18,12 +18,16 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        // One family (Archivo) for UI and display; display adds a condensed width in globals.css.
-        sans: ["var(--font-archivo)", "system-ui", "sans-serif"],
-        display: ["var(--font-archivo)", "system-ui", "sans-serif"],
-        mono: ["var(--font-plex-mono)", "ui-monospace", "monospace"],
+        // Una sola familia para todo, también cifras y huellas (con cifras tabulares).
+        sans: ["var(--font-chivo)", "Arial", "sans-serif"],
+        display: ["var(--font-chivo)", "Arial", "sans-serif"],
+        mono: ["var(--font-chivo)", "Arial", "sans-serif"],
       },
       colors: {
+        // Colores del manual que no tienen equivalente en la escala vault.
+        lila: "var(--lila)",
+        trazo: "var(--trazo)",
+        grana: { DEFAULT: "var(--grana)", honda: "var(--grana-honda)" },
         vault: {
           bg: "var(--vault-bg)",
           surface: "var(--vault-surface)",
@@ -42,12 +46,12 @@ const config: Config = {
           "on-accent": channel("on-accent"),
         },
       },
-      // Talonario shape scale: cards 12px, controls 10px, small 8px (was 16/24px pillows).
+      // La marca solo tiene una esquina: 4px.
       borderRadius: {
-        lg: "6px",
-        xl: "8px",
-        "2xl": "10px",
-        "3xl": "12px",
+        lg: "4px",
+        xl: "4px",
+        "2xl": "4px",
+        "3xl": "4px",
       },
       transitionTimingFunction: {
         "out-strong": "var(--ease-out)",

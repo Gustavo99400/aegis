@@ -1,0 +1,230 @@
+{
+  "results": [
+    {
+      "name": "abre /login",
+      "ok": true
+    },
+    {
+      "name": "acceso de profesional desde la portada de acceso",
+      "ok": true
+    },
+    {
+      "name": "abre /vaults/new",
+      "ok": true
+    },
+    {
+      "name": "valida campos y conserva el contacto",
+      "ok": true
+    },
+    {
+      "name": "rechaza el importe cero sin pasar de paso",
+      "ok": true
+    },
+    {
+      "name": "reordena con teclado/controles",
+      "ok": true
+    },
+    {
+      "name": "resumen XLM sin símbolo de dólar",
+      "ok": true
+    },
+    {
+      "name": "crea un único acuerdo al hacer doble clic",
+      "ok": true
+    },
+    {
+      "name": "abre /vaults/VLT-501",
+      "ok": true
+    },
+    {
+      "name": "conserva datos al recargar y plazo real de 60 segundos",
+      "ok": true
+    },
+    {
+      "name": "diálogo atrapa el foco",
+      "ok": true
+    },
+    {
+      "name": "Escape cierra y devuelve el foco",
+      "ok": true
+    },
+    {
+      "name": "calcula huella antes de confirmar",
+      "ok": true
+    },
+    {
+      "name": "huella coincide con el archivo de ejemplo",
+      "ok": true
+    },
+    {
+      "name": "una única entrega y reloj de 60 segundos",
+      "ok": true
+    },
+    {
+      "name": "cobro bloqueado antes del vencimiento",
+      "ok": true
+    },
+    {
+      "name": "abre /vaults/VLT-204",
+      "ok": true
+    },
+    {
+      "name": "cliente no puede registrar entregas",
+      "ok": true
+    },
+    {
+      "name": "aprobación única y recibo visible",
+      "ok": true
+    },
+    {
+      "name": "abre /vaults/VLT-501",
+      "ok": true
+    },
+    {
+      "name": "cancelar disputa conserva la revisión",
+      "ok": true
+    },
+    {
+      "name": "abre /vaults/VLT-205",
+      "ok": true
+    },
+    {
+      "name": "disputa pausa el cobro y admite propuesta 0 %",
+      "ok": true
+    },
+    {
+      "name": "profesional no puede resolver",
+      "ok": true
+    },
+    {
+      "name": "abre /arbiter",
+      "ok": true
+    },
+    {
+      "name": "bloquea la mesa arbitral a otro rol",
+      "ok": true
+    },
+    {
+      "name": "abre /arbiter",
+      "ok": true
+    },
+    {
+      "name": "parte de una propuesta del 0 % sin cambiarla a 75 %",
+      "ok": true
+    },
+    {
+      "name": "abre /arbiter",
+      "ok": true
+    },
+    {
+      "name": "resolución 0 % devuelve el total sin comisión",
+      "ok": true
+    },
+    {
+      "name": "abre /arbiter",
+      "ok": true
+    },
+    {
+      "name": "abre /arbiter",
+      "ok": true
+    },
+    {
+      "name": "solo el árbitro designado puede mover el reparto",
+      "ok": true
+    },
+    {
+      "name": "abre /arbiter",
+      "ok": true
+    },
+    {
+      "name": "reparto del 100 % mantiene devolución cero",
+      "ok": true
+    },
+    {
+      "name": "reparto del 100 % se resuelve una vez",
+      "ok": true
+    },
+    {
+      "name": "abre /vaults/new",
+      "ok": true
+    },
+    {
+      "name": "el árbitro no puede crear acuerdos",
+      "ok": true
+    },
+    {
+      "name": "abre /history",
+      "ok": true
+    },
+    {
+      "name": "PDF generado",
+      "ok": true
+    },
+    {
+      "name": "descarga HTML",
+      "ok": true
+    },
+    {
+      "name": "abre /history?q=%3Cb%3EAcuerdo%20de%20revisi%C3%B3n%3C%2Fb%3E",
+      "ok": true
+    },
+    {
+      "name": "HTML escapa el nombre de proyecto y mantiene el aviso",
+      "ok": true
+    },
+    {
+      "name": "CSV exporta el filtro actual",
+      "ok": true
+    },
+    {
+      "name": "abre /history?q=sin-resultados-qa",
+      "ok": true
+    },
+    {
+      "name": "vacío de búsqueda y exportación desactivada",
+      "ok": true
+    },
+    {
+      "name": "abre /vaults/NO-EXISTE",
+      "ok": true
+    },
+    {
+      "name": "ID desconocido sin sustituirlo por un ejemplo",
+      "ok": true
+    },
+    {
+      "name": "abre /vaults/VLT-501",
+      "ok": true
+    },
+    {
+      "name": "habilita el cobro después del vencimiento real",
+      "ok": true
+    },
+    {
+      "name": "cobro tras plazo único",
+      "ok": true
+    },
+    {
+      "name": "abre /dashboard",
+      "ok": true
+    },
+    {
+      "name": "sin desplazamiento lateral en móvil",
+      "ok": true
+    },
+    {
+      "name": "navegación con teclado y foco visible",
+      "ok": true
+    },
+    {
+      "name": "cambia a inglés",
+      "ok": true
+    },
+    {
+      "name": "sin excepciones de JavaScript",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "errors": []
+}

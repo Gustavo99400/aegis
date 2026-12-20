@@ -1,0 +1,33 @@
+{
+  "url": "http://127.0.0.1:4187/dashboard",
+  "capturas": [
+    {
+      "name": "movil",
+      "width": 390,
+      "height": 2962,
+      "mobile": true,
+      "image": "D:\\aegis\\aegis\\brand\\capturas-web\\final\\ronda1\\light\\dashboard\\movil.png",
+      "steps": [],
+      "rows": []
+    },
+    {
+      "name": "tableta",
+      "width": 768,
+      "height": 2238,
+      "mobile": true,
+      "image": "D:\\aegis\\aegis\\brand\\capturas-web\\final\\ronda1\\light\\dashboard\\tableta.png",
+      "steps": [],
+      "rows": []
+    },
+    {
+      "name": "escritorio",
+      "width": 1280,
+      "height": 1570,
+      "mobile": false,
+      "image": "D:\\aegis\\aegis\\brand\\capturas-web\\final\\ronda1\\light\\dashboard\\escritorio.png",
+      "steps": [],
+      "rows": []
+    }
+  ],
+  "hallazgos": []
+}

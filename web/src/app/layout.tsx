@@ -1,40 +1,34 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, IBM_Plex_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { ThemeProvider } from "@/context/ThemeContext";
-import { THEME_STORAGE_KEY } from "@/lib/theme";
+import { THEME_COLOR, THEME_STORAGE_KEY } from "@/lib/theme";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { AuthProvider } from "@/context/AuthContext";
 import { MockVaultProvider } from "@/context/MockVaultContext";
 import AppShell from "@/components/AppShell";
 
 export const metadata: Metadata = {
-  title: "Aegis · Pagos por entregas en USDC",
+  title: "Aegis: el pago ya está puesto",
   manifest: "/site.webmanifest",
   description:
-    "El cliente deposita el proyecto completo en USDC antes de empezar y cada entrega se paga al aprobarla. Comisión de 0,5% sobre Stellar.",
+    "Tu cliente deposita antes de que empieces y cada hito aprobado te paga su parte.",
 };
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#0B1412" },
-    { media: "(prefers-color-scheme: light)", color: "#F6F6F3" },
+    { media: "(prefers-color-scheme: dark)", color: THEME_COLOR.dark },
+    { media: "(prefers-color-scheme: light)", color: THEME_COLOR.light },
   ],
 };
 
-// Self-hosted by next/font: no request to Google at runtime and no layout shift on swap.
-// Archivo is variable on weight and width; the width axis gives the condensed display voice.
-const archivo = Archivo({
-  subsets: ["latin"],
-  axes: ["wdth"],
-  variable: "--font-archivo",
+// Chivo, variable en peso, servida desde el proyecto. Licencia SIL Open Font 1.1.
+const chivo = localFont({
+  src: "./fonts/chivo.woff2",
+  weight: "100 900",
+  variable: "--font-chivo",
   display: "swap",
-});
-const plexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-plex-mono",
-  display: "swap",
+  fallback: ["Arial", "sans-serif"],
 });
 
 // Applies a saved dark preference before first paint, so dark-mode users never see a light flash.
@@ -48,7 +42,7 @@ export default function RootLayout({
   return (
     <html
       lang="es"
-      className={`${archivo.variable} ${plexMono.variable}`}
+      className={chivo.variable}
       suppressHydrationWarning
     >
       <head>

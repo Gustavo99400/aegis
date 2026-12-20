@@ -4,37 +4,13 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import {
-  Sun,
-  Moon,
-  WifiOff,
-  CheckCircle2,
-  AlertTriangle,
-  Info,
-  X,
-  LogOut,
-  Repeat,
-  Settings,
-  Scale,
-  ChevronDown,
-  LogIn,
-  UserPlus,
-} from "lucide-react";
+import { WifiOff, CheckCircle2, AlertTriangle, Info, X } from "lucide-react";
 import { useTheme } from "@/context/ThemeContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
 import { useMockVaults } from "@/context/MockVaultContext";
-import { getInitials, ROLE_DEFINITIONS } from "@/lib/auth";
+import { ROLE_DEFINITIONS } from "@/lib/auth";
 import AegisLogo from "@/components/brand/AegisLogo";
-import {
-  IconGuideConcierge,
-  IconNavAgreements,
-  IconNavCreate,
-  IconNavVerify,
-  IconNavReceipts,
-  IconNavSettings,
-  IconNavHome,
-} from "@/components/brand/AegisIcons";
 import WalletModal from "@/components/modals/WalletModal";
 import AnchorProofModal from "@/components/modals/AnchorProofModal";
 import DisputeModal from "@/components/modals/DisputeModal";
@@ -46,11 +22,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { theme, toggleTheme } = useTheme();
   const { lang, setLang, t } = useLanguage();
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, logout } = useAuth();
   const {
     hydrated,
     guideOpen,
-    setGuideOpen,
     isOfflineSimulated,
     setIsOfflineSimulated,
     toasts,
@@ -80,84 +55,33 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   const roleDef = user ? ROLE_DEFINITIONS[user.role] : null;
 
-  // Dynamic role-aware desktop navigation
-  const desktopLinks = !isAuthenticated
-    ? [
-        { href: "/verify", label: t.nav.verify },
-        { href: "/testnet", label: t.nav.testnet },
-      ]
-    : user?.role === "arbiter"
-    ? [
-        {
-          href: "/arbiter",
-          label: lang === "es" ? "Mesa arbitral" : "Arbiter desk",
-        },
-        {
-          href: "/dashboard",
-          label: lang === "es" ? "Acuerdos" : "Agreements",
-        },
-        { href: "/verify", label: t.nav.verify },
-        { href: "/testnet", label: t.nav.testnet },
-        { href: "/settings", label: t.nav.settings },
-      ]
-    : [
-        {
-          href: "/dashboard",
-          label:
-            user?.role === "freelancer"
-              ? lang === "es"
-                ? "Mis cobros"
-                : "My payouts"
-              : lang === "es"
-              ? "Mis acuerdos"
-              : "My agreements",
-        },
-        { href: "/verify", label: t.nav.verify },
-        { href: "/testnet", label: t.nav.testnet },
-        { href: "/history", label: t.nav.history },
-        { href: "/settings", label: t.nav.settings },
-      ];
+  const es = lang === "es";
+  const enPortada = pathname === "/";
+  const enAcceso = pathname === "/login" || pathname === "/register";
+  const enProducto = /^\/(dashboard|history|vaults|arbiter)(\/|$)/.test(pathname);
+  const marco = enPortada ? "marco" : enAcceso ? "marco acotado" : "marco interior";
 
-  // Dynamic role-aware mobile navigation
-  const mobileLinks = !isAuthenticated
+  // La navegación depende de la sesión; lo menos usado vive en el menú Cuenta.
+  const inicio = { href: "/", label: es ? "Inicio" : "Home" };
+  const acuerdos = { href: "/dashboard", label: es ? "Acuerdos" : "Agreements" };
+  const links = !user
     ? [
-        { href: "/", label: t.nav.landing, Icon: IconNavHome },
-        {
-          href: "/login",
-          label: lang === "es" ? "Entrar" : "Sign in",
-          Icon: IconNavAgreements,
-        },
-        {
-          href: "/register",
-          label: lang === "es" ? "Registro" : "Sign up",
-          Icon: IconNavCreate,
-        },
-        { href: "/verify", label: t.nav.verify, Icon: IconNavVerify },
-        { href: "/testnet", label: t.nav.testnet, Icon: IconNavReceipts },
+        inicio,
+        { href: "/login", label: es ? "Iniciar sesión" : "Sign in" },
+        { href: "/register", label: es ? "Crear cuenta" : "Sign up" },
       ]
-    : user?.role === "arbiter"
-    ? [
-        {
-          href: "/arbiter",
-          label: lang === "es" ? "Arbitraje" : "Arbitrate",
-          Icon: IconNavAgreements,
-        },
-        {
-          href: "/dashboard",
-          label: lang === "es" ? "Acuerdos" : "Vaults",
-          Icon: IconNavReceipts,
-        },
-        { href: "/verify", label: t.nav.verify, Icon: IconNavVerify },
-        { href: "/testnet", label: t.nav.testnet, Icon: IconNavHome },
-        { href: "/settings", label: t.nav.settings, Icon: IconNavSettings },
-      ]
-    : [
-        { href: "/dashboard", label: t.nav.dashboard, Icon: IconNavAgreements },
-        { href: "/vaults/new", label: t.nav.create, Icon: IconNavCreate },
-        { href: "/verify", label: t.nav.verify, Icon: IconNavVerify },
-        { href: "/history", label: t.nav.history, Icon: IconNavReceipts },
-        { href: "/settings", label: t.nav.settings, Icon: IconNavSettings },
-      ];
+    : user.role === "arbiter"
+    ? [inicio, acuerdos, { href: "/arbiter", label: es ? "Mesa arbitral" : "Arbiter desk" }]
+    : [inicio, acuerdos, { href: "/vaults/new", label: es ? "Crear" : "Create" }];
+  const activo = (href: string) => (href === "/" ? enPortada : pathname.startsWith(href));
+
+  const cuentaLinks = [
+    { href: "/settings", label: es ? "Perfil y seguridad" : "Profile and security" },
+    ...(user?.role === "arbiter" ? [] : [{ href: "/history", label: t.nav.history }]),
+    { href: "/verify", label: t.nav.verify },
+    { href: "/testnet", label: t.nav.testnet },
+    { href: "/login?cambiar=1", label: es ? "Cambiar de cuenta" : "Switch account" },
+  ];
 
   const handleSignOut = async () => {
     setAccountMenuOpen(false);
@@ -170,7 +94,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="relative flex min-h-screen flex-col bg-vault-bg pb-24 lg:pb-0">
+    <div className="relative flex min-h-screen flex-col bg-vault-bg">
       {/* Connection Status Banner */}
       {isOfflineSimulated && (
         <div
@@ -189,305 +113,105 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      {/* Sticky Top Header */}
-      <header className="vault-glass sticky top-0 z-40 border-b border-vault-border">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
-          <div className="flex items-center gap-7">
-            <Link
-              href="/"
-              aria-label="Aegis, inicio"
-              className="flex min-h-[44px] items-center"
-            >
-              <AegisLogo variant="full" size="md" />
-            </Link>
+      <header className="cabecera no-print">
+        <div className={marco}>
+          <Link href="/" aria-label={es ? "Aegis, inicio" : "Aegis, home"} className="flex min-h-[44px] items-center">
+            <AegisLogo />
+          </Link>
 
-            <nav
-              aria-label="Principal"
-              className="hidden items-center gap-1 lg:flex"
-            >
-              {desktopLinks.map(({ href, label }) => {
-                const active =
-                  href === "/" ? pathname === "/" : pathname.startsWith(href);
-                return (
-                  <Link
-                    key={href}
-                    href={href}
-                    aria-current={active ? "page" : undefined}
-                    className={`relative inline-flex min-h-[40px] items-center rounded-xl px-3 text-sm font-medium transition-colors duration-150 ${
-                      active
-                        ? "text-vault-text after:absolute after:inset-x-3 after:-bottom-[13px] after:h-[2px] after:bg-vault-text"
-                        : "text-vault-muted hover:text-vault-text"
-                    }`}
-                  >
-                    {label}
-                  </Link>
-                );
-              })}
-            </nav>
-          </div>
-
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            <button
-              type="button"
-              onClick={() => setGuideOpen(!guideOpen)}
-              aria-pressed={guideOpen}
-              className={`hidden min-h-[40px] items-center gap-1.5 rounded-xl px-2.5 text-sm font-medium transition-colors md:inline-flex ${
-                guideOpen
-                  ? "bg-vault-elevated text-vault-text"
-                  : "text-vault-muted hover:text-vault-text"
-              }`}
-            >
-              <IconGuideConcierge size={18} />
-              <span>{lang === "es" ? "Guía" : "Guide"}</span>
-            </button>
-
-            <div
-              role="group"
-              aria-label={lang === "es" ? "Idioma" : "Language"}
-              className="flex items-center rounded-xl border border-vault-border p-0.5"
-            >
-              {(["es", "en"] as const).map((code) => (
+          <nav aria-label={es ? "Principal" : "Main"}>
+            {links.map(({ href, label }) => (
+              <Link
+                key={href}
+                href={href}
+                className={href === "/register" ? "paso crea" : "paso"}
+                aria-current={activo(href) ? "page" : undefined}
+              >
+                {label}
+              </Link>
+            ))}
+            {user && roleDef && (
+              <div
+                ref={menuRef}
+                className="relative"
+                onKeyDown={(e) => {
+                  if (e.key !== "Escape" || !accountMenuOpen) return;
+                  setAccountMenuOpen(false);
+                  menuRef.current?.querySelector("button")?.focus();
+                }}
+              >
                 <button
-                  key={code}
                   type="button"
-                  onClick={() => setLang(code)}
-                  aria-pressed={lang === code}
-                  className={`min-h-[34px] min-w-[34px] rounded-lg px-2 text-[11px] font-semibold uppercase transition-colors ${
-                    lang === code
-                      ? "bg-vault-text text-vault-bg"
-                      : "text-vault-muted hover:text-vault-text"
-                  }`}
+                  className="paso"
+                  aria-expanded={accountMenuOpen}
+                  onClick={() => setAccountMenuOpen((o) => !o)}
                 >
-                  {code}
+                  {es ? "Cuenta" : "Account"}
                 </button>
-              ))}
-            </div>
+                {accountMenuOpen && (
+                  <div className="vault-overlay absolute right-0 top-full z-50 w-72 max-w-[calc(100vw-40px)] rounded border-2 border-trazo bg-vault-bg p-4">
+                    <p className="break-words font-bold">{user.name}</p>
+                    <p className="break-words text-vault-muted">{user.email}</p>
+                    <p className="mt-1">{es ? roleDef.labelEs : roleDef.labelEn}</p>
+                    <div className="mt-3 border-t border-vault-border pt-2">
+                      {cuentaLinks.map(({ href, label }) => (
+                        <Link key={href} href={href} className="block py-2.5 hover:underline">
+                          {label}
+                        </Link>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={handleSignOut}
+                        className="block w-full py-2.5 text-left font-semibold hover:underline"
+                      >
+                        {es ? "Cerrar sesión" : "Sign out"}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </nav>
 
+          <div className="ajustes">
             <button
               type="button"
-              onClick={toggleTheme}
-              aria-label={
-                theme === "dark"
-                  ? lang === "es"
-                    ? "Cambiar a modo claro"
-                    : "Switch to light mode"
-                  : lang === "es"
-                  ? "Cambiar a modo oscuro"
-                  : "Switch to dark mode"
-              }
-              className="flex h-10 w-10 items-center justify-center rounded-xl border border-vault-border text-vault-text transition-colors hover:bg-vault-elevated"
+              className="tema"
+              lang={es ? "en" : "es"}
+              aria-label={es ? "EN, switch to English" : "ES, cambiar a español"}
+              onClick={() => setLang(es ? "en" : "es")}
             >
-              {theme === "dark" ? (
-                <Sun className="h-4 w-4" strokeWidth={1.75} />
-              ) : (
-                <Moon className="h-4 w-4" strokeWidth={1.75} />
-              )}
+              {es ? "EN" : "ES"}
             </button>
-
-            {/* Role-Aware Action + Account Menu */}
-            {!isAuthenticated || !user || !roleDef ? (
-              <div className="flex items-center gap-1.5">
-                <Link
-                  href="/login"
-                  className="vault-press inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-vault-border px-3 text-sm font-medium text-vault-text hover:bg-vault-elevated"
-                >
-                  <LogIn className="h-4 w-4" strokeWidth={1.75} />
-                  <span>{lang === "es" ? "Entrar" : "Sign in"}</span>
-                </Link>
-                <Link
-                  href="/register"
-                  className="vault-press hidden min-h-[40px] items-center gap-1.5 rounded-xl bg-vault-primary px-3.5 text-sm font-semibold text-vault-on-primary hover:brightness-105 sm:inline-flex"
-                >
-                  <UserPlus className="h-4 w-4" strokeWidth={1.75} />
-                  <span>{lang === "es" ? "Crear cuenta" : "Sign up"}</span>
-                </Link>
-              </div>
-            ) : (
-              <>
-                {user.role !== "arbiter" ? (
-                  <Link
-                    href="/vaults/new"
-                    className="vault-press hidden min-h-[40px] items-center rounded-xl bg-vault-primary px-3.5 text-sm font-semibold text-vault-on-primary hover:brightness-105 sm:inline-flex"
-                  >
-                    {user.role === "freelancer"
-                      ? lang === "es"
-                        ? "Nueva propuesta"
-                        : "New proposal"
-                      : t.nav.create}
-                  </Link>
-                ) : (
-                  <Link
-                    href="/arbiter"
-                    className="vault-press hidden min-h-[40px] items-center gap-1.5 rounded-xl bg-vault-primary px-3.5 text-sm font-semibold text-vault-on-primary hover:brightness-105 sm:inline-flex"
-                  >
-                    <Scale className="h-4 w-4" strokeWidth={1.75} />
-                    <span>{lang === "es" ? "Mesa arbitral" : "Arbiter desk"}</span>
-                  </Link>
-                )}
-
-                {/* User Account & Role Dropdown */}
-                <div ref={menuRef} className="relative">
-                  <button
-                    type="button"
-                    aria-expanded={accountMenuOpen}
-                    onClick={() => setAccountMenuOpen((o) => !o)}
-                    className="vault-press inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-vault-border bg-vault-surface px-2.5 text-sm font-medium text-vault-text hover:bg-vault-elevated"
-                  >
-                    <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-vault-text font-mono text-[11px] font-bold text-vault-bg">
-                      {getInitials(user.name)}
-                    </span>
-                    <span className="hidden max-w-[96px] truncate sm:inline">
-                      {user.name.split(" ")[0]}
-                    </span>
-                    <span
-                      className={`hidden rounded-full border px-2 py-0.5 text-[10px] font-semibold md:inline-block ${roleDef.badgeClasses}`}
-                    >
-                      {lang === "es" ? roleDef.shortEs : roleDef.shortEn}
-                    </span>
-                    <ChevronDown className="h-3.5 w-3.5 text-vault-muted" />
-                  </button>
-
-                  {accountMenuOpen && (
-                    <div className="vault-card vault-overlay absolute right-0 mt-2 w-72 rounded-2xl p-3 text-sm">
-                      <div className="border-b border-vault-border px-2 pb-3 pt-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-display text-sm font-extrabold text-vault-text">
-                            {user.name}
-                          </span>
-                          <span
-                            className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${roleDef.badgeClasses}`}
-                          >
-                            {lang === "es" ? roleDef.shortEs : roleDef.shortEn}
-                          </span>
-                        </div>
-                        <div className="mt-0.5 truncate text-xs text-vault-muted">
-                          {user.email}
-                        </div>
-                        <div className="mt-1.5 font-mono text-[11px] text-vault-muted">
-                          {user.stellarAddress.slice(0, 8)}…
-                          {user.stellarAddress.slice(-6)}
-                        </div>
-                      </div>
-
-                      <div className="mt-2 space-y-1">
-                        <Link
-                          href={roleDef.homeRoute}
-                          className="flex min-h-[38px] items-center gap-2.5 rounded-xl px-2.5 text-xs font-semibold text-vault-text hover:bg-vault-elevated"
-                        >
-                          <IconNavAgreements size={15} />
-                          <span>
-                            {lang === "es" ? "Mi espacio de trabajo" : "My workspace"}
-                          </span>
-                        </Link>
-                        <Link
-                          href="/settings"
-                          className="flex min-h-[38px] items-center gap-2.5 rounded-xl px-2.5 text-xs font-semibold text-vault-text hover:bg-vault-elevated"
-                        >
-                          <Settings className="h-4 w-4 text-vault-muted" />
-                          <span>
-                            {lang === "es" ? "Perfil y seguridad" : "Profile & security"}
-                          </span>
-                        </Link>
-                        <Link
-                          href="/login"
-                          className="flex min-h-[38px] items-center gap-2.5 rounded-xl px-2.5 text-xs font-semibold text-vault-text hover:bg-vault-elevated"
-                        >
-                          <Repeat className="h-4 w-4 text-vault-muted" />
-                          <span>
-                            {lang === "es"
-                              ? "Cambiar de cuenta o rol"
-                              : "Switch account or role"}
-                          </span>
-                        </Link>
-                        <button
-                          type="button"
-                          onClick={handleSignOut}
-                          className="flex min-h-[38px] w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-xs font-semibold text-vault-danger hover:bg-vault-danger/10"
-                        >
-                          <LogOut className="h-4 w-4" />
-                          <span>{lang === "es" ? "Cerrar sesión" : "Sign out"}</span>
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </>
-            )}
+            <button type="button" className="tema" onClick={toggleTheme}>
+              {theme === "dark"
+                ? es ? "Modo claro" : "Light mode"
+                : es ? "Modo oscuro" : "Dark mode"}
+            </button>
           </div>
         </div>
       </header>
 
-      <div role="status" className="border-b border-vault-border bg-vault-elevated px-4 py-2 text-center text-xs text-vault-text">
-        {lang === "es" ? "Simulación local · Cuentas, acuerdos, arbitraje, recibos, verificador, carteras y ZK de demostración. No se mueven fondos ni se verifica ZK. Testnet muestra una copia histórica de evidencia." : "Local simulation · Demo accounts, agreements, arbitration, receipts, verifier, wallets and ZK. No funds move and no ZK is verified. Testnet shows historical evidence."}
-      </div>
       {/* Main Content */}
-      <main className="relative z-10 flex-1">{hydrated || !needsLocalData ? children : <p role="status" className="p-8">{lang === "es" ? "Cargando acuerdos locales…" : "Loading local agreements…"}</p>}</main>
+      <main className="relative flex-1">{hydrated || !needsLocalData ? children : <p role="status" className="p-8">{lang === "es" ? "Cargando acuerdos locales…" : "Loading local agreements…"}</p>}</main>
 
-      {/* Clean End-User Footer with Brand Emblem */}
-      <footer className="no-print relative z-10 mt-16 border-t border-vault-border py-10">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-start justify-between gap-6 px-4 text-sm text-vault-muted sm:px-6">
-          <div className="flex flex-col gap-3">
-            <AegisLogo variant="full" size="sm" />
-            <span className="max-w-xs text-xs leading-relaxed">
-              {lang === "es"
-                ? "Pagos por entregas sobre Stellar con separación estricta de roles (Profesional, Cliente y Árbitro). Demostración local con una copia histórica de evidencia en Testnet."
-                : "Milestone payments on Stellar with strict role separation (Freelancer, Client, and Arbiter). Local demo with a historical copy of Testnet evidence."}
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <button
-              type="button"
-              onClick={() => setGuideOpen(true)}
-              className="hover:text-vault-text"
-            >
-              {t.common.guideBtn}
-            </button>
-            <Link
-              href="/testnet"
-              className="font-semibold text-vault-success hover:underline"
-            >
-              {lang === "es" ? "Evidencia Testnet" : "Testnet Proof"}
-            </Link>
-            <Link href="/verify" className="hover:text-vault-text">
-              {t.nav.verify}
-            </Link>
-            <Link href="/login" className="hover:text-vault-text">
-              {lang === "es" ? "Acceso" : "Sign in"}
-            </Link>
-            <Link href="/settings" className="hover:text-vault-text">
-              {t.nav.settings}
-            </Link>
-          </div>
+      {/* Único aviso de demostración de la web */}
+      <footer className={`pie no-print ${enPortada || enAcceso ? "" : "mt-16 border-t border-vault-border"}`}>
+        <div className={marco}>
+          <p>
+            {es
+              ? "Aegis. Simulación local: no mueve dinero real."
+              : "Aegis. Local simulation: no real money moves."}
+          </p>
+          <nav aria-label={es ? "Pie" : "Footer"}>
+            <Link href="/#como-funciona">{es ? "Cómo funciona" : "How it works"}</Link>
+            <Link href="/#costo">{es ? "Costo" : "Cost"}</Link>
+            <Link href="/#preguntas">{es ? "Preguntas" : "Questions"}</Link>
+            <Link href="/verify">{t.nav.verify}</Link>
+            <Link href="/testnet">{t.nav.testnet}</Link>
+          </nav>
         </div>
       </footer>
-
-      {/* Native-App Mobile Bottom Navigation (< lg) */}
-      <nav
-        aria-label="Navegación móvil"
-        className="vault-glass fixed bottom-0 left-0 right-0 z-40 border-t border-vault-border px-2 pb-[max(6px,env(safe-area-inset-bottom))] pt-1.5 lg:hidden"
-      >
-        <div className="mx-auto grid max-w-md grid-cols-5 gap-1">
-          {mobileLinks.map(({ href, label, Icon }) => {
-            const active =
-              href === "/" ? pathname === "/" : pathname.startsWith(href);
-            return (
-              <Link
-                key={href}
-                href={href}
-                aria-current={active ? "page" : undefined}
-                className={`relative flex min-h-[52px] flex-col items-center justify-center rounded-xl px-1 py-1 text-[11px] font-medium transition-colors ${
-                  active
-                    ? "text-vault-text before:absolute before:inset-x-5 before:top-0 before:h-[2px] before:bg-vault-text"
-                    : "text-vault-muted hover:text-vault-text"
-                }`}
-              >
-                <Icon size={18} />
-                <span className="mt-0.5 truncate">{label}</span>
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
 
       {/* Accessible Global Toasts */}
       <div
@@ -541,8 +265,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </AnimatePresence>
       </div>
 
-      {/* Interactive End-to-End Step-by-Step Guide Bot */}
-      <AegisGuideBot />
+      {/* Guía paso a paso. En la portada y el acceso solo sigue si ya estaba abierta */}
+      {!enProducto && (!(enPortada || enAcceso) || guideOpen) && <AegisGuideBot />}
 
       {/* Global Modals */}
       <WalletModal />

@@ -5,9 +5,7 @@ export default function RegisterPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-6xl px-4 py-14 text-sm text-vault-muted">
-          Cargando registro…
-        </div>
+        <p role="status" className="marco acotado min-h-screen py-14">Cargando registro…</p>
       }
     >
       <AuthScreen initialMode="register" />

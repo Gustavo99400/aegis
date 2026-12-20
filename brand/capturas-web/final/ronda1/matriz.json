@@ -1,0 +1,52 @@
+[
+  {
+    "name": "crear",
+    "theme": "light",
+    "exitCode": 0
+  },
+  {
+    "name": "dashboard",
+    "theme": "light",
+    "exitCode": 0
+  },
+  {
+    "name": "historial",
+    "theme": "light",
+    "exitCode": 0
+  },
+  {
+    "name": "acuerdo",
+    "theme": "light",
+    "exitCode": 0
+  },
+  {
+    "name": "dashboard",
+    "theme": "dark",
+    "exitCode": 0
+  },
+  {
+    "name": "arbitro",
+    "theme": "light",
+    "exitCode": 0
+  },
+  {
+    "name": "crear",
+    "theme": "dark",
+    "exitCode": 0
+  },
+  {
+    "name": "historial",
+    "theme": "dark",
+    "exitCode": 0
+  },
+  {
+    "name": "acuerdo",
+    "theme": "dark",
+    "exitCode": 0
+  },
+  {
+    "name": "arbitro",
+    "theme": "dark",
+    "exitCode": 0
+  }
+]

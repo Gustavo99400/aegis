@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
-import type { AuthUser, UserRole } from "@/lib/auth";
+import { DEMO_ACCOUNTS, type AuthUser, type UserRole } from "@/lib/auth";
 import { registerOrConnectPasskey } from "@/lib/webauthn-passkey";
 
 const REGISTERED_USERS_KEY = "aegis_registered_users_v1";
@@ -24,6 +24,8 @@ interface AuthResult {
   ok: boolean;
   user?: AuthUser;
   error?: string;
+  /** Campo que hay que corregir, si el rechazo viene de uno. */
+  campo?: "correo" | "clave";
 }
 
 interface AuthContextValue {
@@ -128,7 +130,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
       const data = await res.json();
       if (!res.ok) {
-        return { ok: false, error: data?.error || "Error al iniciar sesión." };
+        const existe =
+          Boolean(registeredRecord) ||
+          Object.values(DEMO_ACCOUNTS).some((d) => d.email === normalized);
+        return {
+          ok: false,
+          error: data?.error || "Error al iniciar sesión.",
+          campo: res.status === 401 ? (existe ? "clave" : "correo") : undefined,
+        };
       }
       setUser(data.user);
       return { ok: true, user: data.user };
@@ -151,6 +160,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return {
           ok: false,
           error: "Ya existe una cuenta registrada con ese correo electrónico.",
+          campo: "correo",
         };
       }
 
@@ -161,7 +171,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
       const data = await res.json();
       if (!res.ok) {
-        return { ok: false, error: data?.error || "Error al crear la cuenta." };
+        return {
+          ok: false,
+          error: data?.error || "Error al crear la cuenta.",
+          campo: res.status === 409 ? "correo" : undefined,
+        };
       }
       if (data.user && data.passwordHash) {
         saveRegisteredRecord({

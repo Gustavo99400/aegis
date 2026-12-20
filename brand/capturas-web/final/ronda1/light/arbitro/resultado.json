@@ -1,0 +1,33 @@
+{
+  "url": "http://127.0.0.1:4187/arbiter",
+  "capturas": [
+    {
+      "name": "movil",
+      "width": 390,
+      "height": 2262,
+      "mobile": true,
+      "image": "D:\\aegis\\aegis\\brand\\capturas-web\\final\\ronda1\\light\\arbitro\\movil.png",
+      "steps": [],
+      "rows": []
+    },
+    {
+      "name": "tableta",
+      "width": 768,
+      "height": 1824,
+      "mobile": true,
+      "image": "D:\\aegis\\aegis\\brand\\capturas-web\\final\\ronda1\\light\\arbitro\\tableta.png",
+      "steps": [],
+      "rows": []
+    },
+    {
+      "name": "escritorio",
+      "width": 1280,
+      "height": 1449,
+      "mobile": false,
+      "image": "D:\\aegis\\aegis\\brand\\capturas-web\\final\\ronda1\\light\\arbitro\\escritorio.png",
+      "steps": [],
+      "rows": []
+    }
+  ],
+  "hallazgos": []
+}
