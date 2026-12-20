@@ -263,7 +263,7 @@ function CreateContent() {
       </nav>
 
       <div className="p-layout">
-        <form className="p-form" onSubmit={submit} noValidate>
+        <form className="p-form" data-step={step} onSubmit={submit} noValidate>
           {error && (
             <p id="create-error" role="alert" className="p-error">
               {error}

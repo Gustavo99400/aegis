@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
   ArrowRight,
+  BarChart3,
   Compass,
   Crosshair,
   HelpCircle,
@@ -18,6 +19,7 @@ import {
 import LumaRobot, { type LumaMood } from "@/components/brand/LumaRobot";
 import {
   findVisibleElement,
+  getSummaryStepsForRoute,
   getTourStepsForRoute,
   type SpotlightTourStep,
 } from "@/components/guide/pageTours";
@@ -68,8 +70,14 @@ export default function AegisGuideBot() {
 
   // Live DOM Spotlight state (ONLY available when logged in; persists across pages)
   const [spotlightActive, setSpotlightActive] = useState(false);
+  const [spotlightMode, setSpotlightMode] = useState<"steps" | "summaries">(
+    "steps"
+  );
   const [spotlightIndex, setSpotlightIndex] = useState(0);
   const [visibleSteps, setVisibleSteps] = useState<SpotlightTourStep[]>([]);
+  const [visibleSummarySteps, setVisibleSummarySteps] = useState<
+    SpotlightTourStep[]
+  >([]);
   const [spotRect, setSpotRect] = useState<SpotlightRect | null>(null);
   const [domTick, setDomTick] = useState(0);
   const sessionHydratedRef = useRef(false);
@@ -83,8 +91,12 @@ export default function AegisGuideBot() {
     try {
       const savedGuide = window.sessionStorage.getItem("luma_guide_open");
       const savedSpot = window.sessionStorage.getItem("luma_spotlight_active");
+      const savedMode = window.sessionStorage.getItem("luma_spotlight_mode");
       if (savedGuide === "1") setGuideOpen(true);
       if (savedSpot === "1") setSpotlightActive(true);
+      if (savedMode === "summaries" || savedMode === "steps") {
+        setSpotlightMode(savedMode);
+      }
     } catch {
       // ignore storage restrictions
     } finally {
@@ -101,10 +113,11 @@ export default function AegisGuideBot() {
         "luma_spotlight_active",
         isLoggedIn && spotlightActive ? "1" : "0"
       );
+      window.sessionStorage.setItem("luma_spotlight_mode", spotlightMode);
     } catch {
       // ignore
     }
-  }, [guideOpen, spotlightActive, isLoggedIn, authLoading]);
+  }, [guideOpen, spotlightActive, spotlightMode, isLoggedIn, authLoading]);
 
   // Close drawer or spotlight ONLY when user explicitly presses Escape
   useEscapeKey(guideOpen || spotlightActive, () => {
@@ -136,21 +149,29 @@ export default function AegisGuideBot() {
     setDomTick((n) => n + 1);
   }, [pathname]);
 
-  // Compute currently visible tour steps on the current screen (logged-in only)
+  // Compute currently visible tour & summary steps on the current screen (logged-in only)
   const refreshVisibleSteps = useCallback(() => {
     if (!isLoggedIn) {
       setVisibleSteps([]);
-      return [];
+      setVisibleSummarySteps([]);
+      return { steps: [] as SpotlightTourStep[], summaries: [] as SpotlightTourStep[] };
     }
-    const candidates = getTourStepsForRoute(pathname, userRole);
-    const active = candidates.filter((s) => Boolean(findVisibleElement(s.selector)));
-    const nextKey = `${pathname}::${active.map((s) => s.id).join("|")}`;
+    const steps = getTourStepsForRoute(pathname, userRole).filter((s) =>
+      Boolean(findVisibleElement(s.selector))
+    );
+    const summaries = getSummaryStepsForRoute(pathname, userRole).filter((s) =>
+      Boolean(findVisibleElement(s.selector))
+    );
+    const nextKey = `${pathname}::${steps.map((s) => s.id).join("|")}::${summaries
+      .map((s) => s.id)
+      .join("|")}`;
     if (nextKey !== lastStepKeyRef.current) {
       lastStepKeyRef.current = nextKey;
       setSpotlightIndex(0);
     }
-    setVisibleSteps(active);
-    return active;
+    setVisibleSteps(steps);
+    setVisibleSummarySteps(summaries);
+    return { steps, summaries };
   }, [isLoggedIn, pathname, userRole]);
 
   // Re-scan visible DOM steps after route transitions & wizard step changes (e.g. /vaults/new Step 1 -> Step 4)
@@ -188,7 +209,12 @@ export default function AegisGuideBot() {
         });
       }
     });
-    obs.observe(mainEl, { childList: true, subtree: true });
+    obs.observe(mainEl, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["data-step", "aria-selected", "aria-current"],
+    });
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
@@ -238,11 +264,11 @@ export default function AegisGuideBot() {
           sender: "bot",
           text: isLoggedIn
             ? es
-              ? `¡Hola ${user?.name.split(" ")[0] || ""}! Soy Luma, tu robot guía de Aegis. Puedo señalarte paso a paso qué rellenar en esta pantalla o responder cualquier duda.`
-              : `Hi ${user?.name.split(" ")[0] || ""}! I'm Luma, your Aegis robot guide. I can highlight what to fill step by step on this screen or answer any question.`
+              ? `¡Hola ${user?.name.split(" ")[0] || ""}! Soy Luma, tu robot guía de Aegis. Puedo guiarte por todos los pasos para completar esta sección, explicarte qué indican los resúmenes o responder tus dudas.`
+              : `Hi ${user?.name.split(" ")[0] || ""}! I'm Luma, your Aegis robot guide. I can walk you through every step to complete this section, explain what the summaries mean, or answer your questions.`
             : es
-            ? "¡Hola! Soy Luma, el robot de ayuda de Aegis. Puedo responder tus preguntas sobre pagos por hitos, comisiones, privacidad SHA-256 y Stellar Testnet. Cuando inicies sesión también te guiaré señalando cada campo paso a paso."
-            : "Hi! I'm Luma, Aegis's help robot. I can answer your questions about milestone payments, fees, SHA-256 privacy, and Stellar Testnet. Once you sign in, I can also point out every field step by step.",
+            ? "¡Hola! Soy Luma, el robot de ayuda de Aegis. Puedo responder tus preguntas sobre pagos por hitos, comisiones, privacidad SHA-256 y Stellar Testnet. Cuando inicies sesión también te guiaré paso a paso y te explicaré cada resumen."
+            : "Hi! I'm Luma, Aegis's help robot. I can answer your questions about milestone payments, fees, SHA-256 privacy, and Stellar Testnet. Once you sign in, I can also guide you step by step and explain every summary.",
         },
       ];
     });
@@ -254,12 +280,20 @@ export default function AegisGuideBot() {
     }
   }, [messages, activeTab, guideOpen]);
 
-  // Active spotlight step tracking & live bounding box updates
+  // Active spotlight list & step tracking (falls back cleanly if a screen has 0 summary blocks)
+  const effectiveSpotlightMode: "steps" | "summaries" =
+    spotlightMode === "summaries" && visibleSummarySteps.length > 0
+      ? "summaries"
+      : "steps";
+
+  const activeSpotlightSteps =
+    effectiveSpotlightMode === "summaries" ? visibleSummarySteps : visibleSteps;
+
   const currentSpotStep = useMemo(() => {
-    if (!spotlightActive || !visibleSteps.length) return null;
-    const safeIdx = Math.min(spotlightIndex, visibleSteps.length - 1);
-    return visibleSteps[safeIdx] || null;
-  }, [spotlightActive, spotlightIndex, visibleSteps]);
+    if (!spotlightActive || !activeSpotlightSteps.length) return null;
+    const safeIdx = Math.min(spotlightIndex, activeSpotlightSteps.length - 1);
+    return activeSpotlightSteps[safeIdx] || null;
+  }, [spotlightActive, spotlightIndex, activeSpotlightSteps]);
 
   useEffect(() => {
     if (!spotlightActive || !currentSpotStep) {
@@ -297,7 +331,7 @@ export default function AegisGuideBot() {
       });
     };
 
-    const stepKey = `${pathname}::${currentSpotStep.id}`;
+    const stepKey = `${pathname}::${effectiveSpotlightMode}::${currentSpotStep.id}`;
     const shouldScroll = lastScrolledStepKeyRef.current !== stepKey;
     if (shouldScroll) {
       lastScrolledStepKeyRef.current = stepKey;
@@ -325,17 +359,23 @@ export default function AegisGuideBot() {
       window.removeEventListener("scroll", onMove);
       window.removeEventListener("resize", onMove);
     };
-  }, [spotlightActive, currentSpotStep, domTick, pathname]);
+  }, [spotlightActive, currentSpotStep, domTick, pathname, effectiveSpotlightMode]);
 
-  const startSpotlightAt = (idx = 0) => {
+  const startSpotlightAt = (
+    idx = 0,
+    mode: "steps" | "summaries" = "steps"
+  ) => {
     if (!isLoggedIn) return;
     dismissNudge();
-    const list = refreshVisibleSteps();
+    const { steps, summaries } = refreshVisibleSteps();
+    const list = mode === "summaries" ? summaries : steps;
     if (!list.length) return;
+    lastScrolledStepKeyRef.current = "";
     setGuideOpen(false);
+    setSpotlightMode(mode);
     setSpotlightIndex(Math.max(0, Math.min(idx, list.length - 1)));
     setSpotlightActive(true);
-    setMood("pointing");
+    setMood(mode === "summaries" ? "curious" : "pointing");
   };
 
   const focusCurrentField = () => {
@@ -346,7 +386,8 @@ export default function AegisGuideBot() {
       el instanceof HTMLInputElement ||
       el instanceof HTMLTextAreaElement ||
       el instanceof HTMLSelectElement ||
-      el instanceof HTMLButtonElement
+      el instanceof HTMLButtonElement ||
+      el instanceof HTMLAnchorElement
     ) {
       el.focus({ preventScroll: true });
     } else {
@@ -636,12 +677,13 @@ export default function AegisGuideBot() {
   return (
     <>
       {/* ====================================================================
-          SEÑALADOR VISUAL EN VIVO SOBRE CAMPOS (SOLO SI EL USUARIO ESTÁ LOGUEADO)
+          SEÑALADOR VISUAL EN VIVO SOBRE PASOS Y RESÚMENES (SOLO LOGUEADOS)
           ==================================================================== */}
       {isLoggedIn && spotlightActive && currentSpotStep && spotRect && spotlightCardLayout && (
         <>
           <div
             className="luma-spotlight-ring no-print"
+            data-mode={effectiveSpotlightMode}
             aria-hidden="true"
             style={{
               top: Math.max(4, spotRect.top - 6),
@@ -651,17 +693,34 @@ export default function AegisGuideBot() {
             }}
           >
             <span className="luma-spotlight-tag">
-              <Crosshair className="h-3 w-3" />
-              {es
-                ? `Luma · Paso ${Math.min(spotlightIndex + 1, visibleSteps.length)} de ${visibleSteps.length}`
-                : `Luma · Step ${Math.min(spotlightIndex + 1, visibleSteps.length)} of ${visibleSteps.length}`}
+              {effectiveSpotlightMode === "summaries" ? (
+                <BarChart3 className="h-3 w-3" />
+              ) : (
+                <Crosshair className="h-3 w-3" />
+              )}
+              {effectiveSpotlightMode === "summaries"
+                ? es
+                  ? `Luma · Resumen ${Math.min(spotlightIndex + 1, activeSpotlightSteps.length)} de ${activeSpotlightSteps.length}`
+                  : `Luma · Summary ${Math.min(spotlightIndex + 1, activeSpotlightSteps.length)} of ${activeSpotlightSteps.length}`
+                : es
+                ? `Luma · Paso ${Math.min(spotlightIndex + 1, activeSpotlightSteps.length)} de ${activeSpotlightSteps.length}`
+                : `Luma · Step ${Math.min(spotlightIndex + 1, activeSpotlightSteps.length)} of ${activeSpotlightSteps.length}`}
             </span>
           </div>
 
           <aside
             role="dialog"
-            aria-label={es ? "Guía paso a paso de Luma" : "Luma step-by-step guide"}
+            aria-label={
+              effectiveSpotlightMode === "summaries"
+                ? es
+                  ? "Explicación de resúmenes de Luma"
+                  : "Luma summary explanation"
+                : es
+                ? "Guía paso a paso de Luma"
+                : "Luma step-by-step guide"
+            }
             className="luma-spotlight-card no-print"
+            data-mode={effectiveSpotlightMode}
             style={{
               top: spotlightCardLayout.top,
               left: spotlightCardLayout.left,
@@ -679,8 +738,11 @@ export default function AegisGuideBot() {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-vault-primary-ink">
-                    Luma · {Math.min(spotlightIndex + 1, visibleSteps.length)} /{" "}
-                    {visibleSteps.length}
+                    {effectiveSpotlightMode === "summaries"
+                      ? es
+                        ? `Resúmenes · ${Math.min(spotlightIndex + 1, activeSpotlightSteps.length)} / ${activeSpotlightSteps.length}`
+                        : `Summaries · ${Math.min(spotlightIndex + 1, activeSpotlightSteps.length)} / ${activeSpotlightSteps.length}`
+                      : `Luma · ${Math.min(spotlightIndex + 1, activeSpotlightSteps.length)} / ${activeSpotlightSteps.length}`}
                   </span>
                   <button
                     type="button"
@@ -709,14 +771,41 @@ export default function AegisGuideBot() {
             </div>
 
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-vault-border pt-2.5">
-              <button
-                type="button"
-                onClick={focusCurrentField}
-                className="inline-flex min-h-[34px] items-center gap-1 rounded border border-vault-border-strong bg-vault-elevated px-2.5 text-xs font-semibold text-vault-text hover:brightness-95"
-              >
-                <Crosshair className="h-3.5 w-3.5" />
-                <span>{es ? "Escribir / enfocar" : "Focus field"}</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {effectiveSpotlightMode === "steps" ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={focusCurrentField}
+                      className="inline-flex min-h-[34px] items-center gap-1 rounded border border-vault-border-strong bg-vault-elevated px-2.5 text-xs font-semibold text-vault-text hover:brightness-95"
+                    >
+                      <Crosshair className="h-3.5 w-3.5" />
+                      <span>{es ? "Enfocar" : "Focus"}</span>
+                    </button>
+                    {visibleSummarySteps.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => startSpotlightAt(0, "summaries")}
+                        className="inline-flex min-h-[34px] items-center gap-1 rounded border border-vault-border bg-vault-surface px-2.5 text-xs font-semibold text-vault-muted hover:border-vault-border-strong hover:text-vault-text"
+                      >
+                        <BarChart3 className="h-3.5 w-3.5" />
+                        <span>{es ? "Resúmenes" : "Summaries"}</span>
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  visibleSteps.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => startSpotlightAt(0, "steps")}
+                      className="inline-flex min-h-[34px] items-center gap-1 rounded border border-vault-border-strong bg-vault-elevated px-2.5 text-xs font-semibold text-vault-text hover:brightness-95"
+                    >
+                      <Crosshair className="h-3.5 w-3.5" />
+                      <span>{es ? "Ir a los pasos" : "Go to steps"}</span>
+                    </button>
+                  )
+                )}
+              </div>
 
               <div className="flex items-center gap-1.5">
                 {spotlightIndex > 0 && (
@@ -730,12 +819,12 @@ export default function AegisGuideBot() {
                   </button>
                 )}
 
-                {spotlightIndex < visibleSteps.length - 1 ? (
+                {spotlightIndex < activeSpotlightSteps.length - 1 ? (
                   <button
                     type="button"
                     onClick={() =>
                       setSpotlightIndex((i) =>
-                        Math.min(visibleSteps.length - 1, i + 1)
+                        Math.min(activeSpotlightSteps.length - 1, i + 1)
                       )
                     }
                     className="inline-flex min-h-[34px] items-center gap-1 rounded bg-vault-primary px-3 text-xs font-bold text-vault-on-primary hover:brightness-105"
@@ -779,8 +868,8 @@ export default function AegisGuideBot() {
                 <p className="text-xs leading-relaxed text-vault-text">
                   <strong>{es ? "¡Hola! Soy Luma." : "Hi! I'm Luma."}</strong>{" "}
                   {es
-                    ? "¿Te señalo paso a paso qué rellenar en esta pantalla?"
-                    : "Want me to point out what to fill step by step on this screen?"}
+                    ? "¿Te guío paso a paso en esta pantalla o te explico qué indican los resúmenes?"
+                    : "Want a step-by-step walkthrough or an explanation of what the summaries mean?"}
                 </p>
                 <button
                   type="button"
@@ -791,18 +880,32 @@ export default function AegisGuideBot() {
                   <X className="h-3.5 w-3.5" />
                 </button>
               </div>
-              {visibleSteps.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => startSpotlightAt(0)}
-                  className="mt-2.5 inline-flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded bg-vault-primary px-3 text-xs font-bold text-vault-on-primary hover:brightness-105"
-                >
-                  <Crosshair className="h-3.5 w-3.5" />
-                  <span>
-                    {es ? "Guíame en esta pantalla" : "Guide me on this screen"}
-                  </span>
-                </button>
-              )}
+              <div className="mt-2.5 flex flex-col gap-1.5">
+                {visibleSteps.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => startSpotlightAt(0, "steps")}
+                    className="inline-flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded bg-vault-primary px-3 text-xs font-bold text-vault-on-primary hover:brightness-105"
+                  >
+                    <Crosshair className="h-3.5 w-3.5" />
+                    <span>
+                      {es ? "Guíame en esta pantalla" : "Guide me on this screen"}
+                    </span>
+                  </button>
+                )}
+                {visibleSummarySteps.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => startSpotlightAt(0, "summaries")}
+                    className="inline-flex min-h-[34px] w-full items-center justify-center gap-1.5 rounded border border-vault-text bg-vault-surface px-3 text-xs font-bold text-vault-text hover:bg-vault-bg"
+                  >
+                    <BarChart3 className="h-3.5 w-3.5" />
+                    <span>
+                      {es ? "Explicar los resúmenes" : "Explain the summaries"}
+                    </span>
+                  </button>
+                )}
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
@@ -836,7 +939,11 @@ export default function AegisGuideBot() {
               <span>
                 {isLoggedIn
                   ? spotlightActive
-                    ? es
+                    ? effectiveSpotlightMode === "summaries"
+                      ? es
+                        ? "Resúmenes"
+                        : "Summaries"
+                      : es
                       ? "Señalando"
                       : "Pointing"
                     : es
@@ -951,7 +1058,7 @@ export default function AegisGuideBot() {
             )}
 
             {/* ==============================================================
-                PESTAÑA 1 (SOLO LOGUEADOS): GUÍA VISUAL SEÑALANDO QUÉ RELLENAR
+                PESTAÑA 1 (SOLO LOGUEADOS): GUÍA COMPLETA + EXPLICAR RESÚMENES
                 ============================================================== */}
             {isLoggedIn && activeTab === "steps" ? (
               <div className="flex-1 space-y-3 overflow-y-auto p-4 text-xs">
@@ -960,42 +1067,67 @@ export default function AegisGuideBot() {
                   <p className="mt-1 leading-relaxed text-vault-muted">
                     {visibleSteps.length > 0
                       ? es
-                        ? `Detecté ${visibleSteps.length} puntos clave en esta pantalla. Pulsa el botón y te señalaré exactamente qué rellenar o pulsar.`
-                        : `I found ${visibleSteps.length} key items on this screen. Tap below and I will highlight exactly what to fill or click.`
+                        ? `Detecté ${visibleSteps.length} pasos para completar esta sección${
+                            visibleSummarySteps.length > 0
+                              ? ` y ${visibleSummarySteps.length} bloques de resumen.`
+                              : "."
+                          }`
+                        : `Found ${visibleSteps.length} steps to complete this section${
+                            visibleSummarySteps.length > 0
+                              ? ` and ${visibleSummarySteps.length} summary blocks.`
+                              : "."
+                          }`
                       : es
                       ? "Esta vista ya está lista. Elige a qué sección quieres ir y te acompaño paso a paso."
                       : "This view is all set. Pick a section below and I'll guide you step by step."}
                   </p>
 
-                  {visibleSteps.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => startSpotlightAt(0)}
-                      className="mt-3 inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded bg-vault-primary px-3.5 text-xs font-bold text-vault-on-primary hover:brightness-105"
-                    >
-                      <Crosshair className="h-4 w-4" />
-                      <span>
-                        {es
-                          ? "Guíame en esta pantalla"
-                          : "Guide me on this screen"}
-                      </span>
-                    </button>
-                  )}
+                  <div className="mt-3 flex flex-col gap-2">
+                    {visibleSteps.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => startSpotlightAt(0, "steps")}
+                        className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded bg-vault-primary px-3.5 text-xs font-bold text-vault-on-primary hover:brightness-105"
+                      >
+                        <Crosshair className="h-4 w-4" />
+                        <span>
+                          {es
+                            ? "Guíame en esta pantalla"
+                            : "Guide me on this screen"}
+                        </span>
+                      </button>
+                    )}
+
+                    {visibleSummarySteps.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => startSpotlightAt(0, "summaries")}
+                        className="inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded border-2 border-vault-text bg-vault-surface px-3.5 text-xs font-bold text-vault-text transition hover:bg-vault-bg"
+                      >
+                        <BarChart3 className="h-4 w-4" />
+                        <span>
+                          {es
+                            ? "Explicar los resúmenes"
+                            : "Explain the summaries"}
+                        </span>
+                      </button>
+                    )}
+                  </div>
                 </div>
 
-                {/* Lista interactiva: tocar cualquier paso señala ese elemento exacto */}
+                {/* Lista 1: TODOS los pasos necesarios para completar esta sección */}
                 {visibleSteps.length > 0 && (
                   <div className="space-y-2">
                     <div className="text-[11px] font-bold uppercase tracking-wider text-vault-muted">
                       {es
-                        ? "O elige un punto para señalarlo:"
-                        : "Or pick a step to highlight:"}
+                        ? "Pasos para completar esta sección:"
+                        : "Steps to complete this section:"}
                     </div>
                     {visibleSteps.map((step, idx) => (
                       <button
                         key={step.id}
                         type="button"
-                        onClick={() => startSpotlightAt(idx)}
+                        onClick={() => startSpotlightAt(idx, "steps")}
                         className="flex w-full items-start gap-2.5 rounded border border-vault-border bg-vault-surface p-2.5 text-left transition hover:border-vault-border-strong hover:bg-vault-elevated"
                       >
                         <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded bg-vault-elevated font-mono text-xs font-bold text-vault-text">
@@ -1010,6 +1142,41 @@ export default function AegisGuideBot() {
                           </span>
                         </span>
                         <Crosshair className="mt-1 h-3.5 w-3.5 shrink-0 text-vault-primary-ink" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* Lista 2: Qué indican los resúmenes de esta pantalla */}
+                {visibleSummarySteps.length > 0 && (
+                  <div className="space-y-2 border-t border-vault-border pt-3">
+                    <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-vault-muted">
+                      <BarChart3 className="h-3.5 w-3.5" />
+                      <span>
+                        {es
+                          ? "Qué indican los resúmenes:"
+                          : "What the summaries mean:"}
+                      </span>
+                    </div>
+                    {visibleSummarySteps.map((step, idx) => (
+                      <button
+                        key={step.id}
+                        type="button"
+                        onClick={() => startSpotlightAt(idx, "summaries")}
+                        className="flex w-full items-start gap-2.5 rounded border border-vault-border bg-vault-surface p-2.5 text-left transition hover:border-vault-text hover:bg-vault-elevated"
+                      >
+                        <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded bg-vault-text font-mono text-xs font-bold text-vault-bg">
+                          {idx + 1}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-bold text-vault-text">
+                            {es ? step.titleEs : step.titleEn}
+                          </span>
+                          <span className="mt-0.5 block text-[11px] leading-snug text-vault-muted">
+                            {es ? step.bodyEs : step.bodyEn}
+                          </span>
+                        </span>
+                        <BarChart3 className="mt-1 h-3.5 w-3.5 shrink-0 text-vault-text" />
                       </button>
                     ))}
                   </div>
