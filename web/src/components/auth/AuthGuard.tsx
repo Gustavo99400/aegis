@@ -140,7 +140,7 @@ export default function AuthGuard({ allowedRoles, children }: AuthGuardProps) {
                 {lang === "es" ? "Volver a mi panel" : "Back to my workspace"}
               </VaultButton>
             </Link>
-            <Link href={`/login?next=${encodeURIComponent(pathname || "/dashboard")}`}>
+            <Link href={`/login?cambiar=1&next=${encodeURIComponent(pathname || "/dashboard")}`}>
               <VaultButton variant="secondary">
                 {lang === "es" ? "Cambiar de cuenta" : "Switch account"}
               </VaultButton>

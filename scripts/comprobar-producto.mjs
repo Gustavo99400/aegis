@@ -1,0 +1,162 @@
+// Recorrido de regresión sobre la simulación local. Usa un perfil de navegador aislado.
+import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { mkdir, mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { createHash } from 'node:crypto';
+const base = process.argv[2] || 'http://127.0.0.1:4187';
+const output = path.resolve(process.argv[3] || 'brand/capturas-web/final/recorrido');
+await mkdir(output, { recursive: true });
+const executable = [process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.LOCALAPPDATA].filter(Boolean)
+  .flatMap(p => [path.join(p, 'Google/Chrome/Application/chrome.exe'), path.join(p, 'Microsoft/Edge/Application/msedge.exe')]).find(existsSync);
+if (!executable) throw Error('No hay navegador instalado');
+const profile = await mkdtemp(path.join(os.tmpdir(), 'aegis-flujo-'));
+const browser = spawn(executable, ['--headless=new', '--remote-debugging-port=0', '--no-first-run', `--user-data-dir=${profile}`, 'about:blank'], { windowsHide: true, stdio: 'ignore' });
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+const results = [], errors = [], downloads = [];
+let socket;
+const guard = setTimeout(() => { browser.kill(); console.error('Se agotó el plazo del recorrido'); process.exit(2); }, 240000);
+try {
+  let port;
+  for (let i = 0; i < 100 && !port; i++) { await delay(100); port = (await readFile(path.join(profile, 'DevToolsActivePort'), 'utf8').catch(() => '')).split('\n')[0].trim(); }
+  if (!port) throw Error('El navegador no respondió');
+  const target = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(t => t.type === 'page');
+  socket = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
+  let n = 0; const waiting = new Map();
+  socket.onmessage = ({ data }) => {
+    const m = JSON.parse(data);
+    if (m.id) { const handler = waiting.get(m.id); waiting.delete(m.id); m.error ? handler.reject(Error(m.error.message)) : handler.resolve(m.result); }
+    if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
+    if (m.method === 'Browser.downloadWillBegin') downloads.push(m.params);
+  };
+  const send = (method, params = {}) => new Promise((resolve, reject) => { waiting.set(++n, { resolve, reject }); socket.send(JSON.stringify({ id: n, method, params })); });
+  const evaluate = async expression => {
+    const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true });
+    if (r.exceptionDetails) throw Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+    return r.result.value;
+  };
+  const until = async (expression, limit = 8000) => { const start = Date.now(); while (Date.now() - start < limit) { if (await evaluate(`!!(${expression})`)) return true; await delay(100); } return false; };
+  const check = (name, ok, detail) => { results.push({ name, ok: !!ok, ...(detail === undefined ? {} : { detail }) }); console.log(`${ok ? 'BIEN' : 'MAL'} ${name}`); if (!ok) throw Error(`${name}: ${JSON.stringify(detail)}`); };
+  const go = async route => { await send('Page.navigate', { url: base + route }); check(`abre ${route}`, await until('document.querySelector("main h1")')); await delay(350); };
+  const click = async (text, twice = false) => {
+    await evaluate(`(()=>{const b=[...document.querySelectorAll('dialog[open] button, main button, main a')].find(b=>b.textContent.trim()===${JSON.stringify(text)}); if(!b) throw Error('Falta botón '+${JSON.stringify(text)}); b.focus();b.click();${twice ? 'b.click();' : ''}})()`); await delay(100);
+  };
+  const input = (selector, value) => evaluate(`(()=>{const c=document.querySelector(${JSON.stringify(selector)}); if(!c) throw Error('Falta campo'); const proto=c.tagName==='SELECT'?HTMLSelectElement.prototype:c.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(c,${JSON.stringify(value)});c.dispatchEvent(new Event('input',{bubbles:true}));c.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+  const saved = () => evaluate('JSON.parse(localStorage.getItem("aegis-demo-v2"))');
+  const photo = async name => { await delay(150); const r = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false }); await writeFile(path.join(output, `${name}.png`), Buffer.from(r.data, 'base64')); };
+  const login = async role => { await evaluate(`fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'demo',role:${JSON.stringify(role)}})}).then(r=>{if(!r.ok)throw Error('Login');return r.json()})`); };
+  const escape = async () => { await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await delay(100); };
+  for (const domain of ['Page', 'Runtime']) await send(`${domain}.enable`);
+  await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: output, eventsEnabled: true });
+  await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+  await go('/login');
+  await evaluate('document.querySelector(".cuentas li button").click()');
+  check('acceso de profesional desde la portada de acceso', await until('location.pathname==="/dashboard"'));
+  await go('/vaults/new');
+  const before = (await saved()).vaults.length;
+  await input('#project-title', ''); await click('Ir a entregas');
+  check('valida campos y conserva el contacto', await evaluate('!!document.querySelector("[role=alert]") && !!document.querySelector("#counterparty-contact").value'));
+  const title = '<b>Acuerdo de revisión</b>';
+  await input('#project-title', title); await input('#agreement-currency', 'XLM'); await click('Ir a entregas');
+  await input('input[type=number]', '0'); await click('Ir a revisión');
+  check('rechaza el importe cero sin pasar de paso', await evaluate('!!document.querySelector("input[type=number]") && !!document.querySelector("[role=alert]")'));
+  await input('input[type=number]', '250');
+  await evaluate('[...document.querySelectorAll("button")].find(b=>b.getAttribute("aria-label")==="Bajar entrega 1").click()');
+  check('reordena con teclado/controles', await evaluate('document.querySelector("section input").value === "Prototipo y archivos finales"'));
+  await click('Ir a revisión'); await input('form select', '60'); await click('Ir a confirmar');
+  check('resumen XLM sin símbolo de dólar', !(await evaluate('document.querySelector("main").innerText')).includes('$'));
+  await click('Crear acuerdo', true);
+  check('crea un único acuerdo al hacer doble clic', await until('location.pathname.startsWith("/vaults/VLT-")') && (await saved()).vaults.length === before + 1);
+  const id = await evaluate('location.pathname.split("/").pop()');
+  await go(`/vaults/${id}`);
+  check('conserva datos al recargar y plazo real de 60 segundos', (await saved()).vaults.find(v => v.id === id).autoReleaseSeconds === 60 && (await evaluate('document.querySelector("h1").textContent')) === title);
+  await click('Registrar entrega');
+  check('diálogo atrapa el foco', await evaluate('document.querySelector("dialog").matches(":modal") && document.querySelector("dialog").contains(document.activeElement)'));
+  await escape();
+  check('Escape cierra y devuelve el foco', await evaluate('!document.querySelector("dialog") && document.activeElement.textContent.trim()==="Registrar entrega"'));
+  await click('Registrar entrega'); await click('Usar un archivo de ejemplo');
+  check('calcula huella antes de confirmar', await until('document.querySelector("dialog code")'));
+  const v1 = (await saved()).vaults.find(v => v.id === id);
+  const expected = createHash('sha256').update(`Entrega de ejemplo — ${v1.milestones[0].id}`).digest('hex');
+  check('huella coincide con el archivo de ejemplo', await evaluate('document.querySelector("dialog code").textContent') === expected);
+  await click('Confirmar entrega e iniciar revisión', true); await click('Volver al acuerdo');
+  const state1 = await saved(), updated = state1.vaults.find(v => v.id === id);
+  const deadline = Date.parse(updated.milestones[0].reviewDeadlineIso);
+  check('una única entrega y reloj de 60 segundos', state1.proofs.filter(p => p.vaultId === id).length === 1 && deadline - Date.parse(updated.milestones[0].proof.anchoredAt) === 60000);
+  check('cobro bloqueado antes del vencimiento', await evaluate('[...document.querySelectorAll("main button")].find(b=>b.textContent==="Cobrar tras plazo").disabled'));
+  await photo('entrega-reloj');
+  // Mientras vence de verdad el plazo corto, comprobamos aprobación, disputas y recibos.
+  await login('client'); await go('/vaults/VLT-204');
+  check('cliente no puede registrar entregas', !(await evaluate('document.querySelector("main").innerText')).includes('Registrar entrega'));
+  const initialPaid = (await saved()).transactions.filter(t => t.vaultId === 'VLT-204' && t.type === 'milestone_released').length;
+  await click('Aprobar y pagar', true);
+  check('aprobación única y recibo visible', await until('document.querySelector("dialog")') && (await saved()).transactions.filter(t => t.vaultId === 'VLT-204' && t.type === 'milestone_released').length === initialPaid + 1);
+  await photo('recibo-claro'); await escape();
+  await go(`/vaults/${id}`); await click('Abrir disputa'); await photo('disputa-claro');
+  await escape(); check('cancelar disputa conserva la revisión', (await saved()).vaults.find(v => v.id === id).milestones[0].state === 'in_review');
+  // Disputa en otro acuerdo para dejar el plazo corto corriendo.
+  await login('freelancer'); await go('/vaults/VLT-205'); await click('Registrar entrega'); await click('Usar un archivo de ejemplo'); await until('document.querySelector("dialog code")'); await click('Confirmar entrega e iniciar revisión'); await click('Volver al acuerdo');
+  await click('Abrir disputa'); await input('dialog textarea', 'Revisar la parte pendiente.'); await input('dialog input[type=range]', '0'); await click('Guardar propuesta');
+  check('disputa pausa el cobro y admite propuesta 0 %', (await saved()).vaults.find(v => v.id === 'VLT-205').milestones.some(m => m.state === 'disputed' && m.dispute.proposedFreelancerPct === 0));
+  check('profesional no puede resolver', !(await evaluate('document.querySelector("main").innerText')).includes('Resolver reparto'));
+  await go('/arbiter'); check('bloquea la mesa arbitral a otro rol', /restringid/i.test(await evaluate('document.querySelector("main").innerText')));
+  await login('arbiter'); await go('/arbiter');
+  check('parte de una propuesta del 0 % sin cambiarla a 75 %', await evaluate('[...document.querySelectorAll("input[type=range]")].some(e=>e.value==="0")'));
+  await photo('mesa-claro');
+  await evaluate('localStorage.setItem("aegis_theme_v2","dark")'); await go('/arbiter'); await photo('mesa-oscuro');
+  // Un reparto 0 % en el caso de VLT-205: devolución íntegra sin comisión.
+  await evaluate('(()=>{const a=[...document.querySelectorAll("article")].find(a=>a.textContent.includes("Desarrollo API")); const b=[...a.querySelectorAll("button")].find(b=>b.textContent.startsWith("Resolver reparto"));b.click();b.click()})()');
+  await until('document.querySelector("dialog")');
+  const resolvedState = await saved();
+  check('resolución 0 % devuelve el total sin comisión', resolvedState.transactions.some(t => t.vaultId === 'VLT-205' && t.type === 'refund' && t.feeUsdc === 0));
+  await escape(); await go('/arbiter');
+  await evaluate('(()=>{const d=JSON.parse(localStorage.getItem("aegis-demo-v2"));const v=d.vaults.find(v=>v.id==="VLT-206");v.arbiterAddress="GOTROARBITRODEPRUEBA";localStorage.setItem("aegis-demo-v2",JSON.stringify(d))})()');
+  await go('/arbiter');
+  check('solo el árbitro designado puede mover el reparto', await evaluate('[...document.querySelectorAll("input[type=range]")].every(x=>x.disabled)'));
+  await evaluate('(()=>{const d=JSON.parse(localStorage.getItem("aegis-demo-v2"));delete d.vaults.find(v=>v.id==="VLT-206").arbiterAddress;localStorage.setItem("aegis-demo-v2",JSON.stringify(d))})()');
+  await go('/arbiter'); await input('input[type=range]', '100');
+  check('reparto del 100 % mantiene devolución cero', await evaluate('document.querySelector(".p-facts div:last-child dd").textContent.includes("0,00")'));
+  await click('Resolver reparto 100 % / 0 %', true); await until('document.querySelector("dialog")');
+  check('reparto del 100 % se resuelve una vez', (await saved()).transactions.filter(t=>t.vaultId==='VLT-206'&&t.type==='dispute_split').length===1);
+  await escape();
+  check('el árbitro no puede crear acuerdos', /restringid/i.test(await (async()=>{await go('/vaults/new');return evaluate('document.querySelector("main").innerText')})()));
+  await login('client'); await go('/history'); await click('Abrir recibo'); await photo('recibo-oscuro');
+  const pdf = await send('Page.printToPDF', { printBackground: true, preferCSSPageSize: true }); await writeFile(path.join(output, 'recibo.pdf'), Buffer.from(pdf.data, 'base64'));
+  check('PDF generado', pdf.data.length > 1000);
+  await click('Descargar recibo'); check('descarga HTML', await until('true') && (await (async()=>{for(let i=0;i<30&&!downloads.some(d=>d.suggestedFilename.endsWith(".html"));i++)await delay(100);return downloads})()).some(d=>d.suggestedFilename.endsWith('.html')));
+  await escape(); await go(`/history?q=${encodeURIComponent(title)}`);
+  await click('Abrir recibo'); await click('Descargar recibo'); await delay(500); await escape();
+  const receiptDownload = downloads.at(-1); const html = await readFile(path.join(output, receiptDownload.suggestedFilename), 'utf8');
+  check('HTML escapa el nombre de proyecto y mantiene el aviso', html.includes('&lt;b&gt;Acuerdo de revisión&lt;/b&gt;') && html.includes('Simulación local') && !html.includes('<b>Acuerdo de revisión</b>'));
+  await click('Descargar CSV'); await delay(500);
+  const csv = await readFile(path.join(output, 'Aegis-Historial-Recibos.csv'), 'utf8'); check('CSV exporta el filtro actual', csv.includes(title) && !csv.includes('Rediseño UX/UI'));
+  await go('/history?q=sin-resultados-qa'); check('vacío de búsqueda y exportación desactivada', await evaluate('document.querySelector("main").textContent.includes("Ningún recibo coincide") && [...document.querySelectorAll("main button")].find(b=>b.textContent.includes("Descargar CSV")).disabled'));
+  await go('/vaults/NO-EXISTE'); check('ID desconocido sin sustituirlo por un ejemplo', (await evaluate('document.querySelector("main").innerText')).includes('Acuerdo no encontrado'));
+  await login('freelancer'); await go(`/vaults/${id}`);
+  if (Date.now() < deadline + 1000) { console.log(`Esperando ${Math.ceil((deadline + 1000 - Date.now()) / 1000)} s al vencimiento real`); await delay(deadline + 1000 - Date.now()); }
+  check('habilita el cobro después del vencimiento real', await until('[...document.querySelectorAll("main button")].some(b=>b.textContent==="Cobrar tras plazo"&&!b.disabled)'));
+  await click('Cobrar tras plazo', true); await until('document.querySelector("dialog")');
+  check('cobro tras plazo único', (await saved()).transactions.filter(t => t.vaultId === id && t.type === 'auto_released').length === 1);
+  await escape();
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await go('/dashboard'); await photo('movil-oscuro');
+  check('sin desplazamiento lateral en móvil', await evaluate('document.documentElement.scrollWidth<=390'));
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+  check('navegación con teclado y foco visible', await evaluate('!!document.activeElement && getComputedStyle(document.activeElement).outlineStyle!=="none"'));
+  await evaluate('document.querySelector(".cabecera .ajustes button").click()'); await delay(100);
+  check('cambia a inglés', (await evaluate('document.querySelector("h1").innerText')).includes('Your agreements'));
+  check('sin excepciones de JavaScript', errors.length === 0, errors);
+} catch (error) {
+  results.push({ name: 'Interrupción del recorrido', ok: false, detail: error.message }); console.error(error.stack);
+} finally {
+  clearTimeout(guard); socket?.close(); browser.kill();
+  await writeFile(path.join(output, 'resultado.json'), JSON.stringify({ results, errors }, null, 2));
+  await delay(500);
+  const resolved = path.resolve(profile), temp = path.resolve(os.tmpdir()) + path.sep;
+  if (resolved.startsWith(temp) && path.basename(resolved).startsWith('aegis-flujo-')) await rm(resolved, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(() => {});
+}
+console.log(`${results.filter(x => x.ok).length} comprobaciones correctas; ${results.filter(x => !x.ok).length} fallos`);
+process.exitCode = results.some(x => !x.ok) ? 1 : 0;

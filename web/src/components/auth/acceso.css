@@ -1,0 +1,125 @@
+/* Acceso: /login, /register y el diálogo de passkey o cartera.
+   Sale de brand/pruebas/pinza/acceso-v6.css, con todo dentro de .acceso y .d-acceso para no tocar otras pantallas. */
+:is(.acceso,.d-acceso){font-size:17px;line-height:1.5}
+:is(.acceso,.d-acceso) :is(h1,h2){font-weight:700;line-height:1.1;letter-spacing:-.025em;overflow-wrap:break-word}
+.acceso h1{font-size:clamp(28px,3vw,36px)}
+.acceso h1:focus{outline:none}
+.acceso h2{font-size:clamp(25px,2.6vw,32px)}
+:is(.acceso,.d-acceso) p{max-width:58ch}
+:is(.acceso,.d-acceso) .boton{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:48px;padding:10px 20px;border:2px solid var(--grana);border-radius:4px;background:var(--grana);color:#fff;font-size:17px;font-weight:600;line-height:1.2;text-align:center;cursor:pointer}
+:is(.acceso,.d-acceso) .boton:hover{background:var(--grana-honda);border-color:var(--grana-honda)}
+:is(.acceso,.d-acceso) .boton:active{transform:translateY(1px)}
+:is(.acceso,.d-acceso) .boton.segundo{background:transparent;color:var(--tinta);border-color:var(--linea)}
+:is(.acceso,.d-acceso) .boton.segundo:hover{border-color:var(--tinta)}
+:is(.acceso,.d-acceso) [aria-busy=true]{cursor:progress}
+:is(.acceso,.d-acceso) .mandos{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+:is(.acceso,.d-acceso) .ico{flex:none;width:56px;height:56px}
+:is(.acceso,.d-acceso) .fallo{margin-top:14px;padding:12px 16px;border:2px solid var(--aviso);border-radius:4px;color:var(--aviso);font-weight:600}
+.acceso .fallo a{text-decoration:underline;text-underline-offset:.2em}
+
+/* Dos columnas. cqw mide .acceso sin la barra de desplazamiento, así que coincide con la cabecera */
+.acceso{container-type:inline-size;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);min-height:calc(100vh - var(--cab));min-height:calc(100svh - var(--cab))}
+.acceso .lado{--borde:max(var(--margen),calc(50cqw - 640px));display:flex;flex-direction:column;justify-content:center;min-width:0;padding:clamp(28px,5vh,56px) clamp(28px,5vw,80px) clamp(28px,5vh,56px) var(--borde)}
+.acceso aside.lado{padding-left:clamp(28px,5vw,80px);padding-right:var(--borde);background:var(--lila)}
+.acceso .lado>*{width:100%;max-width:600px}
+.acceso .simulado{margin-top:10px;font-size:16px;color:var(--suave)}
+.acceso .pedido,.acceso .sigue-sesion{margin-top:14px;font-weight:600}
+.acceso .enlace{min-height:44px;font-weight:600;text-decoration:underline;text-underline-offset:.2em}
+
+.acceso .sigue-sesion .enlace{display:block}
+
+/* Campos */
+.acceso form{margin-top:24px;display:grid;gap:18px}
+.acceso form .boton{width:100%;margin-top:4px}
+.acceso .campos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 20px}
+.acceso .campo{min-width:0;font-size:16px}
+.acceso .campo.todo{grid-column:1/-1}
+.acceso .campo label{display:block;font-weight:600}
+.acceso .campo input{display:block;width:100%;min-width:0;min-height:48px;margin-top:6px;padding:10px 12px;border:1px solid var(--linea);border-radius:4px;background:var(--superficie);color:var(--tinta);font-size:17px;line-height:1.4}
+.acceso .campo input::placeholder{color:var(--suave);opacity:1}
+.acceso .campo input:hover{border-color:var(--tinta)}
+.acceso .campo input[aria-invalid=true]{border:2px solid var(--aviso)}
+.acceso .con-ver{position:relative}
+.acceso .con-ver input{padding-right:92px}
+.acceso .ver{position:absolute;right:2px;bottom:2px;height:44px;min-width:44px;padding:0 12px;font-weight:500;line-height:1;text-decoration:underline;text-underline-offset:.2em}
+.acceso .error,.acceso .ayuda{margin-top:6px;font-weight:500;line-height:1.35}
+.acceso .error{color:var(--aviso)}
+.acceso .ayuda{color:var(--suave);font-weight:400}
+.acceso .otros{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px;padding-top:18px;border-top:1px solid var(--filete)}
+.acceso .otros .ico{width:26px;height:26px}
+.acceso .cambio{margin-top:20px}
+.acceso .cambio a{display:inline-block;padding-block:10px;font-weight:600;text-decoration:underline;text-underline-offset:.2em}
+
+/* Tipo de cuenta y cartera: botones de opción nativos */
+:is(.acceso,.d-acceso) fieldset{min-width:0}
+:is(.acceso,.d-acceso) legend{margin-bottom:8px;font-size:16px;font-weight:600}
+:is(.roles,.carteras) label{position:relative;cursor:pointer}
+:is(.roles,.carteras) input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+:is(.roles,.carteras) span{border:1px solid var(--linea);border-radius:4px;font-weight:600}
+:is(.roles,.carteras) label:hover span{border-color:var(--tinta)}
+:is(.roles,.carteras) input:focus-visible+span{outline:3px solid var(--tinta);outline-offset:3px}
+.roles>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.roles span{display:grid;justify-items:center;gap:8px;padding:14px 6px 12px;background:var(--superficie);font-size:16px;line-height:1.2}
+.roles span .ico{width:40px;height:40px}
+.roles input:checked+span{border-color:var(--trazo);box-shadow:inset 0 0 0 2px var(--trazo);background:var(--lila)}
+.carteras>div{display:flex;flex-wrap:wrap;gap:10px}
+.carteras span{display:flex;align-items:center;min-height:48px;padding:10px 14px}
+.carteras input:checked+span{background:var(--trazo);border-color:var(--trazo);color:var(--papel)}
+
+/* Columna lila */
+.acceso .cuentas{margin-top:20px;border-top:2px solid var(--trazo)}
+.acceso .cuentas button{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:0 18px;align-items:center;width:100%;padding:20px 0;border-bottom:1px solid var(--trazo);font-size:16px;line-height:1.4;text-align:left}
+.acceso .cuentas b{display:block;font-size:20px;line-height:1.25}
+.acceso .cuentas small{display:block;font-size:16px;overflow-wrap:anywhere}
+.acceso .cuentas i{font-style:normal;font-weight:600;text-decoration:underline;text-underline-offset:.2em}
+.acceso .cuentas button:hover i{text-decoration-thickness:3px}
+.acceso .pista-clave{margin-top:18px}
+.acceso .puede{display:grid;gap:30px;margin-top:28px;padding-top:28px;border-top:2px solid var(--trazo)}
+.acceso .puede li{display:grid;grid-template-columns:56px minmax(0,1fr);gap:0 20px;align-items:center;font-size:18px;font-weight:600;line-height:1.35}
+.acceso .ficha{margin-top:24px;border-top:2px solid var(--trazo)}
+.acceso .ficha>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 24px;padding-block:13px;border-bottom:1px solid var(--filete)}
+.acceso .ficha dt{color:var(--suave)}
+.acceso .ficha dd{font-weight:600;overflow-wrap:anywhere}
+
+/* Diálogo */
+.d-acceso{width:min(560px,calc(100% - 32px));max-height:calc(100% - 32px);margin:auto;padding:clamp(20px,4vw,32px);border:2px solid var(--trazo);border-radius:4px;background:var(--papel);color:var(--tinta);overflow:auto}
+.d-acceso::backdrop{background:rgb(30 9 21/.6)}
+.d-acceso h2{font-size:25px}
+.d-acceso p{margin-top:8px}
+.d-acceso fieldset{margin-top:20px}
+
+/* Registro: arriba y más junto, para que quepa en una pantalla */
+.acceso.registro .lado{justify-content:flex-start}
+@media (min-width:861px){
+  .acceso.registro .lado{padding-block:28px}
+  .acceso.registro form{margin-top:16px;gap:14px}
+  .acceso.registro .campos{gap:12px 20px}
+  .acceso.registro .roles span{display:flex;justify-content:center;align-items:center;min-height:52px;padding:8px}
+  .acceso.registro .roles .ico{width:30px;height:30px}
+  .acceso.registro .cambio{margin-top:8px}
+}
+@media (max-width:860px){
+  .acceso{grid-template-columns:minmax(0,1fr);grid-template-rows:1fr auto}
+  .acceso .lado{padding-inline:var(--margen)}
+  .acceso aside.lado{padding:36px var(--margen) 40px}
+  .acceso .lado>*{max-width:none}
+}
+@media (max-width:600px){
+  .acceso .campos{grid-template-columns:minmax(0,1fr);gap:18px}
+  .acceso .cuentas button{grid-template-columns:44px minmax(0,1fr) auto;gap:0 14px}
+  .acceso .cuentas .ico{width:44px;height:44px}
+  .carteras>div{gap:8px}
+  .d-acceso{padding:20px 16px}
+  .d-acceso .roles>div{gap:6px}
+  .roles span{padding-inline:2px}
+  :is(.acceso,.d-acceso) .mandos .boton{width:100%}
+}
+@media (max-width:380px){
+  .roles>div{grid-template-columns:minmax(0,1fr)}
+  .roles span{display:flex;align-items:center;min-height:52px;padding:8px 14px}
+  .roles span .ico{width:30px;height:30px}
+}
+@media (min-width:1500px) and (min-height:900px){
+  .acceso .puede .ico{width:72px;height:72px}
+  .acceso .puede li{grid-template-columns:72px minmax(0,1fr)}
+}

@@ -1,0 +1,33 @@
+{
+  "url": "http://127.0.0.1:4187/history",
+  "capturas": [
+    {
+      "name": "movil",
+      "width": 390,
+      "height": 3651,
+      "mobile": true,
+      "image": "D:\\aegis\\aegis\\brand\\capturas-web\\final\\ronda1\\dark\\historial\\movil.png",
+      "steps": [],
+      "rows": []
+    },
+    {
+      "name": "tableta",
+      "width": 768,
+      "height": 2606,
+      "mobile": true,
+      "image": "D:\\aegis\\aegis\\brand\\capturas-web\\final\\ronda1\\dark\\historial\\tableta.png",
+      "steps": [],
+      "rows": []
+    },
+    {
+      "name": "escritorio",
+      "width": 1280,
+      "height": 1943,
+      "mobile": false,
+      "image": "D:\\aegis\\aegis\\brand\\capturas-web\\final\\ronda1\\dark\\historial\\escritorio.png",
+      "steps": [],
+      "rows": []
+    }
+  ],
+  "hallazgos": []
+}

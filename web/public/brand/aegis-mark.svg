@@ -1,5 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
-  <title>Aegis symbol</title>
-  <path fill="#0B2620" d="M78.87 48L118.87 48L76 208L36 208ZM78.87 48L198.87 48L189.23 84L69.23 84ZM45.65 172L165.65 172L156 208L36 208Z"/>
-  <path fill="#0A7A55" d="M118.26 110L218.26 110L208.61 146L108.61 146Z"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Aegis"><title>Aegis</title><path fill="#260A1B" d="M10 3H15L5.5 29H0.5ZM17 3H22L31.5 29H26.5Z"/><path fill="#D10F45" d="M10.4 20.5A5.6 5.6 0 1 1 21.6 20.5A5.6 5.6 0 1 1 10.4 20.5Z"/></svg>

@@ -3,93 +3,103 @@
 @tailwind utilities;
 
 /* ==========================================================================
-   DESIGN TOKENS — "TALONARIO" · palette Esmeralda (see /DESIGN.md)
-   White paper, green-black ink, one brand green (Esmeralda), hairline rules.
-   Paid = the brand green: the same colour as the advancing arm of the logo.
-   Light is the default theme; dark is composed separately, not inverted.
-
-   Every colour exists as a hex value (--vault-cyan) for plain CSS and SVG, and
-   as RGB channels (--vault-cyan-rgb) so Tailwind can apply alpha
-   (`bg-vault-cyan/15`). Components use these tokens, never raw hex.
-
-   Historical token names are kept so every screen follows the new palette:
-   --vault-cyan = delivered / in review (ink blue), --vault-amber = held in
-   the contract (ochre), --vault-success = paid, --vault-danger = dispute.
+   MARCA AEGIS: LA PINZA (ver /DESIGN.md y brand/manual-pdf/manual.html)
+   Primero los colores del manual, con su nombre. Después los tokens --vault-*,
+   que conservan su nombre para que todas las pantallas hereden la marca:
+   primary y success = dinero cobrado, cyan = en revisión, amber = en medio,
+   danger = disputa o error. Cada color de estado va siempre con su texto.
+   Los -rgb existen para que Tailwind aplique opacidad (bg-vault-cyan/15).
    ========================================================================== */
 
 :root {
   color-scheme: light;
-  /* --font-archivo and --font-plex-mono are set by next/font on <html> (layout.tsx). */
 
-  /* Motion (Emil Kowalski curves): ease-out for enter/feedback, in-out for movement */
+  --papel: #FBF7FB;
+  --superficie: #FFFFFF;
+  --tinta: #260A1B;
+  --suave: #6B4A5E;
+  --grana: #D10F45;
+  --grana-honda: #A80A36;
+  --lila: #D2BCF9;
+  --trazo: #260A1B;
+  --aviso: #8A4300;
+  --linea: #8F7085;
+  --filete: #DCCBDA;
+
+  --margen: clamp(20px, 4vw, 48px);
+  --ancho: 1280px;
+  /* Alto de la cabecera */
+  --cab: 64px;
+
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
-  --vault-bg: #F6F6F3;
-  --vault-surface: #FFFFFF;
-  --vault-elevated: #EEEEEA;
-  --vault-border: rgba(11, 38, 32, 0.12);
-  --vault-border-strong: rgba(11, 38, 32, 0.28);
-  --vault-text: #0B2620;
-  --vault-muted: #55605C;
-  --vault-primary: #0A7A55;
-  --vault-primary-ink: #086A4A;
+  --vault-bg: var(--papel);
+  --vault-surface: var(--superficie);
+  --vault-elevated: #F3EAF4;
+  --vault-border: var(--filete);
+  --vault-border-strong: var(--linea);
+  --vault-text: var(--tinta);
+  --vault-muted: var(--suave);
+  --vault-primary: var(--grana);
+  --vault-primary-ink: var(--grana-honda);
   --vault-on-primary: #FFFFFF;
-  --vault-cyan: #1D4ED8;
-  --vault-amber: #9A5800;
-  --vault-success: #0A7A55;
-  --vault-danger: #C0262D;
+  --vault-cyan: var(--tinta);
+  --vault-amber: var(--suave);
+  --vault-success: var(--grana-honda);
+  --vault-danger: var(--aviso);
   --vault-on-accent: #FFFFFF;
 
-  --vault-text-rgb: 11 38 32;
-  --vault-muted-rgb: 85 96 92;
-  --vault-primary-rgb: 10 122 85;
-  --vault-primary-ink-rgb: 8 106 74;
+  --vault-text-rgb: 38 10 27;
+  --vault-muted-rgb: 107 74 94;
+  --vault-primary-rgb: 209 15 69;
+  --vault-primary-ink-rgb: 168 10 54;
   --vault-on-primary-rgb: 255 255 255;
-  --vault-cyan-rgb: 29 78 216;
-  --vault-amber-rgb: 154 88 0;
-  --vault-success-rgb: 10 122 85;
-  --vault-danger-rgb: 192 38 45;
+  --vault-cyan-rgb: 38 10 27;
+  --vault-amber-rgb: 107 74 94;
+  --vault-success-rgb: 168 10 54;
+  --vault-danger-rgb: 138 67 0;
   --vault-on-accent-rgb: 255 255 255;
 
-  /* Elevation is a hairline border; shadows only for overlays */
-  --vault-shadow: 0 1px 0 rgba(11, 38, 32, 0.04);
-  --vault-shadow-overlay: 0 1px 2px rgba(11, 38, 32, 0.06), 0 16px 40px -12px rgba(11, 38, 32, 0.22);
+  --vault-shadow: none;
+  --vault-shadow-overlay: 0 16px 40px -12px rgba(38, 10, 27, 0.28);
 }
 
+/* Oscuro: fondo ciruela, trazos lila. Grana no llega a 4,5 como texto aquí,
+   así que los textos de cobro usan el color de texto y Grana queda en formas y botones. */
 .dark {
   color-scheme: dark;
 
-  --vault-bg: #0B1412;
-  --vault-surface: #121D1A;
-  --vault-elevated: #1A2824;
-  --vault-border: rgba(238, 243, 240, 0.11);
-  --vault-border-strong: rgba(238, 243, 240, 0.26);
-  --vault-text: #EEF3F0;
-  --vault-muted: #9DAAA5;
-  --vault-primary: #4FD6A2;
-  --vault-primary-ink: #6FE0B4;
-  --vault-on-primary: #0B2620;
-  --vault-cyan: #86A8FF;
-  --vault-amber: #F2B544;
-  --vault-success: #4FD6A2;
-  --vault-danger: #FF7B7B;
-  --vault-on-accent: #0B2620;
+  --papel: #1E0915;
+  --superficie: #2E1122;
+  --tinta: #FBEFF6;
+  --suave: #CFB1C2;
+  --grana: #E0245A;
+  --grana-honda: #C4154A;
+  --lila: #371A52;
+  --trazo: #D2BCF9;
+  --aviso: #F0B56A;
+  --linea: #9C7C90;
+  --filete: #4E2C40;
 
-  --vault-text-rgb: 238 243 240;
-  --vault-muted-rgb: 157 170 165;
-  --vault-primary-rgb: 79 214 162;
-  --vault-primary-ink-rgb: 111 224 180;
-  --vault-on-primary-rgb: 11 38 32;
-  --vault-cyan-rgb: 134 168 255;
-  --vault-amber-rgb: 242 181 68;
-  --vault-success-rgb: 79 214 162;
-  --vault-danger-rgb: 255 123 123;
-  --vault-on-accent-rgb: 11 38 32;
+  --vault-elevated: #3A1A2D;
+  --vault-primary-ink: var(--tinta);
+  --vault-cyan: var(--trazo);
+  --vault-success: var(--tinta);
+  --vault-on-accent: #1E0915;
 
-  --vault-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
-  --vault-shadow-overlay: 0 1px 2px rgba(0, 0, 0, 0.5), 0 20px 48px -16px rgba(0, 0, 0, 0.8);
+  --vault-text-rgb: 251 239 246;
+  --vault-muted-rgb: 207 177 194;
+  --vault-primary-rgb: 224 36 90;
+  --vault-primary-ink-rgb: 251 239 246;
+  --vault-cyan-rgb: 210 188 249;
+  --vault-amber-rgb: 207 177 194;
+  --vault-success-rgb: 251 239 246;
+  --vault-danger-rgb: 240 181 106;
+  --vault-on-accent-rgb: 30 9 21;
+
+  --vault-shadow-overlay: 0 20px 48px -16px rgba(0, 0, 0, 0.8);
 }
 
 html {
@@ -107,7 +117,6 @@ body {
   caret-color: var(--vault-primary-ink);
   overflow-x: hidden;
   font-variant-numeric: tabular-nums;
-  transition: background-color 220ms ease, color 220ms ease;
 }
 
 h1,
@@ -120,16 +129,14 @@ p {
   text-wrap: pretty;
 }
 
-/* Display voice: Archivo at a condensed width, heavy, tight. Requires the
-   variable font's wdth axis (loaded in layout.tsx). */
+/* Una sola familia, Chivo: la jerarquía sale del peso y del tamaño */
 .font-display {
-  font-stretch: 78%;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
 }
 
 *:focus-visible {
-  outline: 2px solid var(--vault-primary);
-  outline-offset: 2px;
+  outline: 3px solid var(--tinta);
+  outline-offset: 3px;
 }
 
 ::selection {
@@ -147,51 +154,24 @@ p {
   display: none;
 }
 
-/* Surface: hairline border, no glow */
+/* Superficie plana con filete */
 .vault-card {
   background-color: var(--vault-surface);
   border: 1px solid var(--vault-border);
   box-shadow: var(--vault-shadow);
 }
 
-/* The sticky header and mobile bar: solid paper, not frosted glass */
-.vault-glass {
-  background-color: var(--vault-bg);
-}
-
 .vault-overlay {
   box-shadow: var(--vault-shadow-overlay);
 }
 
-/* Signature: the perforation between milestone stubs (talonario) */
+/* Separador entre hitos: el hilo de la marca, recto y de 2 px */
 .vault-perforation {
-  position: relative;
-  border-left: 1.5px dashed var(--vault-border-strong);
+  border-left: 2px solid var(--trazo);
 }
 
-.vault-perforation::before,
-.vault-perforation::after {
-  content: "";
-  position: absolute;
-  left: -7px;
-  width: 12px;
-  height: 12px;
-  border-radius: 999px;
-  background: var(--vault-bg);
-  border: 1px solid var(--vault-border);
-}
-
-.vault-perforation::before {
-  top: -7px;
-}
-
-.vault-perforation::after {
-  bottom: -7px;
-}
-
-/* Horizontal variant for stubs stacked in a column */
 .vault-perforation-h {
-  border-top: 1.5px dashed var(--vault-border-strong);
+  border-top: 1px solid var(--filete);
 }
 
 /* Pressable feedback (Emil: scale 0.97 on press, ease-out, specific properties) */
@@ -261,6 +241,162 @@ input[type="range"].vault-slider::-moz-range-thumb {
 @media (hover: hover) and (pointer: fine) {
   input[type="range"].vault-slider::-webkit-slider-thumb:hover {
     transform: scale(1.1);
+  }
+}
+
+/* ---- Marco común: cabecera y pie (AppShell) ---- */
+.marco {
+  max-width: calc(var(--ancho) + 2 * var(--margen));
+  margin-inline: auto;
+  padding-inline: var(--margen);
+}
+
+/* En las pantallas interiores se alinea con su columna (max-w-7xl, px-4 sm:px-6) */
+.marco.interior {
+  --ancho: 1232px;
+  --margen: 16px;
+}
+
+.cabecera {
+  position: relative;
+  z-index: 40;
+  background: var(--papel);
+  font-size: 16px;
+}
+
+.cabecera > .marco {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-height: 64px;
+}
+
+.cabecera nav {
+  display: flex;
+  margin-left: auto;
+}
+
+.cabecera .paso {
+  padding: 10px;
+  border-bottom: 3px solid transparent;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.cabecera .paso:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.cabecera .paso[aria-current],
+.cabecera .paso[aria-expanded="true"] {
+  border-color: var(--grana);
+}
+
+.cabecera .paso.crea {
+  margin-left: 8px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--grana);
+  color: #fff;
+  font-weight: 600;
+}
+
+.cabecera .paso.crea:hover,
+.cabecera .paso.crea[aria-current] {
+  background: var(--grana-honda);
+}
+
+.cabecera .ajustes {
+  display: flex;
+  gap: 8px;
+}
+
+.cabecera .tema {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--linea);
+  border-radius: 4px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.cabecera .tema:hover {
+  border-color: var(--tinta);
+}
+
+.pie {
+  font-size: 16px;
+  color: var(--suave);
+}
+
+.pie > .marco {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 28px;
+  padding-block: 22px;
+}
+
+.pie nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+
+.pie nav a {
+  display: inline-block;
+  padding-block: 10px;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+@media (min-width: 640px) {
+  .marco.interior {
+    --margen: 24px;
+  }
+}
+
+@media (max-width: 960px) {
+  :root {
+    --cab: 106px;
+  }
+  .cabecera > .marco {
+    flex-wrap: wrap;
+    gap: 0 12px;
+    padding-top: 10px;
+  }
+  .cabecera nav {
+    order: 3;
+    width: calc(100% + 20px);
+    margin: 2px -10px 0;
+  }
+  .cabecera .ajustes {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 600px) {
+  .cabecera nav {
+    justify-content: space-between;
+  }
+  .cabecera .paso {
+    padding-inline: 8px;
+  }
+  .cabecera .paso.crea {
+    margin-left: 0;
+    padding-inline: 12px;
+  }
+}
+
+@media (min-width: 1500px) and (min-height: 900px) {
+  .marco:not(.interior):not(.acotado) {
+    --ancho: 1480px;
   }
 }
 

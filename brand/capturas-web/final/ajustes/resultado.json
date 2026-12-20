@@ -1,0 +1,78 @@
+{
+  "results": [
+    {
+      "name": "abre /login",
+      "ok": true
+    },
+    {
+      "name": "abre /vaults/VLT-204",
+      "ok": true
+    },
+    {
+      "name": "acción de revisión visible en la primera pantalla",
+      "ok": true
+    },
+    {
+      "name": "el acceso directo lleva a la entrega en revisión",
+      "ok": true
+    },
+    {
+      "name": "abre /vaults/new",
+      "ok": true
+    },
+    {
+      "name": "campo inválido asociado al mensaje",
+      "ok": true
+    },
+    {
+      "name": "abre /history",
+      "ok": true
+    },
+    {
+      "name": "cerrar recibo tiene etiqueta en inglés",
+      "ok": true
+    },
+    {
+      "name": "abre /history",
+      "ok": true
+    },
+    {
+      "name": "recibo usable en móvil sin desbordamiento",
+      "ok": true
+    },
+    {
+      "name": "abre /vaults/VLT-204",
+      "ok": true
+    },
+    {
+      "name": "disputa usable en móvil sin desbordamiento",
+      "ok": true
+    },
+    {
+      "name": "abre /vaults/new",
+      "ok": true
+    },
+    {
+      "name": "avanza participantes con Enter",
+      "ok": true
+    },
+    {
+      "name": "avanza entregas con Enter",
+      "ok": true
+    },
+    {
+      "name": "avanza revisión con Enter",
+      "ok": true
+    },
+    {
+      "name": "crea acuerdo con Enter",
+      "ok": true
+    },
+    {
+      "name": "sin excepciones",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "errors": []
+}
