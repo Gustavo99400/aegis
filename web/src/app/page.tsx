@@ -89,7 +89,7 @@ const COPY = {
     feeAegis: "Tarifa propuesta Aegis (0,5%)",
     feeDiff: "Diferencia estimada",
     feeNote:
-      "5%, 8% y 10% son escenarios de referencia de plataformas freelance según plan y método de retiro. No incluye la tarifa mínima de red de Stellar ni el retiro a banco.",
+      "5%, 8% y 10% son escenarios de referencia de plataformas freelance según plan y método de retiro. No incluye la tarifa variable de red de Stellar ni el retiro a banco.",
     receipt: "Comparativo",
     proofTitle: "Prueba de entrega sin subir el archivo.",
     proofMuted: "Solo la huella va al contrato.",
@@ -135,11 +135,11 @@ const COPY = {
       },
       {
         q: "¿Cuánto cuesta?",
-        a: "La tarifa propuesta es 0,5% de cada pago liberado. Los reembolsos al cliente no pagan. La tarifa de red de Stellar (unos 0,00001 XLM) y el retiro a banco van aparte.",
+        a: "La tarifa propuesta es 0,5% de cada pago liberado. Los reembolsos al cliente no pagan. Las cinco operaciones históricas de Testnet registraron comisiones de red entre 0,0015192 y 1,5226423 XLM; el retiro a banco va aparte. Esta simulación no cobra red.",
       },
       {
         q: "¿En qué moneda veo los montos?",
-        a: "En el activo del acuerdo y, como referencia informativa, en tu moneda: reales, pesos mexicanos, pesos argentinos y euros con cotización en vivo del oráculo Reflector en Testnet; soles y pesos colombianos como referencia local. No equivale a un retiro bancario.",
+        a: "En el activo del acuerdo y, como referencia informativa, en tu moneda: reales, pesos mexicanos, pesos argentinos y euros con cotización histórica del oráculo Reflector en Testnet (19/12/2026); soles y pesos colombianos como referencia local. No equivale a un retiro bancario.",
       },
       {
         q: "¿Está probado en la red?",
@@ -208,7 +208,7 @@ const COPY = {
     feeAegis: "Aegis proposed fee (0.5%)",
     feeDiff: "Estimated difference",
     feeNote:
-      "5%, 8% and 10% are reference scenarios for freelance platforms depending on plan and payout method. Excludes the minimal Stellar network fee and bank off-ramp.",
+      "5%, 8% and 10% are reference scenarios for freelance platforms depending on plan and payout method. Excludes the variable Stellar network fee and bank off-ramp.",
     receipt: "Comparison",
     proofTitle: "Proof of delivery without uploading the file.",
     proofMuted: "Only the fingerprint goes on-chain.",
@@ -254,11 +254,11 @@ const COPY = {
       },
       {
         q: "How much does it cost?",
-        a: "The proposed fee is 0.5% of each released payment. Refunds to the client are free. The Stellar network fee (about 0.00001 XLM) and bank off-ramp are separate.",
+        a: "The proposed fee is 0.5% of each released payment. Refunds to the client are free. The Stellar network fee (0.0015192–1.5226423 XLM across the five recorded operations) and bank off-ramp are separate.",
       },
       {
         q: "Which currency do I see amounts in?",
-        a: "In the agreement's asset and, as an informative reference, in your currency: reais, Mexican pesos, Argentine pesos and euros with live Reflector oracle quotes on Testnet; soles and Colombian pesos as a local reference. It is not a bank withdrawal.",
+        a: "In the agreement's asset and, as an informative reference, in your currency: reais, Mexican pesos, Argentine pesos and euros with historical Reflector oracle quotes on Testnet (2026-12-19); soles and Colombian pesos as a local reference. It is not a bank withdrawal.",
       },
       {
         q: "Is it tested on-chain?",
@@ -319,16 +319,18 @@ export default function LandingPage() {
 
   // Local SHA-256 demo
   const [demoHash, setDemoHash] = useState(
-    "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+    "e60ea78b2e2ff68e1d27b5ebbaa6a3fac8b21236eea473b490d4f353c2f30119"
   );
-  const [demoFileName, setDemoFileName] = useState("diseno-interfaz-v2.fig · 18.6 MB");
+  const [demoFileName, setDemoFileName] = useState("Copia testnet · Entrega-01-Identidad-Visual-Estudio-Lima.pdf · original no incluido");
 
   const [previewRole, setPreviewRole] = useState<"freelancer" | "client">("freelancer");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
-  const handleDemoFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const [fileError, setFileError] = useState("");
+  const processFile = async (file?: File) => {
     if (!file) return;
+    setFileError("");
+    try {
     const digest = await sha256Hex(await file.arrayBuffer());
     const size =
       file.size > 1024 * 1024
@@ -336,6 +338,7 @@ export default function LandingPage() {
         : `${Math.max(1, Math.round(file.size / 1024))} KB`;
     setDemoFileName(`${file.name} · ${size}`);
     setDemoHash(digest);
+    } catch { setFileError(lang === "es" ? "No se pudo leer el archivo. Vuelve a elegirlo." : "The file could not be read. Choose it again."); }
   };
 
   const handleSampleClick = async () => {
@@ -649,12 +652,13 @@ export default function LandingPage() {
           </div>
 
           <div className="space-y-3 lg:col-span-6 lg:col-start-7">
-            <label className="flex min-h-[160px] cursor-pointer flex-col items-center justify-center rounded-3xl border border-dashed border-vault-border-strong bg-vault-surface p-6 text-center transition-colors hover:bg-vault-elevated/60">
+            <label onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); void processFile(e.dataTransfer.files[0]); }} className="flex min-h-[160px] cursor-pointer flex-col items-center justify-center rounded-3xl border border-dashed border-vault-border-strong bg-vault-surface p-6 text-center transition-colors hover:bg-vault-elevated/60">
               <Upload className="h-5 w-5 text-vault-text" strokeWidth={1.75} />
               <span className="mt-3 font-medium text-vault-text">{c.proofDrop}</span>
               <span className="mt-1 font-mono text-xs text-vault-muted">{demoFileName}</span>
-              <input type="file" onChange={handleDemoFile} className="sr-only" />
+              <input type="file" onChange={e => void processFile(e.target.files?.[0])} className="sr-only" />
             </label>
+            {fileError && <p role="alert" className="text-sm text-vault-danger">{fileError}</p>}
             <HashBlock value={demoHash} showIdenticon />
           </div>
         </div>

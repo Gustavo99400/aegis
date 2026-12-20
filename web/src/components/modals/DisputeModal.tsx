@@ -35,9 +35,7 @@ export default function DisputeModal() {
 
   if (!vault || !milestone) return null;
 
-  const freelancerUsd = Math.round(
-    (milestone.amountUsdc * freelancerPct) / 100
-  );
+  const freelancerUsd = Number(((milestone.amountUsdc * freelancerPct) / 100).toFixed(7));
   const clientRefundUsd = milestone.amountUsdc - freelancerUsd;
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -104,8 +102,8 @@ export default function DisputeModal() {
             <Clock className="h-4 w-4 shrink-0 text-vault-amber" strokeWidth={1.75} />
             <span>
               {lang === "es"
-                ? "La liberación automática se pausará. Ambas partes tendrán 72 horas para aceptar o ajustar el reparto sin penalizaciones."
-                : "Auto-release will pause. Both parties have 72 hours to accept or adjust the split with zero penalty fees."}
+                ? "El cobro se pausa. Las partes proponen el reparto; solo el árbitro designado lo resuelve (simulación)."
+                : "Claiming is paused. Parties may propose a split; only the designated arbiter can settle (simulation)."}
             </span>
           </div>
 

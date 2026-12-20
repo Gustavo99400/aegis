@@ -8,7 +8,6 @@ import {
   Lock,
   FileCheck2,
   Scale,
-  ExternalLink,
 } from "lucide-react";
 import {
   useMockVaults,
@@ -16,6 +15,8 @@ import {
 } from "@/context/MockVaultContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { HashBlock, VaultButton } from "@/components/ui/Primitives";
+import { csvCell } from "@/lib/downloads";
+import NetworkFees from "@/components/NetworkFees";
 import { IconReceiptCheck } from "@/components/brand/AegisIcons";
 
 /**
@@ -46,14 +47,8 @@ export default function HistoryPage() {
   });
 
   const handleExportCsv = () => {
-    const header =
-      "ID,Vault,Milestone,Type,Amount_USDC,Fee_USDC,Finality_Sec,Ledger,Tx_Hash,Timestamp\n";
-    const rows = filtered
-      .map(
-        (r) =>
-          `${r.id},"${r.vaultTitle}","${r.milestoneTitle}",${r.type},${r.amountUsdc},${r.feeUsdc},${r.settlementSeconds},${r.ledgerNumber},${r.txHash},${r.timestamp}`
-      )
-      .join("\n");
+    const header = "Mode,ID,Vault,Milestone,Type,Amount,Currency,Protocol_Fee,Network_Fee_XLM,Reference_Seconds,Ledger,Tx_Hash,Timestamp\r\n";
+    const rows = filtered.map(r => [r.source === "testnet_snapshot" ? "Historical Testnet copy" : "Simulation", r.id, r.vaultTitle, r.milestoneTitle, r.type, r.amountUsdc, r.currency, r.feeUsdc, r.networkFeeXlm ?? "No network transaction", r.settlementSeconds, r.ledgerNumber, r.txHash, r.timestamp].map(csvCell).join(",")).join("\r\n");
     const blob = new Blob([header + rows], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -83,6 +78,8 @@ export default function HistoryPage() {
             {lang === "es" ? "Prueba anclada" : "Proof anchored"}
           </span>
         );
+      case "refund":
+        return <span className="text-xs text-vault-muted">{lang === "es" ? "Reembolso sin comisión" : "Zero-fee refund"}</span>;
       case "dispute_split":
         return (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-vault-elevated px-2.5 py-1 text-xs font-semibold text-vault-cyan">
@@ -109,8 +106,8 @@ export default function HistoryPage() {
           </h1>
           <p className="mt-1 text-sm text-vault-muted">
             {lang === "es"
-              ? "Consulta y descarga los comprobantes oficiales de cada depósito, entrega y pago recibido."
-              : "View and download official receipts for every deposit, delivery, and payment."}
+              ? "Consulta y descarga los comprobantes de simulación de cada depósito, entrega y pago recibido."
+              : "View and download simulation receipts for every deposit, delivery, and payment."}
           </p>
         </div>
 
@@ -248,11 +245,13 @@ export default function HistoryPage() {
                 </div>
               </div>
 
+              <p className="text-xs text-vault-muted">{selectedTx.source === "testnet_snapshot" ? (lang === "es" ? "Copia histórica de Testnet" : "Historical Testnet copy") : (lang === "es" ? "Simulación local; sin operación en cadena" : "Local simulation; nothing on chain")}</p>
+              <p className="text-xs text-vault-muted">{lang === "es" ? "Red:" : "Network:"} {selectedTx.networkFeeXlm === undefined ? (lang === "es" ? "sin transacción" : "no transaction") : `${selectedTx.networkFeeXlm.toFixed(7)} XLM`}</p>
               <HashBlock
                 label={
                   lang === "es"
-                    ? "Código oficial de operación"
-                    : "Official operation ID"
+                    ? "Código de operación (copia / simulación)"
+                    : "Operation ID (copy / simulation)"
                 }
                 value={selectedTx.txHash}
                 truncate
@@ -274,7 +273,6 @@ export default function HistoryPage() {
               <div className="flex items-center justify-between pt-2 text-xs">
                 <span className="inline-flex items-center gap-1 font-mono text-vault-cyan">
                   {lang === "es" ? "Registro" : "Record"} #{selectedTx.ledgerNumber.toLocaleString("en-US")}
-                  <ExternalLink className="h-3.5 w-3.5" />
                 </span>
                 <VaultButton
                   variant="primary"
@@ -294,6 +292,7 @@ export default function HistoryPage() {
           )}
         </div>
       </div>
+      <NetworkFees />
     </div>
   );
 }

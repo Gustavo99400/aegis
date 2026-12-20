@@ -11,11 +11,11 @@ export interface PasskeyWalletSession {
 /**
  * Triggers a genuine WebAuthn Passkey (ES256 / secp256r1 P-256) hardware enclave
  * ceremony via `navigator.credentials.create` when available (FaceID, TouchID, Windows Hello),
- * deriving a deterministic Soroban Smart Wallet `C...` contract address.
+ * returning a local simulation identifier. No wallet is deployed or connected.
  */
 export async function registerOrConnectPasskey(
   displayName: string
-): Promise<PasskeyWalletSession> {
+): Promise<PasskeyWalletSession | null> {
   if (
     typeof window !== "undefined" &&
     window.PublicKeyCredential &&
@@ -48,7 +48,7 @@ export async function registerOrConnectPasskey(
 
       if (cred && cred.rawId) {
         const digest = await sha256Hex(cred.rawId);
-        const smartAddr = `CA7PASSKEY${digest.slice(0, 38).toUpperCase()}SW30`;
+        const smartAddr = `SIM-PASSKEY-${digest.slice(0, 24).toUpperCase()}`;
         return {
           credentialIdHex: digest.slice(0, 24),
           smartAccountAddress: smartAddr,
@@ -56,14 +56,10 @@ export async function registerOrConnectPasskey(
         };
       }
     } catch {
-      // Fall back cleanly if biometric dialog is dismissed or unavailable on device
+      // Cancellation and unsupported authenticators never create a demo session.
+      return null;
     }
   }
 
-  const fallbackDigest = await sha256Hex(`passkey-${displayName}-soroban`);
-  return {
-    credentialIdHex: fallbackDigest.slice(0, 24),
-    smartAccountAddress: `CA7PASSKEY${fallbackDigest.slice(0, 38).toUpperCase()}SW30`,
-    hardwareBacked: false,
-  };
+  return null;
 }

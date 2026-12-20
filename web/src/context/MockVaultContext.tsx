@@ -1,6 +1,7 @@
 "use client";
 
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
+import evidence from "@/lib/testnet-evidence-data.json";
 import type { RingSegmentState } from "@/components/VaultRing";
 
 export type WalletProviderName =
@@ -9,7 +10,7 @@ export type WalletProviderName =
   | "xBull"
   | "LOBSTR"
   | "Albedo";
-export type RolePerspective = "freelancer" | "client";
+export type RolePerspective = "freelancer" | "client" | "arbiter";
 
 export interface AnchoredProof {
   id: string;
@@ -31,6 +32,7 @@ export interface DisputeInfo {
   reason: string;
   details: string;
   proposedFreelancerPct: number;
+  settledFreelancerPct?: number;
   openedBy: RolePerspective;
   openedAt: string;
   deadlineAt: string;
@@ -68,7 +70,10 @@ export interface VaultRecord {
   currency: "USDC" | "XLM" | "EURC";
   totalUsdc: number;
   releasedUsdc: number;
+  refundedUsdc?: number;
+  arbiterAddress?: string;
   autoReleaseDays: number;
+  autoReleaseSeconds?: number;
   requireHashProof: boolean;
   disputePolicy: "split_mediation" | "neutral_panel";
   createdAt: string;
@@ -94,7 +99,7 @@ export interface TransactionReceipt {
   vaultId: string;
   vaultTitle: string;
   milestoneTitle: string;
-  type: "funding" | "proof_anchored" | "milestone_released" | "auto_released" | "dispute_split";
+  type: "funding" | "proof_anchored" | "milestone_released" | "auto_released" | "dispute_split" | "refund";
   amountUsdc: number;
   feeUsdc: number;
   currency: string;
@@ -105,6 +110,8 @@ export interface TransactionReceipt {
   txHash: string;
   sha256Proof?: string;
   ledgerNumber: number;
+  networkFeeXlm?: number;
+  source?: "simulation" | "testnet_snapshot";
 }
 
 export interface ToastNotice {
@@ -120,6 +127,7 @@ interface CreateVaultPayload {
   counterpartyContact: string;
   currency: "USDC" | "XLM" | "EURC";
   autoReleaseDays: number;
+  autoReleaseSeconds?: number;
   requireHashProof: boolean;
   disputePolicy: "split_mediation" | "neutral_panel";
   milestones: {
@@ -131,6 +139,7 @@ interface CreateVaultPayload {
 }
 
 interface MockVaultContextValue {
+  hydrated: boolean;
   roleView: RolePerspective;
   setRoleView: (role: RolePerspective) => void;
   wallet: {
@@ -216,7 +225,7 @@ const PROOF_500: AnchoredProof = {
   milestoneId: "M-500-1",
   milestoneTitle: "Entrega 1 · Identidad Visual y Wireframes",
   fileName: "Entrega-01-Identidad-Visual-Estudio-Lima.pdf",
-  fileSize: "6.4 MB",
+  fileSize: "Original no incluido en la evidencia",
   sha256: "e60ea78b2e2ff68e1d27b5ebbaa6a3fac8b21236eea473b490d4f353c2f30119",
   anchoredAt: "2026-12-19T18:04:30Z",
   ledgerNumber: 6335963,
@@ -224,15 +233,21 @@ const PROOF_500: AnchoredProof = {
   authorName: "Camila Paredes",
 };
 
+const PROOF_500_SECOND: AnchoredProof = {
+    ...PROOF_500, id: "PRF-500-2", milestoneId: "M-500-2", milestoneTitle: "Entrega 2 · Prototipo Interactivo y Handoff",
+    fileName: evidence.endToEndFlow.transactions.submitMilestone1Sha256.fileName, fileSize: "Original no incluido en la evidencia",
+    sha256: evidence.endToEndFlow.transactions.submitMilestone1Sha256.sha256, anchoredAt: "2026-12-19T18:04:40Z",
+    txHash: evidence.endToEndFlow.transactions.submitMilestone1Sha256.hash, ledgerNumber: 6335965,
+  };
 const PROOF_1: AnchoredProof = {
   id: "PRF-901",
   vaultId: "VLT-204",
   vaultTitle: "Rediseño UX/UI Plataforma Fintech Andina",
   milestoneId: "M-204-1",
   milestoneTitle: "Investigación, Arquitectura y Wireframes",
-  fileName: "Arquitectura-UX-Fintech-v1.pdf",
-  fileSize: "4.2 MB",
-  sha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  fileName: "entrega-1.txt (ejemplo)",
+  fileSize: "59 bytes",
+  sha256: "b46b0f3f18eed564dadb67f0edaf1a70241c90c4a1037acfa56fd8d7d969ad22",
   anchoredAt: "2026-11-28T15:20:00Z",
   ledgerNumber: 54810204,
   txHash: "7c9a8d4f2e1b6c5a9081f23e4d5c6b7a8901e2f3a4b5c6d7e8f90123456789ab",
@@ -245,9 +260,9 @@ const PROOF_2: AnchoredProof = {
   vaultTitle: "Rediseño UX/UI Plataforma Fintech Andina",
   milestoneId: "M-204-2",
   milestoneTitle: "Sistema de Diseño Figma + Prototipo Interactivo",
-  fileName: "Design-System-Boveda-v2.fig",
-  fileSize: "18.6 MB",
-  sha256: "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+  fileName: "entrega-2.txt (ejemplo)",
+  fileSize: "59 bytes",
+  sha256: "932ddc262327f1423f52a1138ddefdc6bed18e0739b58ae7fd4694afc6cb3a3f",
   anchoredAt: "2026-12-06T18:40:00Z",
   ledgerNumber: 54889412,
   txHash: "4a1f9c8e7d6b5a43210fedcba9876543210abcdef1234567890abcdef1234567",
@@ -260,9 +275,9 @@ const PROOF_3: AnchoredProof = {
   vaultTitle: "App Móvil B2B Exportaciones Pacífico",
   milestoneId: "M-206-2",
   milestoneTitle: "Módulo de Órdenes y Sincronización Offline",
-  fileName: "Build-Android-iOS-RC2.zip",
-  fileSize: "42.1 MB",
-  sha256: "4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a",
+  fileName: "entrega-3.txt (ejemplo)",
+  fileSize: "59 bytes",
+  sha256: "057472053327d674cc6d70906a9b5b38968ff0baf0e79604d56d0e6107bceee5",
   anchoredAt: "2026-12-05T11:15:00Z",
   ledgerNumber: 54871109,
   txHash: "9b8c7d6e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c3d2e1f0a9b8c",
@@ -277,11 +292,12 @@ const INITIAL_VAULTS: VaultRecord[] = [
   {
     id: "VLT-500",
     title: "Identidad Visual y App Web — Estudio Lima",
-    category: "Diseño de Marca & Producto (Demo 500 USDC)",
-    currency: "USDC",
+    category: "Diseño de Marca & Producto (Copia de evidencia 500 XLM)",
+    currency: "XLM",
     totalUsdc: 500,
-    releasedUsdc: 250,
-    autoReleaseDays: 5,
+    releasedUsdc: 500,
+    autoReleaseDays: 60 / 86400,
+    autoReleaseSeconds: 60,
     requireHashProof: true,
     disputePolicy: "split_mediation",
     createdAt: "2026-12-19T18:04:20Z",
@@ -319,10 +335,13 @@ const INITIAL_VAULTS: VaultRecord[] = [
           "Prototipo navegable responsive y archivos finales listos para implementación.",
         amountUsdc: 250,
         dueDate: "2026-12-26",
-        state: "in_progress",
+        state: "released",
+        proof: PROOF_500_SECOND,
+        reviewDeadlineIso: "2026-12-19T18:05:40Z",
+        releasedAt: "2026-12-19T18:05:55Z",
       },
     ],
-    activities: [
+    activities: [{ id: "ACT-500-AUTO", timestamp: "2026-12-19T18:05:55Z", titleEs: "Copia testnet: Entrega 2 pagada tras 60 s, 250 XLM (248,75 netos)", titleEn: "Testnet snapshot: Delivery 2 paid after 60 s, 250 XLM (248.75 net)", actor: "Camila Paredes", txHash: evidence.endToEndFlow.transactions.claimAutoReleaseMilestone1After60s.hash, ledger: 6335980 },
       {
         id: "ACT-500-1",
         timestamp: "2026-12-19T18:04:35Z",
@@ -346,8 +365,8 @@ const INITIAL_VAULTS: VaultRecord[] = [
       {
         id: "ACT-500-3",
         timestamp: "2026-12-19T18:04:20Z",
-        titleEs: "Acuerdo creado y fondeado ($500 · 2 entregas de $250) en AegisCore Testnet",
-        titleEn: "Agreement created & funded ($500 · 2 deliveries of $250) on AegisCore Testnet",
+        titleEs: "Acuerdo creado y fondeado (500 XLM · 2 entregas de 250 XLM) en AegisCore Testnet",
+        titleEn: "Agreement created & funded (500 XLM · 2 deliveries of 250 XLM) on AegisCore Testnet",
         actor: "Gustavo Alexander Flores",
         txHash: "a6cf9ed88261af3815e0b3385e1e101760e4d607640da6d42289c8ef8d4a21e2",
         ledger: 6335961,
@@ -644,7 +663,25 @@ const INITIAL_VAULTS: VaultRecord[] = [
   },
 ];
 
+const EVIDENCE_TITLES: Record<string, string> = {
+  createAndFund500: "Depósito completo (2 entregas)",
+  submitMilestone0Sha256: "Entrega 1 · Huella registrada",
+  approveMilestone0Payout: "Entrega 1 · Aprobada y pagada",
+  submitMilestone1Sha256: "Entrega 2 · Huella registrada",
+  claimAutoReleaseMilestone1After60s: "Entrega 2 · Cobrada tras el plazo de 60 s",
+};
+
 const INITIAL_TRANSACTIONS: TransactionReceipt[] = [
+    ...Object.entries(evidence.endToEndFlow.transactions).map(([key, tx]) => ({
+      id: "TX-500-" + key, vaultId: "VLT-500", vaultTitle: "Identidad Visual y App Web — Estudio Lima", milestoneTitle: EVIDENCE_TITLES[key] ?? key,
+      type: (key.startsWith("create") ? "funding" : key.startsWith("submit") ? "proof_anchored" : key.startsWith("claim") ? "auto_released" : "milestone_released") as TransactionReceipt["type"],
+      amountUsdc: key.startsWith("create") ? 500 : 250, feeUsdc: key.startsWith("approve") || key.startsWith("claim") ? 1.25 : 0,
+      currency: "XLM", timestamp: tx.createdAt, settlementSeconds: tx.observedRoundtripSecs,
+      fromAddress: key.startsWith("create") ? evidence.accounts.client.address : evidence.contracts.aegisCore.id,
+      toAddress: key.startsWith("submit") || key.startsWith("create") ? evidence.contracts.aegisCore.id : evidence.accounts.freelancer.address,
+      txHash: tx.hash, ledgerNumber: tx.ledger, networkFeeXlm: tx.feeChargedStroops / 1e7, source: "testnet_snapshot" as const,
+      sha256Proof: "sha256" in tx ? tx.sha256 : undefined,
+    })),
   {
     id: "TX-8841",
     vaultId: "VLT-204",
@@ -721,10 +758,12 @@ function randomHex(len: number): string {
   for (let i = 0; i < len; i++) {
     out += chars[Math.floor(Math.random() * chars.length)];
   }
-  return out;
+  return "SIM-" + out;
 }
 
 export function MockVaultProvider({ children }: { children: React.ReactNode }) {
+  const [hydrated, setHydrated] = useState(false);
+  const settled = useRef(new Set<string>());
   const [roleView, setRoleView] = useState<RolePerspective>("freelancer");
   const [wallet, setWallet] = useState<{
     connected: boolean;
@@ -746,6 +785,7 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
   const [vaults, setVaults] = useState<VaultRecord[]>(INITIAL_VAULTS);
   const [proofsRegistry, setProofsRegistry] = useState<AnchoredProof[]>([
     PROOF_500,
+    PROOF_500_SECOND,
     PROOF_1,
     PROOF_2,
     PROOF_3,
@@ -784,6 +824,24 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
     }, 4400);
   };
 
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("aegis-demo-v2");
+      if (saved) {
+        const data = JSON.parse(saved);
+        if (!Array.isArray(data.vaults) || !Array.isArray(data.proofs) || !Array.isArray(data.transactions) || !data.vaults.every((v: VaultRecord) => Array.isArray(v.milestones) && Number.isFinite(v.totalUsdc) && v.milestones.every(m => Number.isFinite(m.amountUsdc) && m.amountUsdc > 0))) throw new Error("Invalid demo data");
+        if (typeof data.wallet?.connected === "boolean" && typeof data.wallet.address === "string" && typeof data.wallet.displayName === "string" && ["freelancer", "client", "arbiter"].includes(data.roleView)) { setWallet(data.wallet); setRoleView(data.roleView); }
+        setVaults(data.vaults); setProofsRegistry(data.proofs); setTransactions(data.transactions);
+      }
+    } catch { pushToast("No se pudieron recuperar los datos locales. Se muestran ejemplos; revisa el almacenamiento del navegador.", "warning"); }
+    setHydrated(true);
+  }, []);
+  useEffect(() => {
+    if (!hydrated) return;
+    try { localStorage.setItem("aegis-demo-v2", JSON.stringify({ vaults, proofs: proofsRegistry, transactions, wallet, roleView })); }
+    catch { pushToast("No se pudieron guardar los cambios: mantén esta pestaña abierta y habilita almacenamiento local.", "error"); }
+  }, [hydrated, vaults, proofsRegistry, transactions, wallet, roleView]);
+
   const dismissToast = (id: string) => {
     setToasts((prev) => prev.filter((item) => item.id !== id));
   };
@@ -794,11 +852,11 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
       setWallet((prev) => ({
         ...prev,
         address:
-          nextRole === "freelancer"
+          nextRole === "arbiter" ? evidence.accounts.arbiterAndGuardian.address : nextRole === "freelancer"
             ? "GA3ABELLUCIANOARAGONALVAROFREELANCERSTELLARVAULT883B"
             : "GB7GUSTAVOFLORESVERANORTHBRIDGECLIENTSTELLARVAULT772A",
         displayName:
-          nextRole === "freelancer"
+          nextRole === "arbiter" ? "Árbitro (simulación)" : nextRole === "freelancer"
             ? "Abel Luciano Aragon"
             : "Gustavo Alexander Flores",
       }));
@@ -810,7 +868,7 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
     customAddress?: string
   ) => {
     const defaultAddr =
-      roleView === "freelancer"
+      roleView === "arbiter" ? evidence.accounts.arbiterAndGuardian.address : roleView === "freelancer"
         ? "GA3ABELLUCIANOARAGONALVAROFREELANCERSTELLARVAULT883B"
         : "GB7GUSTAVOFLORESVERANORTHBRIDGECLIENTSTELLARVAULT772A";
     setWallet({
@@ -818,14 +876,14 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
       provider,
       address: customAddress || defaultAddr,
       displayName:
-        roleView === "freelancer"
+        roleView === "arbiter" ? "Árbitro (simulación)" : roleView === "freelancer"
           ? "Abel Luciano Aragon"
           : "Gustavo Alexander Flores",
     });
     pushToast(
       provider === "Passkey"
-        ? "¡Sesión iniciada con tu huella o rostro de forma segura!"
-        : `Cuenta ${provider} conectada correctamente`,
+        ? "Sesión de simulación iniciada tras confirmar la passkey local"
+        : `Cartera ${provider}: simulación local activa`,
       "success"
     );
   };
@@ -836,7 +894,8 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
   };
 
   const createVault = (payload: CreateVaultPayload): VaultRecord => {
-    const nextNum = 207 + vaults.length;
+    if (!payload.milestones.length || payload.milestones.some(m => !Number.isFinite(m.amountUsdc) || m.amountUsdc <= 0) || !Number.isFinite(payload.autoReleaseSeconds ?? payload.autoReleaseDays * 86400) || (payload.autoReleaseSeconds ?? payload.autoReleaseDays * 86400) <= 0) throw new Error("Cada importe y el plazo deben ser mayores que cero");
+    const nextNum = Math.max(500, ...vaults.map(v => Number(v.id.replace("VLT-", "")) || 0)) + 1;
     const newId = `VLT-${nextNum}`;
     const total = payload.milestones.reduce((s, m) => s + m.amountUsdc, 0);
     const nowIso = new Date().toISOString();
@@ -857,6 +916,9 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
       totalUsdc: total,
       releasedUsdc: 0,
       autoReleaseDays: payload.autoReleaseDays,
+      autoReleaseSeconds: payload.autoReleaseSeconds ?? payload.autoReleaseDays * 86400,
+      refundedUsdc: 0,
+      arbiterAddress: evidence.accounts.arbiterAndGuardian.address,
       requireHashProof: payload.requireHashProof,
       disputePolicy: payload.disputePolicy,
       createdAt: nowIso,
@@ -900,8 +962,8 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
         {
           id: `ACT-${Date.now()}`,
           timestamp: nowIso,
-          titleEs: `Bóveda creada y fondeada con $${total.toLocaleString("en-US")} ${payload.currency} · Tu dinero está protegido en la bóveda`,
-          titleEn: `Vault created & funded with $${total.toLocaleString("en-US")} ${payload.currency} · Funds protected in vault`,
+          titleEs: `Bóveda creada y fondeada con $${total.toLocaleString("en-US")} ${payload.currency} (simulación local)`,
+          titleEn: `Vault created & funded with $${total.toLocaleString("en-US")} ${payload.currency} (local simulation)`,
           actor: isCreatorClient
             ? "Gustavo Alexander Flores"
             : "Abel Luciano Aragon",
@@ -931,7 +993,7 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
     setVaults((prev) => [newVault, ...prev]);
     setTransactions((prev) => [fundingReceipt, ...prev]);
     setJourneyProgress((prev) => ({ ...prev, createdAgreement: true }));
-    pushToast("¡Listo! El dinero ya está resguardado en la bóveda", "success");
+    pushToast("Acuerdo simulado guardado en este navegador. No se movieron fondos.", "success");
     return newVault;
   };
 
@@ -947,6 +1009,7 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
   ): AnchoredProof => {
     const targetVault = vaults.find((v) => v.id === vaultId);
     const targetMs = targetVault?.milestones.find((m) => m.id === milestoneId);
+    if (!targetVault || !targetMs || roleView !== "freelancer" || !["in_progress", "in_vault", "pending"].includes(targetMs.state)) throw new Error("Entrega no disponible para este rol o estado");
     const nowIso = new Date().toISOString();
     const ledger = 54912000 + Math.floor(Math.random() * 950);
     const txHash = randomHex(64);
@@ -972,7 +1035,7 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
     setVaults((prev) =>
       prev.map((v) => {
         if (v.id !== vaultId) return v;
-        const deadlineIso = futureHours(v.autoReleaseDays * 24);
+        const deadlineIso = new Date(Date.parse(nowIso) + (v.autoReleaseSeconds ?? v.autoReleaseDays * 86400) * 1000).toISOString();
         return {
           ...v,
           milestones: v.milestones.map((m) =>
@@ -989,8 +1052,8 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
             {
               id: `ACT-${Date.now()}`,
               timestamp: nowIso,
-              titleEs: `Prueba anclada en "${targetMs?.title}" · Nadie puede alterarla`,
-              titleEn: `Proof anchored on "${targetMs?.title}" · Immutable record`,
+              titleEs: `Huella registrada en "${targetMs?.title}" (simulación local)`,
+              titleEn: `Fingerprint logged on "${targetMs?.title}" (local simulation)`,
               actor: v.freelancer.name,
               txHash,
               ledger,
@@ -1023,7 +1086,7 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
     ]);
 
     setJourneyProgress((prev) => ({ ...prev, loggedDelivery: true }));
-    pushToast("Entrega registrada con fecha y sello inalterable.", "success");
+    pushToast("Entrega simulada guardada; la huella SHA-256 se calculó localmente.", "success");
     return createdProof;
   };
 
@@ -1034,7 +1097,13 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
   ): TransactionReceipt | null => {
     const targetVault = vaults.find((v) => v.id === vaultId);
     const targetMs = targetVault?.milestones.find((m) => m.id === milestoneId);
-    if (!targetVault || !targetMs) return null;
+    if (!targetVault || !targetMs || targetMs.state !== "in_review") return null;
+    if ((isAuto && (roleView !== "freelancer" || !targetMs.reviewDeadlineIso || !Number.isFinite(Date.parse(targetMs.reviewDeadlineIso)) || Date.now() < Date.parse(targetMs.reviewDeadlineIso))) || (!isAuto && roleView !== "client")) {
+      pushToast("Acción no permitida: solo el cliente aprueba; el profesional cobra después del vencimiento.", "warning"); return null;
+    }
+    const actionKey = vaultId + "/" + milestoneId;
+    if (settled.current.has(actionKey)) return null;
+    settled.current.add(actionKey);
 
     const nowIso = new Date().toISOString();
     const ledger = 54918400 + Math.floor(Math.random() * 800);
@@ -1083,8 +1152,8 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
             {
               id: `ACT-${Date.now()}`,
               timestamp: nowIso,
-              titleEs: `Pago liberado en 4,8 segundos ($${targetMs.amountUsdc.toLocaleString("en-US")} ${v.currency})`,
-              titleEn: `Payment released in 4.8 seconds ($${targetMs.amountUsdc.toLocaleString("en-US")} ${v.currency})`,
+              titleEs: `Pago simulado liberado ($${targetMs.amountUsdc.toLocaleString("en-US")} ${v.currency})`,
+              titleEn: `Simulated payment released ($${targetMs.amountUsdc.toLocaleString("en-US")} ${v.currency})`,
               actor: isAuto ? "Contrato Inteligente Soroban" : v.client.name,
               txHash,
               ledger,
@@ -1106,6 +1175,8 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
     milestoneId: string,
     input: { reason: string; details: string; proposedFreelancerPct: number }
   ) => {
+    const target = vaults.find(v => v.id === vaultId)?.milestones.find(m => m.id === milestoneId);
+    if (!target || !["in_review", "disputed"].includes(target.state) || roleView === "arbiter" || !Number.isFinite(input.proposedFreelancerPct) || input.proposedFreelancerPct < 0 || input.proposedFreelancerPct > 100) return;
     const nowIso = new Date().toISOString();
     setVaults((prev) =>
       prev.map((v) => {
@@ -1156,14 +1227,18 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
   ) => {
     const targetVault = vaults.find((v) => v.id === vaultId);
     const targetMs = targetVault?.milestones.find((m) => m.id === milestoneId);
-    if (!targetVault || !targetMs) return;
+    if (!targetVault || !targetMs || targetMs.state !== "disputed" || targetMs.dispute?.status !== "open") return;
+    if (roleView !== "arbiter" || !wallet.connected || wallet.address !== (targetVault.arbiterAddress ?? evidence.accounts.arbiterAndGuardian.address)) { pushToast("Solo el árbitro designado puede resolver la disputa (simulación)", "warning"); return; }
+    if (!Number.isFinite(freelancerPct) || freelancerPct < 0 || freelancerPct > 100) return;
+    const actionKey = vaultId + "/" + milestoneId;
+    if (settled.current.has(actionKey)) return;
+    settled.current.add(actionKey);
 
     const nowIso = new Date().toISOString();
     const ledger = 54925100 + Math.floor(Math.random() * 500);
     const txHash = randomHex(64);
-    const freelancerAmount = Math.round(
-      (targetMs.amountUsdc * freelancerPct) / 100
-    );
+    const freelancerAmount = Number(((targetMs.amountUsdc * freelancerPct) / 100).toFixed(7));
+    const refundAmount = Number((targetMs.amountUsdc - freelancerAmount).toFixed(7));
 
     const receipt: TransactionReceipt = {
       id: `TX-${8920 + transactions.length}`,
@@ -1189,6 +1264,7 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
         return {
           ...v,
           releasedUsdc: v.releasedUsdc + freelancerAmount,
+          refundedUsdc: (v.refundedUsdc ?? 0) + refundAmount,
           milestones: v.milestones.map((m) =>
             m.id === milestoneId
               ? {
@@ -1196,7 +1272,7 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
                   state: "released",
                   releasedAt: nowIso,
                   dispute: m.dispute
-                    ? { ...m.dispute, status: "resolved" }
+                    ? { ...m.dispute, status: "resolved", settledFreelancerPct: freelancerPct }
                     : undefined,
                 }
               : m
@@ -1207,7 +1283,7 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
               timestamp: nowIso,
               titleEs: `Disputa resuelta (${freelancerPct}% freelancer / ${100 - freelancerPct}% reembolso sin comisión)`,
               titleEn: `Dispute settled (${freelancerPct}% freelancer / ${100 - freelancerPct}% zero-fee client refund)`,
-              actor: "Acuerdo Mutuo en Soroban",
+              actor: "Árbitro designado (simulación)",
               txHash,
               ledger,
             },
@@ -1217,7 +1293,7 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
       })
     );
 
-    setTransactions((prev) => [receipt, ...prev]);
+    setTransactions((prev) => [receipt, ...(refundAmount > 0 ? [{ ...receipt, id: receipt.id + "-REFUND", type: "refund" as const, amountUsdc: refundAmount, feeUsdc: 0, toAddress: targetVault.client.address, milestoneTitle: "Reembolso sin comisión · " + targetMs.title }] : []), ...prev]);
     setJourneyProgress((prev) => ({ ...prev, releasedPayout: true }));
     setCelebrationReceipt(receipt);
   };
@@ -1225,6 +1301,7 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
   return (
     <MockVaultContext.Provider
       value={{
+        hydrated,
         roleView,
         setRoleView: handleSetRoleView,
         wallet,

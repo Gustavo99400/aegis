@@ -38,14 +38,17 @@ export default function VerifyProofPage() {
       )
     : undefined;
 
-  const handleFileVerify = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const [fileError, setFileError] = useState("");
+  const processFile = async (file?: File) => {
     if (!file) return;
+    setFileError("");
+    try {
     const buf = await file.arrayBuffer();
     const digest = await sha256Hex(buf);
     setSourceFileLabel(file.name);
     setInputHash(digest);
     setCheckedHash(digest);
+    } catch { setCheckedHash(null); setFileError(lang === "es" ? "No se pudo leer el archivo. Vuelve a intentarlo." : "The file could not be read. Try again."); }
   };
 
   const handleManualVerify = (e: React.FormEvent) => {
@@ -97,6 +100,8 @@ export default function VerifyProofPage() {
         </span>
       </div>
 
+      <p className="mt-4 text-center text-sm text-vault-muted">{lang === "es" ? "Verificador simulado: compara con el registro local y la copia histórica. No consulta la cadena ni certifica autoría o calidad." : "Simulated verifier: compares with the local record and the historical copy. It does not query the chain or certify authorship or quality."}</p>
+      {fileError && <p role="alert" className="mt-3 text-sm text-vault-danger">{fileError}</p>}
       {/* Quick Demo Presets */}
       <div className="mt-6 flex flex-wrap justify-center gap-2.5">
         <button
@@ -123,7 +128,7 @@ export default function VerifyProofPage() {
 
       {/* Dropzone + Manual Hash Input */}
       <div className="vault-card mt-8 rounded-3xl p-6 sm:p-8">
-        <label className="flex min-h-[150px] cursor-pointer flex-col items-center justify-center rounded-3xl border-2 border-dashed border-vault-border bg-vault-elevated/45 p-6 text-center transition hover:border-vault-cyan">
+        <label onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); void processFile(e.dataTransfer.files[0]); }} className="flex min-h-[150px] cursor-pointer flex-col items-center justify-center rounded-3xl border-2 border-dashed border-vault-border bg-vault-elevated/45 p-6 text-center transition hover:border-vault-cyan">
           <Upload className="h-7 w-7 text-vault-text" strokeWidth={1.5} />
           <span className="mt-3 font-display text-base font-extrabold text-vault-text">
             {lang === "es"
@@ -133,7 +138,7 @@ export default function VerifyProofPage() {
           <span className="mt-1 text-xs text-vault-muted">
             {t.common.fileNeverLeaves}
           </span>
-          <input type="file" onChange={handleFileVerify} className="hidden" />
+          <input type="file" onChange={e => void processFile(e.target.files?.[0])} className="hidden" />
         </label>
 
         <form
@@ -144,6 +149,7 @@ export default function VerifyProofPage() {
             type="text"
             value={inputHash}
             onChange={(e) => setInputHash(e.target.value)}
+            aria-label={lang === "es" ? "Huella SHA-256" : "SHA-256 fingerprint"}
             placeholder={
               lang === "es"
                 ? "O pega aquí el código de verificación del archivo..."
@@ -178,8 +184,8 @@ export default function VerifyProofPage() {
                     </div>
                     <p className="text-sm font-medium text-vault-text">
                       {lang === "es"
-                        ? "Este archivo es 100% original e idéntico al comprobante registrado en el acuerdo."
-                        : "This file is 100% authentic and identical to the receipt logged in the agreement."}
+                        ? "La huella es idéntica a la registrada en el acuerdo."
+                        : "The fingerprint is identical to the one logged in the agreement."}
                     </p>
                   </div>
                 </div>
@@ -197,7 +203,7 @@ export default function VerifyProofPage() {
                 </div>
                 <div>
                   <span className="text-vault-muted">
-                    {lang === "es" ? "Fecha y sello on-chain" : "Anchor date & ledger"}
+                    {lang === "es" ? "Fecha y registro (copia o simulación)" : "Anchor date & ledger"}
                   </span>
                   <div className="mt-0.5 font-mono text-vault-text">
                     {new Date(matchedProof.anchoredAt).toLocaleString(

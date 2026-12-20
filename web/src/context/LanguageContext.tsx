@@ -262,7 +262,7 @@ export const DICTIONARY = {
         {
           num: "04",
           title: "Receive your money in 5 seconds",
-          desc: "Funds arrive straight to your account in digital dollars with just a 0.5% fee and a downloadable official receipt.",
+          desc: "Funds arrive straight to your account in digital dollars with just a 0.5% fee and a downloadable simulated receipt.",
         },
       ],
       comparatorTitle: "Compare fees in a concrete scenario",

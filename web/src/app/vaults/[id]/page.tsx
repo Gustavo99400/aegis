@@ -57,11 +57,30 @@ export default function VaultDetailPage() {
 
   const [tab, setTab] = useState<DetailTab>("milestones");
 
-  const vault = vaults.find((v) => v.id === vaultId) || vaults[0];
+  const vault = vaults.find((v) => v.id === vaultId);
 
-  if (!vault) return null;
+  if (!vault) {
+    return (
+      <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
+        <h1 className="font-display text-3xl font-extrabold text-vault-text">
+          {lang === "es" ? "Acuerdo no encontrado" : "Agreement not found"}
+        </h1>
+        <p className="mt-3 max-w-xl text-sm text-vault-muted">
+          {lang === "es"
+            ? "No hay ningún acuerdo con este número guardado en este navegador:"
+            : "There is no agreement with this number saved in this browser:"}{" "}
+          <span className="break-all font-mono text-vault-text">{vaultId}</span>
+        </p>
+        <Link href="/dashboard" className="mt-6 inline-block">
+          <VaultButton variant="secondary">
+            {lang === "es" ? "Volver a mis acuerdos" : "Back to agreements"}
+          </VaultButton>
+        </Link>
+      </div>
+    );
+  }
 
-  const remainingInVault = Math.max(0, vault.totalUsdc - vault.releasedUsdc);
+  const remainingInVault = Math.max(0, vault.totalUsdc - vault.releasedUsdc - (vault.refundedUsdc ?? 0));
   const disputedMs = vault.milestones.find((m) => m.state === "disputed");
   const reviewMs = vault.milestones.find((m) => m.state === "in_review");
   const actionableWorkMs = vault.milestones.find(
@@ -116,6 +135,18 @@ export default function VaultDetailPage() {
             }`}
           >
             {t.common.clientRole}
+          </button>
+          <button
+            type="button"
+            onClick={() => setRoleView("arbiter")}
+            aria-pressed={roleView === "arbiter"}
+            className={`min-h-[38px] rounded-xl px-3.5 font-semibold transition ${
+              roleView === "arbiter"
+                ? "bg-vault-text text-vault-bg"
+                : "text-vault-muted hover:text-vault-text"
+            }`}
+          >
+            {lang === "es" ? "Árbitro (simulación)" : "Arbiter (simulation)"}
           </button>
         </div>
       </div>
@@ -193,6 +224,7 @@ export default function VaultDetailPage() {
         </div>
       </div>
 
+      {(vault.refundedUsdc ?? 0) > 0 && <p className="mt-4 font-mono text-sm">{lang === "es" ? "Reembolsado sin comisión:" : "Refunded with no fee:"} {vault.refundedUsdc} {vault.currency}</p>}
       {/* 2-Column Content + Sticky "¿Qué sigue?" Action Sidebar */}
       <div className="mt-8 grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
         {/* Left 8 Columns: 5 Tabs */}
@@ -213,8 +245,8 @@ export default function VaultDetailPage() {
                 { id: "rules", es: "Reglas", en: "Rules" },
                 {
                   id: "blockchain",
-                  es: "Certificado digital",
-                  en: "Digital certificate",
+                  es: "Ficha técnica",
+                  en: "Technical sheet",
                 },
               ] as { id: DetailTab; es: string; en: string }[]
             ).map((tItem) => (
@@ -288,7 +320,8 @@ export default function VaultDetailPage() {
                   {ms.state === "in_review" && ms.reviewDeadlineIso && (
                     <div className="mt-4">
                       <AutoReleaseCountdown
-                        variant={roleView}
+                        variant={roleView === "client" ? "client" : "freelancer"}
+                        windowSeconds={vault.autoReleaseSeconds ?? vault.autoReleaseDays * 86400}
                         amountUsdc={ms.amountUsdc}
                         currency={vault.currency}
                         deadlineIso={ms.reviewDeadlineIso}
@@ -299,8 +332,10 @@ export default function VaultDetailPage() {
                             milestoneId: ms.id,
                           })
                         }
-                        onSimulateAutoTrigger={() =>
-                          releaseMilestone(vault.id, ms.id, true)
+                        onSimulateAutoTrigger={
+                          roleView === "freelancer"
+                            ? () => releaseMilestone(vault.id, ms.id, true)
+                            : undefined
                         }
                       />
                     </div>
@@ -315,7 +350,7 @@ export default function VaultDetailPage() {
                           {ms.dispute.reason}
                         </span>
                         <span className="font-mono text-vault-amber">
-                          Propuesta: {ms.dispute.proposedFreelancerPct}% /{" "}
+                          {lang === "es" ? "Propuesta:" : "Proposal:"} {ms.dispute.proposedFreelancerPct}% /{" "}
                           {100 - ms.dispute.proposedFreelancerPct}%
                         </span>
                       </div>
@@ -326,6 +361,7 @@ export default function VaultDetailPage() {
                         <VaultButton
                           variant="success"
                           size="sm"
+                          disabled={roleView !== "arbiter"}
                           onClick={() =>
                             resolveDispute(
                               vault.id,
@@ -335,12 +371,12 @@ export default function VaultDetailPage() {
                           }
                         >
                           {lang === "es"
-                            ? `Aceptar reparto (${ms.dispute.proposedFreelancerPct}% / ${
+                            ? `Árbitro: resolver reparto (${ms.dispute.proposedFreelancerPct}% / ${
                                 100 - ms.dispute.proposedFreelancerPct
                               }%) y liberar`
-                            : `Accept ${ms.dispute.proposedFreelancerPct}% split & settle`}
+                            : `Arbiter: settle split (${ms.dispute.proposedFreelancerPct}% / ${100 - ms.dispute.proposedFreelancerPct}%)`}
                         </VaultButton>
-                        <VaultButton
+                        {roleView !== "arbiter" && <VaultButton
                           variant="secondary"
                           size="sm"
                           onClick={() =>
@@ -353,9 +389,17 @@ export default function VaultDetailPage() {
                           {lang === "es"
                             ? "Proponer otro porcentaje"
                             : "Counter-propose split"}
-                        </VaultButton>
+                        </VaultButton>}
                       </div>
                     </div>
+                  )}
+
+                  {ms.state === "released" && ms.dispute?.status === "resolved" && (
+                    <p className="mt-3 text-xs text-vault-muted">
+                      {lang === "es"
+                        ? `Disputa resuelta por el árbitro: ${ms.dispute.settledFreelancerPct ?? ms.dispute.proposedFreelancerPct}% al profesional, ${100 - (ms.dispute.settledFreelancerPct ?? ms.dispute.proposedFreelancerPct)}% reembolsado al cliente.`
+                        : `Settled by the arbiter: ${ms.dispute.settledFreelancerPct ?? ms.dispute.proposedFreelancerPct}% to the professional, ${100 - (ms.dispute.settledFreelancerPct ?? ms.dispute.proposedFreelancerPct)}% refunded to the client.`}
+                    </p>
                   )}
 
                   {/* Action Triggers for Pending/In Progress Milestones */}
@@ -456,8 +500,8 @@ export default function VaultDetailPage() {
                 <div>
                   <div className="font-bold text-vault-text">
                     {lang === "es"
-                      ? `Plazo de revisión y solicitud de liberación tras vencimiento: ${vault.autoReleaseDays} días`
-                      : `Review window & post-deadline release: ${vault.autoReleaseDays} days`}
+                      ? `Plazo de revisión y solicitud de liberación tras vencimiento: ${vault.autoReleaseSeconds === 60 ? "60 segundos" : `${vault.autoReleaseDays} días`}`
+                      : `Review window & post-deadline release: ${vault.autoReleaseSeconds === 60 ? "60 seconds" : `${vault.autoReleaseDays} days`}`}
                   </div>
                   <p className="mt-1 text-xs text-vault-muted">
                     {lang === "es"
@@ -492,8 +536,8 @@ export default function VaultDetailPage() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-display text-sm font-extrabold text-vault-text">
                   {lang === "es"
-                    ? "Certificado de Seguridad y Custodia Digital"
-                    : "Digital Custody & Security Certificate"}
+                    ? "Ficha técnica: contratos de referencia en Testnet"
+                    : "Technical sheet: reference contracts on Testnet"}
                 </span>
                 <span className="inline-flex items-center gap-2 text-xs font-semibold text-vault-success">
                   <a
@@ -509,7 +553,7 @@ export default function VaultDetailPage() {
                     href="/testnet"
                     className="underline decoration-vault-success/60 underline-offset-4 hover:text-vault-text"
                   >
-                    {lang === "es" ? "Ver txs reales" : "View live txs"}
+                    {lang === "es" ? "Ver evidencia histórica" : "View historical evidence"}
                   </Link>
                 </span>
               </div>
@@ -530,8 +574,8 @@ export default function VaultDetailPage() {
                 <div className="rounded-2xl border border-vault-amber/30 bg-vault-amber/[0.06] p-3.5">
                   <div className="font-bold text-vault-amber">
                     {lang === "es"
-                      ? "Equivalencia verificada en tu moneda"
-                      : "Verified local currency value"}
+                      ? "Equivalencia informativa en tu moneda"
+                      : "Informative local currency value"}
                   </div>
                   <p className="mt-1 leading-relaxed text-vault-muted">
                     ${vault.totalUsdc.toLocaleString("en-US")} {vault.currency} ≈{" "}
@@ -620,23 +664,24 @@ export default function VaultDetailPage() {
               </h2>
               <p className="mt-1.5 text-xs leading-relaxed text-vault-muted">
                 {lang === "es"
-                  ? "El dinero permanece resguardado en la bóveda mientras ambas partes confirman el porcentaje de reparto."
-                  : "Funds remain safeguarded in the vault while both parties confirm the fair split percentage."}
+                  ? "Solo el árbitro designado puede resolver. Cambia al rol Árbitro para probar la resolución simulada."
+                  : "Only the designated arbiter can settle. Switch to the Arbiter role to test simulated settlement."}
               </p>
               <VaultButton
                 variant="success"
                 className="mt-5 w-full"
+                disabled={roleView !== "arbiter"}
                 onClick={() =>
                   resolveDispute(
                     vault.id,
                     disputedMs.id,
-                    disputedMs.dispute?.proposedFreelancerPct || 75
+                    disputedMs.dispute?.proposedFreelancerPct ?? 75
                   )
                 }
               >
                 {lang === "es"
-                  ? "Confirmar acuerdo y liquidar"
-                  : "Confirm split & settle"}
+                  ? "Árbitro: confirmar reparto simulado"
+                  : "Arbiter: confirm simulated split"}
               </VaultButton>
             </div>
           ) : reviewMs ? (
@@ -649,8 +694,8 @@ export default function VaultDetailPage() {
                 </h2>
                 <p className="mt-1.5 text-xs leading-relaxed text-vault-muted">
                   {lang === "es"
-                    ? `El comprobante de "${reviewMs.proof?.fileName}" ya quedó registrado. Si todo está bien, libera el pago en ~4,8 segundos.`
-                    : `The delivery stamp for "${reviewMs.proof?.fileName}" is logged. If everything looks good, release payment in ~4.8 seconds.`}
+                    ? `El comprobante de "${reviewMs.proof?.fileName}" ya quedó registrado. Si todo está bien, libera el pago simulado.`
+                    : `The delivery stamp for "${reviewMs.proof?.fileName}" is logged. If everything looks good, release the simulated payment.`}
                 </p>
                 <VaultButton
                   variant="success"
@@ -685,12 +730,20 @@ export default function VaultDetailPage() {
             ) : (
               <div className="mt-4">
                 <h2 className="font-display text-lg font-extrabold text-vault-text">
-                  {lang === "es"
+                  {roleView === "arbiter"
+                    ? lang === "es"
+                      ? "Entrega en revisión del cliente"
+                      : "Delivery under client review"
+                    : lang === "es"
                     ? "Tu entrega está en revisión"
                     : "Your delivery is under review"}
                 </h2>
                 <p className="mt-1.5 text-xs leading-relaxed text-vault-muted">
-                  {lang === "es"
+                  {roleView === "arbiter"
+                    ? lang === "es"
+                      ? "El árbitro solo interviene si alguna de las partes abre una disputa."
+                      : "The arbiter only steps in if either party opens a dispute."
+                    : lang === "es"
                     ? `Tu prueba ya está sellada y los $${reviewMs.amountUsdc.toLocaleString(
                         "en-US"
                       )} ${
@@ -702,15 +755,13 @@ export default function VaultDetailPage() {
                         vault.currency
                       } can be claimed if the client does not respond in time.`}
                 </p>
-                <VaultButton
-                  variant="primary"
-                  className="mt-5 w-full"
-                  onClick={() => releaseMilestone(vault.id, reviewMs.id, true)}
-                >
-                  {lang === "es"
-                    ? "Recibir pago ahora (~4,8 s)"
-                    : "Receive payout now (~4.8 s)"}
-                </VaultButton>
+                {roleView === "freelancer" && (
+                  <p className="mt-4 text-xs text-vault-muted">
+                    {lang === "es"
+                      ? "El cobro se habilita en el contador al vencer el plazo."
+                      : "Claim becomes available in the countdown after the deadline."}
+                  </p>
+                )}
               </div>
             )
           ) : actionableWorkMs ? (
@@ -755,8 +806,8 @@ export default function VaultDetailPage() {
                 </h2>
                 <p className="mt-1.5 text-xs leading-relaxed text-vault-muted">
                   {lang === "es"
-                    ? "Tu dinero está resguardado en la bóveda. Te notificaremos apenas el freelancer ancle la prueba del entregable."
-                    : "Your capital is safeguarded in the vault. We will notify you as soon as the freelancer anchors proof."}
+                    ? "Los fondos simulados siguen reservados. Aquí verás la entrega cuando el profesional registre su huella."
+                    : "The simulated funds stay reserved. The delivery appears here once the professional logs its fingerprint."}
                 </p>
               </div>
             )

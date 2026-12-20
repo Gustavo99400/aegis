@@ -31,7 +31,6 @@ export default function AnchorProofModal() {
   const [phase, setPhase] = useState<
     "drop" | "hashing" | "ready" | "anchoring" | "sealed"
   >("drop");
-  const [privateMode, setPrivateMode] = useState(true);
   const [hashProgress, setHashProgress] = useState(0);
   const [fileInfo, setFileInfo] = useState<{
     name: string;
@@ -43,6 +42,7 @@ export default function AnchorProofModal() {
     timestamp: string;
   } | null>(null);
 
+  const [fileError, setFileError] = useState("");
   if (!anchorModalTarget) return null;
 
   const targetVault = vaults.find((v) => v.id === anchorModalTarget.vaultId);
@@ -74,22 +74,24 @@ export default function AnchorProofModal() {
     }, 780);
   };
 
-  const handleFileInput = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const processFile = async (file?: File) => {
     if (!file) return;
+    setFileError("");
+    try {
     const buf = await file.arrayBuffer();
     const mb =
       file.size > 1024 * 1024
         ? `${(file.size / (1024 * 1024)).toFixed(2)} MB`
         : `${Math.max(1, Math.round(file.size / 1024))} KB`;
     await processBuffer(file.name, mb, buf);
+    } catch { setPhase("drop"); setFileError(lang === "es" ? "No se pudo leer el archivo. Vuelve a elegirlo." : "The file could not be read. Choose it again."); }
   };
 
   const handleSampleFile = async () => {
     const sampleName = "Entrega-Final-Proyecto.pdf";
     await processBuffer(
       sampleName,
-      "14.8 MB",
+      "Ejemplo de texto generado",
       `${sampleName}-${targetMs?.id || "entrega"}-${Date.now()}`
     );
   };
@@ -105,7 +107,7 @@ export default function AnchorProofModal() {
           fileName: fileInfo.name,
           fileSize: fileInfo.size,
           sha256: fileInfo.sha256,
-          zkVerified: privateMode,
+          zkVerified: false,
         }
       );
       setSealedMeta({
@@ -170,10 +172,12 @@ export default function AnchorProofModal() {
             <span>{t.common.fileNeverLeaves}</span>
           </div>
 
+          <p className="mt-3 text-xs text-vault-muted">{lang === "es" ? "Simulación de registro y ZK. Solo se calcula SHA-256 localmente; no se genera ni verifica una prueba ZK." : "Simulated record and ZK. Only SHA-256 is computed locally; no ZK proof is generated or verified."}</p>
+          {fileError && <p role="alert" className="mt-3 text-sm text-vault-danger">{fileError}</p>}
           {/* Phase 1: Dropzone */}
           {phase === "drop" && (
             <div className="mt-5">
-              <label className="group flex min-h-[190px] cursor-pointer flex-col items-center justify-center rounded-3xl border-2 border-dashed border-vault-border bg-vault-elevated/45 p-6 text-center transition hover:border-vault-cyan hover:bg-vault-elevated/80">
+              <label onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); void processFile(e.dataTransfer.files[0]); }} className="group flex min-h-[190px] cursor-pointer flex-col items-center justify-center rounded-3xl border-2 border-dashed border-vault-border bg-vault-elevated/45 p-6 text-center transition hover:border-vault-cyan hover:bg-vault-elevated/80">
                 <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-vault-cyan/15 text-vault-cyan transition group-hover:scale-105">
                   <Upload className="h-6 w-6" strokeWidth={1.5} />
                 </div>
@@ -189,7 +193,7 @@ export default function AnchorProofModal() {
                 </span>
                 <input
                   type="file"
-                  onChange={handleFileInput}
+                  onChange={e => void processFile(e.target.files?.[0])}
                   className="hidden"
                 />
               </label>
@@ -262,29 +266,23 @@ export default function AnchorProofModal() {
               />
 
               {/* Plain-language Confidential Mode */}
-              <label className="flex cursor-pointer items-start justify-between gap-3 rounded-2xl border border-vault-border-strong bg-vault-elevated p-3.5 text-xs">
+              <div className="flex items-start justify-between gap-3 rounded-2xl border border-vault-border-strong bg-vault-elevated p-3.5 text-xs">
                 <div className="flex items-start gap-2.5">
                   <IconPrivacyShield size={22} className="mt-0.5 shrink-0" />
                   <div>
                     <div className="font-semibold text-vault-text">
                       {lang === "es"
-                        ? "Verificación confidencial ZK (BN254 Groth16 en Soroban)"
-                        : "Confidential ZK verification (BN254 Groth16 on Soroban)"}
+                        ? "Vista de ZK simulada (sin verificación)"
+                        : "Simulated ZK preview (no verification)"}
                     </div>
                     <p className="mt-0.5 leading-relaxed text-vault-muted">
                       {lang === "es"
-                        ? "Demuestra conocimiento del compromiso público del archivo sin exponer metadatos privados. Acredita integridad y vínculo con el hito; no evalúa calidad subjetiva del trabajo."
-                        : "Proves knowledge of the file's public commitment without exposing private metadata. Proves integrity & milestone binding—not subjective work quality."}
+                        ? "Esta demo no genera ni valida una prueba ZK y no certifica la entrega."
+                        : "This demo does not generate or validate a ZK proof or certify the delivery."}
                     </p>
                   </div>
                 </div>
-                <input
-                  type="checkbox"
-                  checked={privateMode}
-                  onChange={(e) => setPrivateMode(e.target.checked)}
-                  className="mt-1 h-5 w-5 rounded accent-vault-cyan"
-                />
-              </label>
+              </div>
 
               <div className="flex flex-wrap justify-end gap-3 pt-2">
                 <VaultButton
@@ -323,8 +321,8 @@ export default function AnchorProofModal() {
               </div>
               <p className="mt-1 text-xs text-vault-muted">
                 {lang === "es"
-                  ? "Avisando al cliente y abriendo su plazo de revisión"
-                  : "Notifying the client and opening their review window"}
+                  ? "Abriendo el plazo de revisión simulado"
+                  : "Opening the simulated review window"}
               </p>
             </div>
           )}

@@ -222,8 +222,8 @@ export default function AegisGuideBot() {
     {
       num: 5,
       done: journeyProgress.releasedPayout,
-      titleEs: "Aprueba la entrega y recibe el pago en 5 segundos",
-      titleEn: "Approve delivery & get paid in 5 seconds",
+      titleEs: "Aprueba la entrega y simula el pago",
+      titleEn: "Approve delivery & simulate the payment",
       descEs:
         "Quien paga aprueba en un clic, o quien cobra reclama el pago si vence el plazo sin respuesta. Después se descarga el recibo.",
       descEn:
@@ -290,8 +290,8 @@ export default function AegisGuideBot() {
         return {
           whereEs: `Estás en: ${currentVault.title}`,
           whereEn: `You are viewing: ${currentVault.title}`,
-          tipEs: `La Entrega ${disputedMs.number} tiene una propuesta de reparto amistoso. Revisa el recuadro "¿Qué sigue?" a la derecha para confirmar el porcentaje y liberar el dinero.`,
-          tipEn: `Delivery ${disputedMs.number} has a friendly split proposal. Use the "What happens next?" box on the right to confirm and settle.`,
+          tipEs: `La Entrega ${disputedMs.number} tiene una propuesta de reparto amistoso. Revisa el recuadro "¿Qué sigue?" a la derecha solo el árbitro puede resolverla.`,
+          tipEn: `Delivery ${disputedMs.number} has a friendly split proposal. Use the "What happens next?" box on the right only the arbiter can settle it.`,
         };
       }
       if (reviewMs) {
@@ -300,11 +300,11 @@ export default function AegisGuideBot() {
           whereEn: `You are viewing: ${currentVault.title}`,
           tipEs:
             roleView === "client"
-              ? `Hay $${reviewMs.amountUsdc.toLocaleString("en-US")} esperando tu aprobación en la Entrega ${reviewMs.number}. Pulsa el botón verde "Liberar" a la derecha para pagar en 5 segundos.`
+              ? `Hay $${reviewMs.amountUsdc.toLocaleString("en-US")} esperando tu aprobación en la Entrega ${reviewMs.number}. Pulsa el botón verde "Liberar" a la derecha para simular el pago.`
               : `Tu Entrega ${reviewMs.number} ya está registrada. El plazo de revisión está corriendo: si el cliente no responde a tiempo, podrás cobrar tus $${reviewMs.amountUsdc.toLocaleString("en-US")}.`,
           tipEn:
             roleView === "client"
-              ? `$${reviewMs.amountUsdc.toLocaleString("en-US")} is awaiting your approval on Delivery ${reviewMs.number}. Click the green "Release" button on the right to pay in 5 seconds.`
+              ? `$${reviewMs.amountUsdc.toLocaleString("en-US")} is awaiting your approval on Delivery ${reviewMs.number}. Click the green "Release" button on the right to simulate the payment.`
               : `Delivery ${reviewMs.number} is logged! The review window is running: if the client doesn't reply in time, you can claim $${reviewMs.amountUsdc.toLocaleString("en-US")}.`,
         };
       }
@@ -315,11 +315,11 @@ export default function AegisGuideBot() {
           tipEs:
             roleView === "freelancer"
               ? `El dinero de la Entrega ${workMs.number} ($${workMs.amountUsdc.toLocaleString("en-US")}) ya está guardado para ti. Cuando termines, pulsa "Registrar mi entrega" a la derecha.`
-              : `Tu dinero para la Entrega ${workMs.number} está resguardado en la bóveda. Te avisaremos apenas el profesional registre su trabajo.`,
+              : `Tu dinero para la Entrega ${workMs.number} está resguardado en la bóveda. La entrega aparecerá aquí cuando el profesional la registre.`,
           tipEn:
             roleView === "freelancer"
               ? `Funds for Delivery ${workMs.number} ($${workMs.amountUsdc.toLocaleString("en-US")}) are reserved for you. Once finished, click "Log my delivery" on the right.`
-              : `Your money for Delivery ${workMs.number} is safeguarded in the vault. We'll notify you as soon as the professional logs their work.`,
+              : `Your money for Delivery ${workMs.number} is safeguarded in the vault. The delivery appears here once the professional logs it.`,
         };
       }
       return {
@@ -328,7 +328,7 @@ export default function AegisGuideBot() {
         tipEs:
           "Todas las entregas de este acuerdo ya fueron pagadas. Puedes ir a 'Recibos' para descargar tus comprobantes.",
         tipEn:
-          "All deliveries in this agreement are paid! Head to 'Receipts' to download your official records.",
+          "All deliveries in this agreement are paid! Head to 'Receipts' to download your simulated records.",
       };
     }
     if (pathname === "/verify") {
@@ -355,9 +355,9 @@ export default function AegisGuideBot() {
       whereEs: "Estás en: Ajustes de tu cuenta",
       whereEn: "You are on: Account settings",
       tipEs:
-        "Aquí puedes cambiar tu nombre visible, tu correo de notificaciones, tu moneda local preferida, el idioma y los colores claros u oscuros.",
+        "Aquí puedes cambiar el acceso simulado, tu moneda local preferida, el idioma y los colores claros u oscuros.",
       tipEn:
-        "Update your display name, alert email, preferred local currency, language, and dark or light theme here.",
+        "Change the simulated access, preferred local currency, language, and dark or light theme here.",
     };
   };
 
@@ -383,8 +383,8 @@ export default function AegisGuideBot() {
       return {
         text:
           lang === "es"
-            ? "¡Es súper sencillo! 1️⃣ Entras con tu huella o rostro (sin contraseñas). 2️⃣ Creas un acuerdo poniendo el correo de la otra persona y divides el trabajo en entregas. 3️⃣ El cliente deposita el dinero en la bóveda. 4️⃣ Al terminar cada entrega se registra el archivo y el pago llega en 5 segundos."
-            : "It's super simple! 1️⃣ Sign in with your fingerprint or face. 2️⃣ Create an agreement with the other person's email and split the work into deliveries. 3️⃣ The client deposits the funds into the vault. 4️⃣ As each delivery is logged and approved, payout arrives in 5 seconds.",
+            ? "¡Es súper sencillo! 1️⃣ Entras con tu huella o rostro (sin contraseñas). 2️⃣ Creas un acuerdo poniendo el correo de la otra persona y divides el trabajo en entregas. 3️⃣ El cliente deposita el dinero en la bóveda. 4️⃣ Al terminar cada entrega se registra la huella del archivo y, al aprobarla, se simula el pago."
+            : "It's super simple! 1️⃣ Sign in with your fingerprint or face. 2️⃣ Create an agreement with the other person's email and split the work into deliveries. 3️⃣ The client deposits the funds into the vault. 4️⃣ As each delivery is logged and approved, the payment is simulated.",
         action: {
           labelEs: "Empezar creando un acuerdo →",
           labelEn: "Start by creating an agreement →",
@@ -451,8 +451,8 @@ export default function AegisGuideBot() {
             ? "Si el cliente deja de responder tras registrar tu entrega, vence el plazo acordado (en Testnet lo probamos con 60 segundos). En ese momento tu cuenta (o un relayer autorizado) envía la transacción claim_auto_release y el contrato Soroban valida el reloj del ledger antes de transferir tu pago."
             : "If the client stops replying after you log delivery, once the agreed window expires (tested live with 60s on Testnet), your account (or an authorized relayer) submits claim_auto_release and the Soroban contract verifies the ledger timestamp before payout.",
         action: {
-          labelEs: "Ver prueba real de vencimiento en Testnet →",
-          labelEn: "Inspect live Testnet timelock tx →",
+          labelEs: "Ver evidencia histórica del vencimiento en Testnet →",
+          labelEn: "See the recorded Testnet timelock tx →",
           onClick: () => {
             setGuideOpen(false);
             router.push("/testnet");
@@ -547,8 +547,8 @@ export default function AegisGuideBot() {
     return {
       text:
         lang === "es"
-          ? "Te acompaño en todo el recorrido: 1) Entra a tu cuenta arriba a la derecha, 2) Crea un acuerdo dividido en entregas, 3) Registra tu trabajo sin subir archivos y 4) Recibe o libera el pago en 5 segundos. También puedes tocar la pestaña 'Ruta 1 → 5' aquí arriba para ir directo a cada paso."
-          : "I'm here for every step: 1) Sign in at the top right, 2) Create an agreement split into deliveries, 3) Log work without uploading files, and 4) Get paid or release funds in 5 seconds. Tap the 'Steps 1 → 5' tab above to jump straight to any step!",
+          ? "Te acompaño en todo el recorrido: 1) Entra a tu cuenta arriba a la derecha, 2) Crea un acuerdo dividido en entregas, 3) Registra tu trabajo sin subir archivos y 4) Recibe o libera el pago simulado. También puedes tocar la pestaña 'Ruta 1 → 5' aquí arriba para ir directo a cada paso."
+          : "I'm here for every step: 1) Sign in at the top right, 2) Create an agreement split into deliveries, 3) Log work without uploading files, and 4) Get paid or release the simulated funds. Tap the 'Steps 1 → 5' tab above to jump straight to any step!",
       action: {
         labelEs: "Ver los 5 pasos de inicio a fin →",
         labelEn: "View all 5 steps from start to finish →",

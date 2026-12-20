@@ -15,7 +15,7 @@ import {
   IconAutoTimer,
   IconGuideConcierge,
 } from "@/components/brand/AegisIcons";
-import { useMockVaults, type VaultRecord } from "@/context/MockVaultContext";
+import { useMockVaults, type RolePerspective, type VaultRecord } from "@/context/MockVaultContext";
 import { useLanguage } from "@/context/LanguageContext";
 import {
   formatReflectorLocalEquivalent,
@@ -39,16 +39,22 @@ function getVaultPrimaryState(vault: VaultRecord): RingSegmentState {
 
 function getNextActionCopy(
   vault: VaultRecord,
-  role: "freelancer" | "client",
+  role: RolePerspective,
   lang: "es" | "en"
 ): string {
   const disputed = vault.milestones.find((m) => m.state === "disputed");
+  if (disputed && role === "arbiter") {
+    return lang === "es" ? "Tu turno: resolver la disputa" : "Your turn: settle the dispute";
+  }
   if (disputed) {
     return lang === "es"
-      ? `Acordar reparto propuesto (${disputed.dispute?.proposedFreelancerPct || 75}%)`
-      : `Review proposed split (${disputed.dispute?.proposedFreelancerPct || 75}%)`;
+      ? `En manos del árbitro · propuesta ${disputed.dispute?.proposedFreelancerPct ?? 75}%`
+      : `With the arbiter · ${disputed.dispute?.proposedFreelancerPct ?? 75}% proposed`;
   }
   const inReview = vault.milestones.find((m) => m.state === "in_review");
+  if (inReview && role === "arbiter") {
+    return lang === "es" ? "En revisión del cliente" : "Under client review";
+  }
   if (inReview) {
     return role === "client"
       ? lang === "es"
@@ -91,11 +97,29 @@ export default function DashboardPage() {
     "all" | "active" | "in_review" | "disputed" | "released"
   >("all");
 
-  const totalProtected = vaults.reduce(
-    (acc, v) => acc + Math.max(0, v.totalUsdc - v.releasedUsdc),
+  // The cards show dollars, so XLM and EURC agreements are left out instead of being added 1:1.
+  const usdcVaults = vaults.filter((v) => v.currency === "USDC");
+  const nextDeadline = vaults
+    .flatMap((vault) => vault.milestones.map((ms) => ({ vault, ms, at: Date.parse(ms.reviewDeadlineIso ?? "") })))
+    .filter((item) => item.ms.state === "in_review" && Number.isFinite(item.at))
+    .sort((a, b) => a.at - b.at)[0];
+  const minutesLeft = nextDeadline ? Math.max(0, Math.ceil((nextDeadline.at - Date.now()) / 60000)) : 0;
+  const timeLeft =
+    minutesLeft === 0
+      ? lang === "es" ? "plazo vencido" : "window closed"
+      : minutesLeft < 60
+      ? lang === "es" ? `en ${minutesLeft} min` : `in ${minutesLeft} min`
+      : minutesLeft < 1440
+      ? lang === "es" ? `en ${Math.floor(minutesLeft / 60)} h` : `in ${Math.floor(minutesLeft / 60)}h`
+      : lang === "es"
+      ? `en ${Math.floor(minutesLeft / 1440)} d ${Math.floor((minutesLeft % 1440) / 60)} h`
+      : `in ${Math.floor(minutesLeft / 1440)}d ${Math.floor((minutesLeft % 1440) / 60)}h`;
+
+  const totalProtected = usdcVaults.reduce(
+    (acc, v) => acc + Math.max(0, v.totalUsdc - v.releasedUsdc - (v.refundedUsdc ?? 0)),
     0
   );
-  const totalReleased = vaults.reduce((acc, v) => acc + v.releasedUsdc, 0);
+  const totalReleased = usdcVaults.reduce((acc, v) => acc + v.releasedUsdc, 0);
 
   const filtered = vaults.filter((v) => {
     const primary = getVaultPrimaryState(v);
@@ -176,6 +200,17 @@ export default function DashboardPage() {
             >
               {t.common.clientRole}
             </button>
+            <button
+              type="button"
+              onClick={() => setRoleView("arbiter")}
+              className={`min-h-[40px] rounded-xl px-3.5 font-semibold transition ${
+                roleView === "arbiter"
+                  ? "bg-vault-text text-vault-bg"
+                  : "text-vault-muted hover:text-vault-text"
+              }`}
+            >
+              {lang === "es" ? "Árbitro" : "Arbiter"}
+            </button>
           </div>
 
           {/* Local Currency Selector (Distinguishing live Reflector Testnet pairs vs informative refs) */}
@@ -213,8 +248,8 @@ export default function DashboardPage() {
             </IconBadge>
             <span className="text-xs font-medium text-vault-muted">
               {lang === "es"
-                ? "Dinero resguardado en bóvedas"
-                : "Money safeguarded in vaults"}
+                ? "Resguardado (acuerdos en USDC)"
+                : "Safeguarded (USDC agreements)"}
             </span>
           </div>
           <div className="mt-3 font-display text-3xl font-extrabold tabular-nums text-vault-text">
@@ -243,8 +278,8 @@ export default function DashboardPage() {
             </IconBadge>
             <span className="text-xs font-medium text-vault-muted">
               {lang === "es"
-                ? "Pagos completados este mes"
-                : "Payments completed this month"}
+                ? "Pagos completados (acuerdos en USDC)"
+                : "Payments completed (USDC agreements)"}
             </span>
           </div>
           <div className="mt-3 font-display text-3xl font-extrabold tabular-nums text-vault-text">
@@ -253,8 +288,8 @@ export default function DashboardPage() {
           </div>
           <p className="mt-1 text-xs text-vault-muted">
             {lang === "es"
-              ? "Confirmación observada en Testnet: 4,85 s (sujeto a red)"
-              : "Observed Testnet confirmation: 4.85 s (network-dependent)"}
+              ? "Simulación local · tiempos de ejemplo"
+              : "Local simulation · sample timings"}
           </p>
         </div>
 
@@ -270,15 +305,18 @@ export default function DashboardPage() {
             </span>
           </div>
           <div className="mt-3 font-display text-2xl font-extrabold tabular-nums text-vault-text">
-            $1,800{" "}
-            <span className="font-mono text-sm font-semibold text-vault-cyan">
-              · {lang === "es" ? "en 2 días 14 h" : "in 2d 14h"}
-            </span>
+            {nextDeadline ? (
+              <>
+                ${nextDeadline.ms.amountUsdc.toLocaleString("en-US")}{" "}
+                <span className="text-sm font-normal text-vault-muted">{nextDeadline.vault.currency}</span>{" "}
+                <span className="font-mono text-sm font-semibold text-vault-cyan">· {timeLeft}</span>
+              </>
+            ) : lang === "es" ? "Ninguno" : "None"}
           </div>
           <p className="mt-1 text-xs text-vault-muted">
-            {lang === "es"
-              ? "Rediseño Fintech · Entrega 2 (Diseño Figma)"
-              : "Fintech Redesign · Delivery 2 (Figma Design)"}
+            {nextDeadline
+              ? `${nextDeadline.vault.title} · ${lang === "es" ? "Entrega" : "Delivery"} ${nextDeadline.ms.number}`
+              : lang === "es" ? "No hay entregas en revisión" : "No deliveries under review"}
           </p>
         </div>
       </div>
@@ -444,7 +482,7 @@ export default function DashboardPage() {
                         </span>
                         <div className="mt-0.5 font-mono font-bold tabular-nums text-vault-amber">
                           $
-                          {(vault.totalUsdc - vault.releasedUsdc).toLocaleString(
+                          {(vault.totalUsdc - vault.releasedUsdc - (vault.refundedUsdc ?? 0)).toLocaleString(
                             "en-US"
                           )}{" "}
                           {vault.currency}

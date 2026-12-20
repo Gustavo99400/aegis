@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   Info,
 } from "lucide-react";
+import NetworkFees from "@/components/NetworkFees";
 import { TESTNET_EVIDENCE } from "@/lib/testnet-evidence";
 import { useLanguage } from "@/context/LanguageContext";
 import { HashBlock, VaultButton } from "@/components/ui/Primitives";
@@ -74,8 +75,8 @@ export default function TestnetVerificationPage() {
           </span>
           <h1 className="mt-3 font-display text-3xl font-extrabold text-vault-text sm:text-4xl">
             {lang === "es"
-              ? "Contratos desplegados, transacciones e integraciones en vivo"
-              : "Deployed contracts, live transactions & verified integrations"}
+              ? "Contratos, transacciones e integraciones: evidencia histórica"
+              : "Contracts, transactions & integrations: historical evidence"}
           </h1>
           <p className="mt-2 max-w-3xl text-sm text-vault-muted">
             {lang === "es"
@@ -106,6 +107,7 @@ export default function TestnetVerificationPage() {
         </div>
       </div>
 
+      <NetworkFees />
       {/* Live Soroban RPC Telemetry Bar */}
       <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="vault-card rounded-2xl p-4 text-xs">
@@ -288,8 +290,8 @@ export default function TestnetVerificationPage() {
                   </h3>
                   <span className="text-[11px] text-vault-success font-semibold">
                     {lang === "es"
-                      ? "Consulta real en Testnet"
-                      : "Live Testnet query"}
+                      ? "Consulta registrada en Testnet"
+                      : "Recorded Testnet query"}
                   </span>
                 </div>
               </div>
@@ -405,8 +407,8 @@ export default function TestnetVerificationPage() {
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-display text-xl font-extrabold text-vault-text">
               {lang === "es"
-                ? "3. Consulta real a Reflector Testnet"
-                : "3. Live Reflector Testnet Oracle query"}
+                ? "3. Consulta histórica a Reflector Testnet"
+                : "3. Historical Reflector Testnet oracle query"}
             </h2>
             <span className="font-mono text-[11px] text-vault-cyan">
               decimals = 14
@@ -521,8 +523,8 @@ export default function TestnetVerificationPage() {
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-vault-cyan" />
               <span>
                 {lang === "es"
-                  ? "Transparencia sobre Trustless Work: AegisCore exporta un esquema de 5 roles compatible mediante get_trustless_work_view, pero no utiliza la API externa de Trustless Work; las 3 integraciones verificadas en vivo en Testnet son Reflector SEP-0040, Smart Wallet Passkey secp256r1 y ZK BN254 Groth16."
-                  : "Transparency on Trustless Work: AegisCore exports a 5-role compatible projection via get_trustless_work_view, without calling Trustless Work's external API; our 3 live-verified Testnet integrations are Reflector SEP-0040, Passkey Smart Wallet secp256r1, and BN254 Groth16 ZK."}
+                  ? "Transparencia sobre Trustless Work: AegisCore exporta un esquema de 5 roles compatible mediante get_trustless_work_view, pero no utiliza la API externa de Trustless Work; las 3 integraciones registradas en la evidencia histórica de Testnet son Reflector SEP-0040, Smart Wallet Passkey secp256r1 y ZK BN254 Groth16."
+                  : "Transparency on Trustless Work: AegisCore exports a 5-role compatible projection via get_trustless_work_view, without calling Trustless Work's external API; our 3 historically recorded Testnet integrations are Reflector SEP-0040, Passkey Smart Wallet secp256r1, and BN254 Groth16 ZK."}
               </span>
             </div>
           </div>

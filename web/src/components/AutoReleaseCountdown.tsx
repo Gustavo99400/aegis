@@ -10,6 +10,7 @@ interface AutoReleaseCountdownProps {
   amountUsdc: number;
   currency?: string;
   deadlineIso: string;
+  windowSeconds?: number;
   onApprove?: () => void;
   onDispute?: () => void;
   onSimulateAutoTrigger?: () => void;
@@ -23,6 +24,7 @@ export default function AutoReleaseCountdown({
   variant,
   amountUsdc,
   currency = "USDC",
+  windowSeconds = 5 * 86400,
   deadlineIso,
   onApprove,
   onDispute,
@@ -41,7 +43,7 @@ export default function AutoReleaseCountdown({
 
   const ready = now !== null;
   const targetMs = new Date(deadlineIso).getTime();
-  const totalWindowMs = 5 * 24 * 3600 * 1000;
+  const totalWindowMs = windowSeconds * 1000;
   const remainingMs = ready ? Math.max(0, targetMs - now) : 0;
 
   const days = Math.floor(remainingMs / (24 * 3600 * 1000));
@@ -161,13 +163,14 @@ export default function AutoReleaseCountdown({
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-vault-border px-5 py-4 text-xs text-vault-muted sm:px-6">
           <span>
             {lang === "es"
-              ? "Iniciador tras vencimiento: tu cuenta (o un relayer autorizado) envía claim_auto_release y el contrato valida la fecha del ledger. En esta demo puedes probarlo ya."
-              : "Post-deadline initiator: your account (or an authorized relayer) sends claim_auto_release and the contract checks the ledger timestamp. In this demo you can try it now."}
+              ? "Iniciador tras vencimiento: tu cuenta (o un relayer autorizado) envía claim_auto_release y el contrato valida la fecha del ledger. La simulación respeta el vencimiento."
+              : "Post-deadline initiator: your account (or an authorized relayer) sends claim_auto_release and the contract checks the ledger timestamp. The simulation respects the deadline."}
           </span>
           <button
             type="button"
+            disabled={!ready || !Number.isFinite(targetMs) || remainingMs > 0}
             onClick={onSimulateAutoTrigger}
-            className="vault-press inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-vault-text px-3.5 text-sm font-semibold text-vault-bg hover:bg-vault-text/85"
+            className="vault-press inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-vault-text px-3.5 text-sm font-semibold text-vault-bg hover:bg-vault-text/85 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Zap className="h-3.5 w-3.5" strokeWidth={1.75} />
             {lang === "es"

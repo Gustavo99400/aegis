@@ -37,6 +37,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const { theme, toggleTheme } = useTheme();
   const { lang, setLang, t } = useLanguage();
   const {
+    hydrated,
     wallet,
     setWalletModalOpen,
     guideOpen,
@@ -46,6 +47,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     toasts,
     dismissToast,
   } = useMockVaults();
+
+  // Only these screens read agreements from localStorage; the rest keep their server HTML.
+  const needsLocalData = /^\/(dashboard|history|settings|vaults|verify)(\/|$)/.test(pathname);
 
   // Desktop: text links only; the logo is the way home and "Crear acuerdo" is the
   // header's one primary action (Talonario: the signal colour is spent on actions).
@@ -198,8 +202,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
+      <div role="status" className="border-b border-vault-border bg-vault-elevated px-4 py-2 text-center text-xs text-vault-text">
+        {lang === "es" ? "Simulación local · Acuerdos, recibos, verificador, carteras y ZK de demostración. No se mueven fondos ni se verifica ZK. Testnet muestra una copia histórica de evidencia." : "Local simulation · Demo agreements, receipts, verifier, wallets and ZK. No funds move and no ZK is verified. Testnet shows historical evidence."}
+      </div>
       {/* Main Content */}
-      <main className="relative z-10 flex-1">{children}</main>
+      <main className="relative z-10 flex-1">{hydrated || !needsLocalData ? children : <p role="status" className="p-8">{lang === "es" ? "Cargando acuerdos locales…" : "Loading local agreements…"}</p>}</main>
 
       {/* Clean End-User Footer with Brand Emblem */}
       <footer className="no-print relative z-10 mt-16 border-t border-vault-border py-10">

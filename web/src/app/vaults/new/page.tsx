@@ -21,6 +21,7 @@ import {
 } from "@/context/MockVaultContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { VaultButton } from "@/components/ui/Primitives";
+import NetworkFees from "@/components/NetworkFees";
 import VaultRing from "@/components/VaultRing";
 
 interface DraftMilestone {
@@ -44,7 +45,7 @@ export default function CreateVaultWizardPage() {
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
 
   // Step 1: Partes (Aligned with Slide 9: 500 USDC, 2 deliveries, Peruvian designer + client)
-  const [role, setRole] = useState<RolePerspective>(roleView);
+  const [role, setRole] = useState<RolePerspective>(roleView === "arbiter" ? "freelancer" : roleView);
   const [title, setTitle] = useState(
     "Identidad Visual y App Web — Estudio Lima"
   );
@@ -76,10 +77,8 @@ export default function CreateVaultWizardPage() {
   // Step 3: Reglas (supports 60-second short test mode per Slide 7!)
   const [autoReleaseDays, setAutoReleaseDays] = useState(5);
   const [shortTestWindow, setShortTestWindow] = useState(false);
-  const [requireHashProof, setRequireHashProof] = useState(true);
-  const [disputePolicy, setDisputePolicy] = useState<
-    "split_mediation" | "neutral_panel"
-  >("split_mediation");
+  const requireHashProof = true;
+  const disputePolicy = "neutral_panel";
 
   // Step 4: Funding lock animation state
   const [fundingPhase, setFundingPhase] = useState<
@@ -118,7 +117,9 @@ export default function CreateVaultWizardPage() {
     setMilestones(copy);
   };
 
+  const validAmounts = milestones.length > 0 && milestones.every(m => Number.isFinite(Number(m.amountUsdc)) && Number(m.amountUsdc) > 0);
   const handleFundAndLock = () => {
+    if (!validAmounts || fundingPhase !== "review") return;
     setFundingPhase("signing");
     setTimeout(() => {
       setFundingPhase("locked");
@@ -128,13 +129,14 @@ export default function CreateVaultWizardPage() {
         counterpartyName,
         counterpartyContact,
         currency,
-        autoReleaseDays,
+        autoReleaseDays: shortTestWindow ? 60 / 86400 : autoReleaseDays,
+        autoReleaseSeconds: shortTestWindow ? 60 : autoReleaseDays * 86400,
         requireHashProof,
         disputePolicy,
         milestones: milestones.map((m) => ({
           title: m.title,
           description: m.description,
-          amountUsdc: Number(m.amountUsdc) || 100,
+          amountUsdc: Number(m.amountUsdc),
           dueDate: m.dueDate,
         })),
       });
@@ -151,6 +153,7 @@ export default function CreateVaultWizardPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+      {!validAmounts && <p role="alert" className="mb-4 text-sm text-vault-danger">{lang === "es" ? "Cada entrega necesita un importe mayor que cero." : "Every delivery needs an amount greater than zero."}</p>}
       {/* Progress Bar Header */}
       <div className="mb-8">
         <div className="flex items-center justify-between text-xs font-semibold text-vault-muted">
@@ -162,7 +165,7 @@ export default function CreateVaultWizardPage() {
                 key={lbl}
                 type="button"
                 disabled={fundingPhase !== "review"}
-                onClick={() => setStep(num)}
+                onClick={() => { if (num < 3 || validAmounts) setStep(num); }}
                 className={`min-h-[36px] transition ${
                   active ? "text-vault-cyan font-bold" : "text-vault-muted"
                 }`}
@@ -193,8 +196,8 @@ export default function CreateVaultWizardPage() {
           </h1>
           <p className="mt-1 text-sm text-vault-muted">
             {lang === "es"
-              ? "Elige si vas a pagar o a cobrar e invita a la otra persona con su correo electrónico."
-              : "Choose whether you are paying or getting paid, and invite the other person by email."}
+              ? "Elige si vas a pagar o a cobrar e identifica a la otra persona. Es una simulación: no se envía ninguna invitación."
+              : "Choose whether you are paying or getting paid, and identify the other person. This is a simulation: no invitation is sent."}
           </p>
 
           <div className="mt-6 grid grid-cols-2 gap-3">
@@ -269,8 +272,8 @@ export default function CreateVaultWizardPage() {
                 <span className="font-semibold text-vault-text">
                   {inviteMode === "email"
                     ? lang === "es"
-                      ? "Correo de invitación"
-                      : "Invitation email"
+                      ? "Correo de contacto"
+                      : "Contact email"
                     : lang === "es"
                     ? "Código directo de cuenta"
                     : "Direct account ID"}
@@ -295,8 +298,8 @@ export default function CreateVaultWizardPage() {
                       ? "Tengo su código de cuenta"
                       : "I have their account ID"
                     : lang === "es"
-                    ? "Prefiero invitar por correo"
-                    : "Invite via email instead"}
+                    ? "Prefiero usar su correo"
+                    : "Use their email instead"}
                 </button>
               </div>
               <input
@@ -456,7 +459,8 @@ export default function CreateVaultWizardPage() {
                   <div className="relative">
                     <input
                       type="number"
-                      min={1}
+                      min={0.0000001}
+                      step={0.0000001}
                       value={m.amountUsdc}
                       onChange={(e) => {
                         const next = [...milestones];
@@ -515,6 +519,7 @@ export default function CreateVaultWizardPage() {
             </VaultButton>
             <VaultButton
               variant="primary"
+              disabled={!validAmounts}
               onClick={() => setStep(3)}
               icon={<ArrowRight className="h-4 w-4" strokeWidth={1.75} />}
             >
@@ -621,54 +626,7 @@ export default function CreateVaultWizardPage() {
             </p>
           </div>
 
-          {/* Require SHA-256 Toggle & Dispute Policy */}
-          <div className="mt-5 space-y-3">
-            <label className="flex min-h-[54px] cursor-pointer items-center justify-between rounded-2xl border border-vault-border bg-vault-elevated/45 px-4 py-3">
-              <div>
-                <div className="text-sm font-semibold text-vault-text">
-                  {lang === "es"
-                    ? "Pedir comprobante digital del archivo en cada entrega"
-                    : "Require a digital file receipt on every delivery"}
-                </div>
-                <div className="text-xs text-vault-muted">
-                  {t.common.fileNeverLeaves}
-                </div>
-              </div>
-              <input
-                type="checkbox"
-                checked={requireHashProof}
-                onChange={(e) => setRequireHashProof(e.target.checked)}
-                className="h-5 w-5 rounded accent-vault-primary"
-              />
-            </label>
-
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold text-vault-text">
-                {lang === "es" ? "Política de resolución" : "Dispute policy"}
-              </label>
-              <select
-                value={disputePolicy}
-                onChange={(e) =>
-                  setDisputePolicy(
-                    e.target.value as "split_mediation" | "neutral_panel"
-                  )
-                }
-                className="min-h-[46px] w-full rounded-2xl border border-vault-border bg-vault-elevated px-4 text-sm text-vault-text"
-              >
-                <option value="split_mediation">
-                  {lang === "es"
-                    ? "Acuerdo de reparto porcentual directo (72h) + Mediación neutral"
-                    : "Direct percentage split proposal (72h) + Neutral mediation"}
-                </option>
-                <option value="neutral_panel">
-                  {lang === "es"
-                    ? "Árbitro técnico neutral designado"
-                    : "Designated technical arbiter"}
-                </option>
-              </select>
-            </div>
-          </div>
-
+          <p className="mt-5 text-sm text-vault-muted">{lang === "es" ? "Cada entrega requiere una huella local. Las disputas solo las resuelve el árbitro designado de la simulación; no hay panel ni correos automáticos." : "Every delivery needs a local fingerprint. Only the simulation's designated arbiter settles disputes; there is no panel and no automatic email."}</p>
           <div className="mt-8 flex justify-between">
             <VaultButton
               variant="secondary"
@@ -679,6 +637,7 @@ export default function CreateVaultWizardPage() {
             </VaultButton>
             <VaultButton
               variant="primary"
+              disabled={!validAmounts}
               onClick={() => setStep(4)}
               icon={<ArrowRight className="h-4 w-4" strokeWidth={1.75} />}
             >
@@ -718,6 +677,7 @@ export default function CreateVaultWizardPage() {
                 />
               </div>
 
+              <NetworkFees />
               {/* Fee & Settlement Breakdown */}
               <div className="mt-6 space-y-2.5 rounded-2xl border border-vault-border bg-vault-elevated/60 p-5 text-sm">
                 <div className="flex justify-between">
@@ -751,20 +711,20 @@ export default function CreateVaultWizardPage() {
                   </span>
                   <span className="text-xs text-vault-muted">
                     {lang === "es"
-                      ? "Separadas (red ~0,00001 XLM; retiro según proveedor)"
-                      : "Separate (network ~0.00001 XLM; bank off-ramp external)"}
+                      ? "Referencia testnet: depósito 1,5226423 XLM; retiro según proveedor"
+                      : "Testnet reference: funding 1.5226423 XLM; bank off-ramp external"}
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-vault-muted">
                     {lang === "es"
-                      ? "Tiempo observado en Testnet"
-                      : "Observed finality on Testnet"}
+                      ? "Confirmación en esta demo"
+                      : "Confirmation in this demo"}
                   </span>
                   <span className="font-mono text-vault-cyan">
                     {lang === "es"
-                      ? "~4,85 s (sujeto a condiciones de red)"
-                      : "~4.85 s (network-dependent)"}
+                      ? "Simulación local; sin transacción de red"
+                      : "Local simulation; no network transaction"}
                   </span>
                 </div>
               </div>
@@ -785,8 +745,8 @@ export default function CreateVaultWizardPage() {
                   />
                   <span>
                     {lang === "es"
-                      ? `Si no hay respuesta en ${autoReleaseDays} días, podrás cobrar la entrega.`
-                      : `With no response in ${autoReleaseDays} days, you can claim the milestone.`}
+                      ? `Si no hay respuesta en ${shortTestWindow ? "60 segundos" : `${autoReleaseDays} días`}, podrás cobrar la entrega simulada.`
+                      : `With no response in ${shortTestWindow ? "60 seconds" : `${autoReleaseDays} days`}, you can claim the simulated milestone.`}
                   </span>
                 </div>
               </div>
@@ -802,6 +762,7 @@ export default function CreateVaultWizardPage() {
                 <VaultButton
                   variant="primary"
                   size="lg"
+                  disabled={!validAmounts}
                   onClick={handleFundAndLock}
                   icon={<Lock className="h-4 w-4" strokeWidth={1.75} />}
                 >

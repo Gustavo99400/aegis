@@ -1,0 +1,238 @@
+{
+  "generatedAt": "2026-12-19T18:06:11.421Z",
+  "network": "Stellar Testnet (Test SDF Network ; September 2015)",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "horizonUrl": "https://horizon-testnet.stellar.org",
+  "explorerBaseUrl": "https://stellar.expert/explorer/testnet",
+  "contracts": {
+    "aegisCore": {
+      "id": "CDJAZ6GLBEDV2FQZF5TO75WXRJMRPVC6UKQW3Q5WQMJXZ6Q6DWCFUVY2",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/contract/CDJAZ6GLBEDV2FQZF5TO75WXRJMRPVC6UKQW3Q5WQMJXZ6Q6DWCFUVY2",
+      "deployTx": {
+        "hash": "84c67b624af2ec7ddf50e70f5dc57c094587b553e95607258d77c2f0175b7ba5",
+        "ledger": 6335075,
+        "createdAt": "2026-12-19T16:50:30Z",
+        "feeChargedStroops": 75533,
+        "successful": true,
+        "explorerUrl": "https://stellar.expert/explorer/testnet/tx/84c67b624af2ec7ddf50e70f5dc57c094587b553e95607258d77c2f0175b7ba5"
+      },
+      "initializeTx": {
+        "hash": "bf1ec49d9eb92bb66c8f397928d8cf9fd907b49f7a718b9c753ec7bca3a09b68",
+        "ledger": 6335077,
+        "createdAt": "2026-12-19T16:50:40Z",
+        "feeChargedStroops": 164611,
+        "successful": true,
+        "explorerUrl": "https://stellar.expert/explorer/testnet/tx/bf1ec49d9eb92bb66c8f397928d8cf9fd907b49f7a718b9c753ec7bca3a09b68"
+      },
+      "linkReflectorTx": {
+        "hash": "5ecf2828a32446d43764a007126daf86c52100cecf35dccd95d911c5b9eadd02",
+        "ledger": 6335079,
+        "createdAt": "2026-12-19T16:50:50Z",
+        "feeChargedStroops": 50024,
+        "successful": true,
+        "explorerUrl": "https://stellar.expert/explorer/testnet/tx/5ecf2828a32446d43764a007126daf86c52100cecf35dccd95d911c5b9eadd02"
+      },
+      "setZkVkTx": {
+        "hash": "e557abc1a4fa2400f0c4080f470ea134fa8cbf5d4959b91ea30d45c6e8596877",
+        "ledger": 6335960,
+        "createdAt": "2026-12-19T18:04:15Z",
+        "feeChargedStroops": 519670,
+        "successful": true,
+        "explorerUrl": "https://stellar.expert/explorer/testnet/tx/e557abc1a4fa2400f0c4080f470ea134fa8cbf5d4959b91ea30d45c6e8596877"
+      }
+    },
+    "aegisSmartWallet": {
+      "id": "CAKKEBZMPPCFNKPE5QLNLVS5URFB4SL5FPE3PZB7HYT3NBONNIBZO7G4",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/contract/CAKKEBZMPPCFNKPE5QLNLVS5URFB4SL5FPE3PZB7HYT3NBONNIBZO7G4",
+      "deployTx": {
+        "hash": "abacb5a60e655f4ba85fbebf1d33911628017ca56056876ec9e1a2cab37466f1",
+        "ledger": 6335958,
+        "createdAt": "2026-12-19T18:04:05Z",
+        "feeChargedStroops": 248803,
+        "successful": true,
+        "explorerUrl": "https://stellar.expert/explorer/testnet/tx/abacb5a60e655f4ba85fbebf1d33911628017ca56056876ec9e1a2cab37466f1"
+      },
+      "passkeyCurve": "secp256r1 (NIST P-256 WebAuthn)",
+      "passkeyPubkeyHex": "04c3b984c9ce659a81b4da8bebf06abb81b7cd6328be1ad24d9467964d2e6134426ebb53800fe9497763c545eaf7159cd64adfa352629cb422c53b96b928687cf6",
+      "credentialId": "aegis-passkey-testnet-01",
+      "guardianAddress": "GAPJFACE5I6MLCBHZ3WVEROCUPF4MT3NRRRKMSGES5LZBALAFDI2YNKU"
+    },
+    "reflectorFxOracle": {
+      "id": "CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/contract/CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W",
+      "standard": "SEP-0040",
+      "decimals": 14,
+      "liveTestnetAssets": [
+        "EUR",
+        "GBP",
+        "CHF",
+        "CAD",
+        "MXN",
+        "ARS",
+        "BRL",
+        "THB",
+        "XAU"
+      ],
+      "verifiedQuotes": [
+        {
+          "symbol": "BRL",
+          "oraclePriceRaw": "17631996083089",
+          "oracleDecimals": 14,
+          "unitPriceUsd": 0.17632,
+          "usdPerUnitInverse": 5.6715,
+          "milestoneAmountTokens": 250,
+          "localEquivalent": 1417.88,
+          "oracleTimestamp": 1797703200,
+          "oracleDateIso": "2026-12-19T18:00:00.000Z"
+        },
+        {
+          "symbol": "MXN",
+          "oraclePriceRaw": "5002827598158",
+          "oracleDecimals": 14,
+          "unitPriceUsd": 0.050028,
+          "usdPerUnitInverse": 19.9887,
+          "milestoneAmountTokens": 250,
+          "localEquivalent": 4997.17,
+          "oracleTimestamp": 1797703200,
+          "oracleDateIso": "2026-12-19T18:00:00.000Z"
+        },
+        {
+          "symbol": "ARS",
+          "oraclePriceRaw": "61616458495",
+          "oracleDecimals": 14,
+          "unitPriceUsd": 0.000616,
+          "usdPerUnitInverse": 1622.943,
+          "milestoneAmountTokens": 250,
+          "localEquivalent": 405735.75,
+          "oracleTimestamp": 1797703200,
+          "oracleDateIso": "2026-12-19T18:00:00.000Z"
+        },
+        {
+          "symbol": "EUR",
+          "oraclePriceRaw": "107040000000000",
+          "oracleDecimals": 14,
+          "unitPriceUsd": 1.0704,
+          "usdPerUnitInverse": 0.9342,
+          "milestoneAmountTokens": 250,
+          "localEquivalent": 233.56,
+          "oracleTimestamp": 1797703200,
+          "oracleDateIso": "2026-12-19T18:00:00.000Z"
+        }
+      ]
+    },
+    "nativeXlmSac": {
+      "id": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/contract/CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+    }
+  },
+  "accounts": {
+    "adminAndTreasury": {
+      "address": "GBRPCRGJY264NO5F6HULOSCOTGUEZO2PUM2COAGL7N2K77JAIE3J73NV",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/account/GBRPCRGJY264NO5F6HULOSCOTGUEZO2PUM2COAGL7N2K77JAIE3J73NV"
+    },
+    "client": {
+      "address": "GAHVK25KAU6RBVCGAV7QCDPKOYTQFXONVR65YVJGZBKG4Y3NFCYQIHQP",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/account/GAHVK25KAU6RBVCGAV7QCDPKOYTQFXONVR65YVJGZBKG4Y3NFCYQIHQP"
+    },
+    "freelancer": {
+      "address": "GA3XIRHLP3ZYZGICZOLQUCXZAFYVPUP7K5WKY3FEN6KJUIPHREKEX6LE",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/account/GA3XIRHLP3ZYZGICZOLQUCXZAFYVPUP7K5WKY3FEN6KJUIPHREKEX6LE"
+    },
+    "arbiterAndGuardian": {
+      "address": "GAPJFACE5I6MLCBHZ3WVEROCUPF4MT3NRRRKMSGES5LZBALAFDI2YNKU",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/account/GAPJFACE5I6MLCBHZ3WVEROCUPF4MT3NRRRKMSGES5LZBALAFDI2YNKU"
+    }
+  },
+  "endToEndFlow": {
+    "dealId": 1,
+    "title": "Identidad Visual y App Web - Estudio Lima (500 XLM Testnet)",
+    "asset": "XLM (Native SAC SEP-41 Testnet)",
+    "totalAmount": 500,
+    "proposedProtocolFeeBps": 50,
+    "autoReleaseWindowSecs": 60,
+    "autoReleaseInitiator": "GA3XIRHLP3ZYZGICZOLQUCXZAFYVPUP7K5WKY3FEN6KJUIPHREKEX6LE",
+    "finalOnChainStatus": 2,
+    "transactions": {
+      "createAndFund500": {
+        "hash": "a6cf9ed88261af3815e0b3385e1e101760e4d607640da6d42289c8ef8d4a21e2",
+        "ledger": 6335961,
+        "createdAt": "2026-12-19T18:04:20Z",
+        "feeChargedStroops": 15226423,
+        "successful": true,
+        "explorerUrl": "https://stellar.expert/explorer/testnet/tx/a6cf9ed88261af3815e0b3385e1e101760e4d607640da6d42289c8ef8d4a21e2",
+        "observedRoundtripSecs": 4.97
+      },
+      "submitMilestone0Sha256": {
+        "hash": "493734400ed995ec9552938695f6db8d4ccfbadb9da2962eee13a7e421b9fcf2",
+        "ledger": 6335963,
+        "createdAt": "2026-12-19T18:04:30Z",
+        "feeChargedStroops": 707974,
+        "successful": true,
+        "explorerUrl": "https://stellar.expert/explorer/testnet/tx/493734400ed995ec9552938695f6db8d4ccfbadb9da2962eee13a7e421b9fcf2",
+        "fileName": "Entrega-01-Identidad-Visual-Estudio-Lima.pdf",
+        "sha256": "e60ea78b2e2ff68e1d27b5ebbaa6a3fac8b21236eea473b490d4f353c2f30119",
+        "observedRoundtripSecs": 7.62
+      },
+      "approveMilestone0Payout": {
+        "hash": "d4431b93c87bde56c0beb6fb61533836e77431796decbbc927c24434068037ca",
+        "ledger": 6335964,
+        "createdAt": "2026-12-19T18:04:35Z",
+        "feeChargedStroops": 4516232,
+        "successful": true,
+        "explorerUrl": "https://stellar.expert/explorer/testnet/tx/d4431b93c87bde56c0beb6fb61533836e77431796decbbc927c24434068037ca",
+        "grossAmount": 250,
+        "netFreelancerPayout": 248.75,
+        "proposedProtocolFee": 1.25,
+        "observedRoundtripSecs": 4.85
+      },
+      "submitMilestone1Sha256": {
+        "hash": "f78d9ddbffb980e60a7818bbd7116dede3a6a798549ec7a1d1891fb37e09a5ca",
+        "ledger": 6335965,
+        "createdAt": "2026-12-19T18:04:40Z",
+        "feeChargedStroops": 708009,
+        "successful": true,
+        "explorerUrl": "https://stellar.expert/explorer/testnet/tx/f78d9ddbffb980e60a7818bbd7116dede3a6a798549ec7a1d1891fb37e09a5ca",
+        "fileName": "Entrega-02-Prototipo-Interactivo-Handoff.fig",
+        "sha256": "7f44765f2b5160eb87bac784f8975f5f027ed94d722e6516ba26755389785af4",
+        "observedRoundtripSecs": 4.77
+      },
+      "claimAutoReleaseMilestone1After60s": {
+        "hash": "19fa2e0ffd00434f7100201c076ce99755401ef375cab4bf8e6ecab9f7abd08b",
+        "ledger": 6335980,
+        "createdAt": "2026-12-19T18:05:55Z",
+        "feeChargedStroops": 15192,
+        "successful": true,
+        "explorerUrl": "https://stellar.expert/explorer/testnet/tx/19fa2e0ffd00434f7100201c076ce99755401ef375cab4bf8e6ecab9f7abd08b",
+        "initiatorAccount": "GA3XIRHLP3ZYZGICZOLQUCXZAFYVPUP7K5WKY3FEN6KJUIPHREKEX6LE",
+        "grossAmount": 250,
+        "netFreelancerPayout": 248.75,
+        "proposedProtocolFee": 1.25,
+        "observedRoundtripSecs": 11.73
+      }
+    }
+  },
+  "zkVerificationFlow": {
+    "dealId": 2,
+    "title": "Auditoria Confidencial BN254 ZK (100 XLM Testnet)",
+    "curve": "BN254 (Groth16 native Protocol 25/30 env.crypto().bn254().pairing_check)",
+    "publicCommitmentHex": "0000000000000000000000000000000000000000000000000000000000000005",
+    "zkVerifiedOnChain": true,
+    "createDealTx": {
+      "hash": "1dc9a97916eb481768f770a3c5fe562f2aa3cb042e4cd3ee287fba119bdaf675",
+      "ledger": 6335982,
+      "createdAt": "2026-12-19T18:06:05Z",
+      "feeChargedStroops": 8419621,
+      "successful": true,
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/1dc9a97916eb481768f770a3c5fe562f2aa3cb042e4cd3ee287fba119bdaf675"
+    },
+    "submitZkMilestoneTx": {
+      "hash": "253d93dfcb660d796488104bde477b49d32821dd6833b879cf7a5a855442323d",
+      "ledger": 6335983,
+      "createdAt": "2026-12-19T18:06:10Z",
+      "feeChargedStroops": 752713,
+      "successful": true,
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/253d93dfcb660d796488104bde477b49d32821dd6833b879cf7a5a855442323d",
+      "observedRoundtripSecs": 3.17
+    }
+  }
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   X,
@@ -27,8 +27,8 @@ const WALLETS: {
 }[] = [
   {
     id: "Freighter",
-    taglineEs: "Billetera oficial para navegador de computadora",
-    taglineEn: "Official browser wallet for desktop",
+    taglineEs: "Simulación Freighter para navegador",
+    taglineEn: "Simulated Freighter browser wallet",
     badgeEs: "Navegador",
     badgeEn: "Browser",
   },
@@ -63,7 +63,9 @@ export default function WalletModal() {
     connectSimulatedWallet,
   } = useMockVaults();
   const { lang } = useLanguage();
-  useEscapeKey(walletModalOpen, () => setWalletModalOpen(false));
+  useEscapeKey(walletModalOpen, () => closeModal());
+  const attempt = useRef(0);
+  const [notice, setNotice] = useState("");
 
   const [stepState, setStepState] = useState<"idle" | "connecting" | "success">(
     "idle"
@@ -74,9 +76,13 @@ export default function WalletModal() {
   if (!walletModalOpen) return null;
 
   const handlePasskeyConnect = async () => {
+    const current = ++attempt.current;
+    setNotice("");
     setSelected("Passkey");
     setStepState("connecting");
     const session = await registerOrConnectPasskey(wallet.displayName);
+    if (current !== attempt.current) return;
+    if (!session) { setStepState("idle"); setNotice(lang === "es" ? "Passkey cancelada o no disponible. No se inició sesión." : "Passkey cancelled or unavailable. No session started."); return; }
     setConnectedAddressPreview(session.smartAccountAddress);
     setStepState("success");
     connectSimulatedWallet("Passkey", session.smartAccountAddress);
@@ -87,10 +93,13 @@ export default function WalletModal() {
   };
 
   const handleSelectWallet = (provider: WalletProviderName) => {
+    const current = ++attempt.current;
+    setNotice("");
     setSelected(provider);
     setStepState("connecting");
     setTimeout(() => {
-      setConnectedAddressPreview("GA3ABELLUCIANO...VAULT883B");
+      if (current !== attempt.current) return;
+      setConnectedAddressPreview("SIM-CARTERA-LOCAL");
       setStepState("success");
       connectSimulatedWallet(provider);
       setTimeout(() => {
@@ -101,6 +110,8 @@ export default function WalletModal() {
   };
 
   const closeModal = () => {
+    attempt.current++;
+    setNotice("");
     setStepState("idle");
     setWalletModalOpen(false);
   };
@@ -149,6 +160,8 @@ export default function WalletModal() {
             </button>
           </div>
 
+          <p role="status" className="mt-4 text-sm text-vault-muted">{lang === "es" ? "Carteras simuladas: ninguna extensión ni fondos reales. La passkey solo confirma acceso local; no despliega una cartera." : "Simulated wallets: no extensions or real funds. Passkey only confirms local access; no wallet is deployed."}</p>
+          {notice && <p role="status" className="mt-3 text-sm text-vault-amber">{notice}</p>}
           {stepState === "idle" && (
             <>
               {/* Featured Easy Biometric Sign-in */}
@@ -218,8 +231,8 @@ export default function WalletModal() {
                   />
                   <span>
                     {lang === "es"
-                      ? "Tu dinero siempre bajo tu control"
-                      : "Your funds always stay under your control"}
+                      ? "Demostración sin fondos reales"
+                      : "Demo without real funds"}
                   </span>
                 </div>
                 <p className="mt-1 leading-relaxed">
@@ -257,8 +270,8 @@ export default function WalletModal() {
               />
               <h3 className="mt-4 font-display text-lg font-extrabold text-vault-text">
                 {lang === "es"
-                  ? "¡Todo listo! Tu cuenta ya está activa"
-                  : "All set! Your account is active"}
+                  ? "Sesión simulada activa"
+                  : "Simulated session active"}
               </h3>
               <p className="mt-1 font-mono text-xs text-vault-cyan">
                 {connectedAddressPreview.slice(0, 10)}...

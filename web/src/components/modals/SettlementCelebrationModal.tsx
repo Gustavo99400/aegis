@@ -15,6 +15,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import VaultRing from "@/components/VaultRing";
 import { VaultButton } from "@/components/ui/Primitives";
 import { IconReceiptCheck } from "@/components/brand/AegisIcons";
+import { escapeHtml } from "@/lib/downloads";
 import { useEscapeKey } from "@/lib/useEscapeKey";
 
 /**
@@ -61,8 +62,9 @@ export default function SettlementCelebrationModal() {
   const handleDownloadReceipt = () => {
     // Standalone receipt in the "Talonario" style (Esmeralda palette, current logo).
     const wordmarkSvg = `<svg width="150" height="28" viewBox="${WORDMARK.viewBox}" aria-label="Aegis"><path fill="#0B2620" d="${WORDMARK.solid}"/><path fill="#0A7A55" d="${WORDMARK.arm}"/></svg>`;
+    const safeReceipt = Object.fromEntries(Object.entries(celebrationReceipt).map(([key, value]) => [key, typeof value === "string" ? escapeHtml(value) : value])) as typeof celebrationReceipt;
     const receiptHtml = `<!doctype html>
-<html lang="es"><head><meta charset="utf-8"><title>Recibo ${celebrationReceipt.id}</title>
+<html lang="es"><head><meta charset="utf-8"><title>Recibo ${safeReceipt.id}</title>
 <style>body{font-family:Archivo,system-ui,sans-serif;background:#F6F6F3;color:#0B2620;padding:40px}
 .box{max-width:580px;margin:0 auto;border:1px solid rgba(11,38,32,.14);border-radius:12px;padding:32px;background:#fff}
 .mono{font-family:ui-monospace,monospace;font-size:12px;color:#55605C;word-break:break-all}
@@ -70,17 +72,19 @@ export default function SettlementCelebrationModal() {
 .tag{display:inline-block;border:1px solid rgba(10,122,85,.4);background:rgba(10,122,85,.08);color:#086A4A;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
 .perf{border-top:1.5px dashed rgba(11,38,32,.28);margin:18px 0}</style></head>
 <body><div class="box">
-<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">${wordmarkSvg}<span class="tag">Pagado</span></div>
-<h2 style="margin:0 0 4px;font-size:20px">Comprobante de pago</h2>
-<p style="margin:0;color:#55605C">${celebrationReceipt.vaultTitle} · ${celebrationReceipt.milestoneTitle}</p>
-<div class="amt">$${celebrationReceipt.amountUsdc.toLocaleString("en-US")} ${celebrationReceipt.currency}</div>
-<p>Comisión (0,5%): $${celebrationReceipt.feeUsdc} · Neto recibido: $${netAmount} ${celebrationReceipt.currency}</p>
-<p>Liquidación: ${celebrationReceipt.settlementSeconds} s · Ledger #${celebrationReceipt.ledgerNumber}</p>
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">${wordmarkSvg}<span class="tag">Simulación / copia histórica</span></div>
+<h2 style="margin:0 0 4px;font-size:20px">Comprobante de simulación</h2>
+<p style="margin:0;color:#55605C">${safeReceipt.vaultTitle} · ${safeReceipt.milestoneTitle}</p>
+<div class="amt">$${safeReceipt.amountUsdc.toLocaleString("en-US")} ${safeReceipt.currency}</div>
+<p>Comisión (0,5%): $${safeReceipt.feeUsdc} · Neto recibido: $${netAmount} ${safeReceipt.currency}</p>
+<p>Referencia de tiempo (no medida en esta sesión): ${safeReceipt.settlementSeconds} s · Ledger #${safeReceipt.ledgerNumber}</p>
+<p>No es un comprobante oficial ni mueve fondos. ${safeReceipt.source === "testnet_snapshot" ? "Copia histórica de evidencia Testnet." : "Operación simulada local."}</p>
+<p>Comisión de red: ${safeReceipt.networkFeeXlm === undefined ? "sin transacción de red" : safeReceipt.networkFeeXlm.toFixed(7) + " XLM (histórica)"}</p>
 <div class="perf"></div>
-<p class="mono">Desde el contrato: ${celebrationReceipt.fromAddress}</p>
-<p class="mono">Hacia la billetera: ${celebrationReceipt.toAddress}</p>
-<p class="mono">Transacción: ${celebrationReceipt.txHash}</p>
-${celebrationReceipt.sha256Proof ? `<p class="mono">Huella SHA-256 de la entrega: ${celebrationReceipt.sha256Proof}</p>` : ""}
+<p class="mono">Desde el contrato: ${safeReceipt.fromAddress}</p>
+<p class="mono">Hacia la billetera: ${safeReceipt.toAddress}</p>
+<p class="mono">Transacción: ${safeReceipt.txHash}</p>
+${safeReceipt.sha256Proof ? `<p class="mono">Huella SHA-256 de la entrega: ${safeReceipt.sha256Proof}</p>` : ""}
 </div></body></html>`;
 
     const blob = new Blob([receiptHtml], { type: "text/html;charset=utf-8" });
@@ -97,6 +101,7 @@ ${celebrationReceipt.sha256Proof ? `<p class="mono">Huella SHA-256 de la entrega
       <div
         role="dialog"
         aria-modal="true"
+        aria-label={lang === "es" ? "Recibo de simulación" : "Simulation receipt"}
         className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
       >
         <motion.div
@@ -180,10 +185,8 @@ ${celebrationReceipt.sha256Proof ? `<p class="mono">Huella SHA-256 de la entrega
                   <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} />
                   <span>
                     {lang === "es"
-                      ? `Pago confirmado (${String(
-                          celebrationReceipt.settlementSeconds
-                        ).replace(".", ",")} s observados · sujeto a red)`
-                      : `Payment confirmed (${celebrationReceipt.settlementSeconds} s observed · network-dependent)`}
+                      ? "Registro simulado / copia histórica (tiempo de referencia)"
+                      : "Simulated record / historical copy (reference timing)"}
                   </span>
                 </>
               ) : (
@@ -191,8 +194,8 @@ ${celebrationReceipt.sha256Proof ? `<p class="mono">Huella SHA-256 de la entrega
                   <Sparkles className="h-4 w-4 animate-pulse" />
                   <span>
                     {lang === "es"
-                      ? "Enviando tu dinero desde la bóveda a tu cuenta..."
-                      : "Sending your money from the vault to your account..."}
+                      ? "Simulando el registro del pago..."
+                      : "Simulating the payment record..."}
                   </span>
                 </>
               )}
@@ -210,14 +213,16 @@ ${celebrationReceipt.sha256Proof ? `<p class="mono">Huella SHA-256 de la entrega
             </p>
           </div>
 
+          <p className="mt-4 text-xs text-vault-muted">{celebrationReceipt.source === "testnet_snapshot" ? (lang === "es" ? "Copia histórica de Testnet. No es una nueva transacción." : "Historical Testnet copy. Not a new transaction.") : (lang === "es" ? "Simulación local. No se movieron fondos ni se verificó una transacción." : "Local simulation. No funds moved and no transaction was verified.")}</p>
+          <p className="mt-2 text-xs text-vault-muted">{lang === "es" ? "Red:" : "Network:"} {celebrationReceipt.networkFeeXlm === undefined ? (lang === "es" ? "sin transacción de red" : "no network transaction") : `${celebrationReceipt.networkFeeXlm.toFixed(7)} XLM (${lang === "es" ? "histórica" : "historical"})`}</p>
           {/* Official Printable / Downloadable Receipt Card */}
           <div className="mt-6 rounded-2xl border border-vault-border bg-vault-elevated/65 p-4 text-xs">
             <div className="flex items-center justify-between border-b border-vault-border pb-2.5">
               <span className="flex items-center gap-2 font-display font-extrabold text-vault-text">
                 <IconReceiptCheck size={20} />
                 {lang === "es"
-                  ? "Recibo Oficial de Pago"
-                  : "Official Payment Receipt"}
+                  ? "Recibo de simulación"
+                  : "Simulation Receipt"}
               </span>
               <span className="font-mono text-vault-muted">
                 {celebrationReceipt.id}
@@ -246,7 +251,7 @@ ${celebrationReceipt.sha256Proof ? `<p class="mono">Huella SHA-256 de la entrega
               </div>
               <div className="flex justify-between">
                 <span className="text-vault-muted">
-                  {lang === "es" ? "Registro oficial" : "Official record"}
+                  {lang === "es" ? "Registro de ejemplo" : "Sample record"}
                 </span>
                 <span className="text-vault-cyan">
                   #{celebrationReceipt.ledgerNumber.toLocaleString("en-US")}
