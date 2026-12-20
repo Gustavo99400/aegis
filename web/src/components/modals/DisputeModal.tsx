@@ -1,5 +1,6 @@
 "use client";
 
+import { moneySign } from "@/lib/money";
 import React, { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { X, Clock, FileCheck2 } from "lucide-react";
@@ -219,13 +220,13 @@ export default function DisputeModal() {
               <span className="text-vault-muted">
                 Freelancer:{" "}
                 <strong className="font-mono text-vault-success">
-                  ${freelancerUsd.toLocaleString("en-US")} {vault.currency}
+                  {moneySign(vault.currency)}{freelancerUsd.toLocaleString("en-US")} {vault.currency}
                 </strong>
               </span>
               <span className="text-vault-muted">
                 {lang === "es" ? "Reembolso cliente (0% comisión):" : "Client refund (0% fee):"}{" "}
                 <strong className="font-mono text-vault-amber">
-                  ${clientRefundUsd.toLocaleString("en-US")} {vault.currency}
+                  {moneySign(vault.currency)}{clientRefundUsd.toLocaleString("en-US")} {vault.currency}
                 </strong>
               </span>
             </div>

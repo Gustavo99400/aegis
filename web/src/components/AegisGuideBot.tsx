@@ -1,5 +1,6 @@
 "use client";
 
+import { formatShortAmount } from "@/lib/money";
 import React, { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
@@ -329,12 +330,12 @@ export default function AegisGuideBot() {
           whereEn: `You are viewing: ${currentVault.title}`,
           tipEs:
             roleView === "client"
-              ? `Hay $${reviewMs.amountUsdc.toLocaleString("en-US")} esperando tu aprobación en la Entrega ${reviewMs.number}. Pulsa el botón verde "Liberar" a la derecha para simular el pago.`
-              : `Tu Entrega ${reviewMs.number} ya está registrada. El plazo de revisión está corriendo: si el cliente no responde a tiempo, podrás cobrar tus $${reviewMs.amountUsdc.toLocaleString("en-US")}.`,
+              ? `Hay ${formatShortAmount(reviewMs.amountUsdc, currentVault.currency)} esperando tu aprobación en la Entrega ${reviewMs.number}. Pulsa el botón verde "Liberar" a la derecha para simular el pago.`
+              : `Tu Entrega ${reviewMs.number} ya está registrada. El plazo de revisión está corriendo: si el cliente no responde a tiempo, podrás cobrar tus ${formatShortAmount(reviewMs.amountUsdc, currentVault.currency)}.`,
           tipEn:
             roleView === "client"
-              ? `$${reviewMs.amountUsdc.toLocaleString("en-US")} is awaiting your approval on Delivery ${reviewMs.number}. Click the green "Release" button on the right to simulate the payment.`
-              : `Delivery ${reviewMs.number} is logged! The review window is running: if the client doesn't reply in time, you can claim $${reviewMs.amountUsdc.toLocaleString("en-US")}.`,
+              ? `${formatShortAmount(reviewMs.amountUsdc, currentVault.currency)} is awaiting your approval on Delivery ${reviewMs.number}. Click the green "Release" button on the right to simulate the payment.`
+              : `Delivery ${reviewMs.number} is logged! The review window is running: if the client doesn't reply in time, you can claim ${formatShortAmount(reviewMs.amountUsdc, currentVault.currency)}.`,
         };
       }
       if (workMs) {
@@ -343,11 +344,11 @@ export default function AegisGuideBot() {
           whereEn: `You are viewing: ${currentVault.title}`,
           tipEs:
             roleView === "freelancer"
-              ? `El dinero de la Entrega ${workMs.number} ($${workMs.amountUsdc.toLocaleString("en-US")}) ya está guardado para ti. Cuando termines, pulsa "Registrar mi entrega" a la derecha.`
+              ? `El dinero de la Entrega ${workMs.number} (${formatShortAmount(workMs.amountUsdc, currentVault.currency)}) ya está guardado para ti. Cuando termines, pulsa "Registrar mi entrega" a la derecha.`
               : `Tu dinero para la Entrega ${workMs.number} está resguardado en la bóveda. La entrega aparecerá aquí cuando el profesional la registre.`,
           tipEn:
             roleView === "freelancer"
-              ? `Funds for Delivery ${workMs.number} ($${workMs.amountUsdc.toLocaleString("en-US")}) are reserved for you. Once finished, click "Log my delivery" on the right.`
+              ? `Funds for Delivery ${workMs.number} (${formatShortAmount(workMs.amountUsdc, currentVault.currency)}) are reserved for you. Once finished, click "Log my delivery" on the right.`
               : `Your money for Delivery ${workMs.number} is safeguarded in the vault. The delivery appears here once the professional logs it.`,
         };
       }

@@ -1,5 +1,6 @@
 "use client";
 
+import { moneySign } from "@/lib/money";
 import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -75,8 +76,8 @@ export default function SettlementCelebrationModal() {
 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">${wordmarkSvg}<span class="tag">Simulación / copia histórica</span></div>
 <h2 style="margin:0 0 4px;font-size:20px">Comprobante de simulación</h2>
 <p style="margin:0;color:#55605C">${safeReceipt.vaultTitle} · ${safeReceipt.milestoneTitle}</p>
-<div class="amt">$${safeReceipt.amountUsdc.toLocaleString("en-US")} ${safeReceipt.currency}</div>
-<p>Comisión (0,5%): $${safeReceipt.feeUsdc} · Neto recibido: $${netAmount} ${safeReceipt.currency}</p>
+<div class="amt">${moneySign(safeReceipt.currency)}${safeReceipt.amountUsdc.toLocaleString("en-US")} ${safeReceipt.currency}</div>
+<p>Comisión (0,5%): ${moneySign(safeReceipt.currency)}${safeReceipt.feeUsdc} ${safeReceipt.currency} · Neto recibido: ${moneySign(safeReceipt.currency)}${netAmount} ${safeReceipt.currency}</p>
 <p>Referencia de tiempo (no medida en esta sesión): ${safeReceipt.settlementSeconds} s · Ledger #${safeReceipt.ledgerNumber}</p>
 <p>No es un comprobante oficial ni mueve fondos. ${safeReceipt.source === "testnet_snapshot" ? "Copia histórica de evidencia Testnet." : "Operación simulada local."}</p>
 <p>Comisión de red: ${safeReceipt.networkFeeXlm === undefined ? "sin transacción de red" : safeReceipt.networkFeeXlm.toFixed(7) + " XLM (histórica)"}</p>
@@ -145,6 +146,7 @@ ${safeReceipt.sha256Proof ? `<p class="mono">Huella SHA-256 de la entrega: ${saf
           <div className="flex flex-col items-center text-center">
             <VaultRing
               size={136}
+              currency={celebrationReceipt.currency}
               strokeWidth={10}
               centerLabel={`${elapsed.toFixed(1)} s`}
               centerSublabel={
@@ -202,7 +204,7 @@ ${safeReceipt.sha256Proof ? `<p class="mono">Huella SHA-256 de la entrega: ${saf
             </div>
 
             <div className="mt-3 font-display text-3xl font-extrabold tabular-nums text-vault-text">
-              ${celebrationReceipt.amountUsdc.toLocaleString("en-US")}{" "}
+              {moneySign(celebrationReceipt.currency)}{celebrationReceipt.amountUsdc.toLocaleString("en-US")}{" "}
               <span className="text-lg text-vault-success">
                 {celebrationReceipt.currency}
               </span>
@@ -237,7 +239,7 @@ ${safeReceipt.sha256Proof ? `<p class="mono">Huella SHA-256 de la entrega: ${saf
                     : "Proposed fee (0.5% · network separate)"}
                 </span>
                 <span className="text-vault-text">
-                  ${celebrationReceipt.feeUsdc.toFixed(2)}{" "}
+                  {moneySign(celebrationReceipt.currency)}{celebrationReceipt.feeUsdc.toFixed(2)}{" "}
                   {celebrationReceipt.currency}
                 </span>
               </div>
@@ -246,7 +248,7 @@ ${safeReceipt.sha256Proof ? `<p class="mono">Huella SHA-256 de la entrega: ${saf
                   {lang === "es" ? "Neto acreditado" : "Net credited"}
                 </span>
                 <span className="font-bold text-vault-success">
-                  ${netAmount} {celebrationReceipt.currency}
+                  {moneySign(celebrationReceipt.currency)}{netAmount} {celebrationReceipt.currency}
                 </span>
               </div>
               <div className="flex justify-between">

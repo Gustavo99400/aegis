@@ -1,5 +1,6 @@
 "use client";
 
+import { moneySign } from "@/lib/money";
 import React, { useState } from "react";
 
 export type RingSegmentState =
@@ -25,6 +26,8 @@ interface VaultRingProps {
   interactive?: boolean;
   centerLabel?: string;
   centerSublabel?: string;
+  /** Asset of the segment amounts, so only USDC amounts get a dollar sign. */
+  currency?: string;
   highlightIndex?: number | null;
   className?: string;
 }
@@ -83,6 +86,7 @@ export default function VaultRing({
   interactive = false,
   centerLabel,
   centerSublabel,
+  currency = "USDC",
   highlightIndex = null,
   className = "",
 }: VaultRingProps) {
@@ -175,7 +179,7 @@ export default function VaultRing({
                 {activeSeg.label}
               </span>
               <span className="font-mono text-sm font-bold tabular-nums text-vault-text">
-                ${activeSeg.amountUsdc.toLocaleString("en-US")}
+                {moneySign(currency)}{activeSeg.amountUsdc.toLocaleString("en-US")}
               </span>
             </>
           ) : (

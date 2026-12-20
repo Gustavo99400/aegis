@@ -1,5 +1,6 @@
 "use client";
 
+import { moneySign } from "@/lib/money";
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import evidence from "@/lib/testnet-evidence-data.json";
 import type { RingSegmentState } from "@/components/VaultRing";
@@ -1019,8 +1020,8 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
         {
           id: `ACT-${Date.now()}`,
           timestamp: nowIso,
-          titleEs: `Bóveda creada y fondeada con $${total.toLocaleString("en-US")} ${payload.currency} (simulación local)`,
-          titleEn: `Vault created & funded with $${total.toLocaleString("en-US")} ${payload.currency} (local simulation)`,
+          titleEs: `Bóveda creada y fondeada con ${moneySign(payload.currency)}${total.toLocaleString("en-US")} ${payload.currency} (simulación local)`,
+          titleEn: `Vault created & funded with ${moneySign(payload.currency)}${total.toLocaleString("en-US")} ${payload.currency} (local simulation)`,
           actor: user.name,
           txHash,
           ledger,
@@ -1207,8 +1208,8 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
             {
               id: `ACT-${Date.now()}`,
               timestamp: nowIso,
-              titleEs: `Pago simulado liberado ($${targetMs.amountUsdc.toLocaleString("en-US")} ${v.currency})`,
-              titleEn: `Simulated payment released ($${targetMs.amountUsdc.toLocaleString("en-US")} ${v.currency})`,
+              titleEs: `Pago simulado liberado (${moneySign(v.currency)}${targetMs.amountUsdc.toLocaleString("en-US")} ${v.currency})`,
+              titleEn: `Simulated payment released (${moneySign(v.currency)}${targetMs.amountUsdc.toLocaleString("en-US")} ${v.currency})`,
               actor: isAuto ? v.freelancer.name : v.client.name,
               txHash,
               ledger,

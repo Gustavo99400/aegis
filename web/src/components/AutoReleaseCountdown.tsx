@@ -1,5 +1,6 @@
 "use client";
 
+import { moneySign } from "@/lib/money";
 import React, { useEffect, useState } from "react";
 import { CheckCircle2, AlertTriangle, Zap } from "lucide-react";
 import { VaultButton } from "@/components/ui/Primitives";
@@ -64,7 +65,7 @@ export default function AutoReleaseCountdown({
     : "…";
 
   const isClient = variant === "client";
-  const amount = `$${amountUsdc.toLocaleString("en-US")} ${currency}`;
+  const amount = `${moneySign(currency)}${amountUsdc.toLocaleString("en-US")} ${currency}`;
 
   // Accurate to the contract: when the window expires the payee CLAIMS the payment
   // (claim_auto_release); nothing moves on its own.

@@ -1,5 +1,6 @@
 "use client";
 
+import { moneySign } from "@/lib/money";
 import React, { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -147,8 +148,9 @@ function VaultDetailContent() {
               size={142}
               strokeWidth={11}
               interactive
-              centerLabel={`$${vault.totalUsdc.toLocaleString("en-US")}`}
+              centerLabel={`${moneySign(vault.currency)}${vault.totalUsdc.toLocaleString("en-US")}`}
               centerSublabel={vault.currency}
+              currency={vault.currency}
               segments={vault.milestones.map((m) => ({
                 id: m.id,
                 label: m.title,
@@ -185,7 +187,7 @@ function VaultDetailContent() {
                 {lang === "es" ? "Protegido en bóveda" : "Protected in vault"}
               </div>
               <div className="mt-1 font-mono text-xl font-bold tabular-nums text-vault-text">
-                ${remainingInVault.toLocaleString("en-US")}{" "}
+                {moneySign(vault.currency)}{remainingInVault.toLocaleString("en-US")}{" "}
                 <span className="text-xs">{vault.currency}</span>
               </div>
               <div className="mt-0.5 font-mono text-[10px] text-vault-muted">
@@ -204,7 +206,7 @@ function VaultDetailContent() {
                 {lang === "es" ? "Ya liberado" : "Already released"}
               </div>
               <div className="mt-1 font-mono text-xl font-bold tabular-nums text-vault-text">
-                ${vault.releasedUsdc.toLocaleString("en-US")}{" "}
+                {moneySign(vault.currency)}{vault.releasedUsdc.toLocaleString("en-US")}{" "}
                 <span className="text-xs">{vault.currency}</span>
               </div>
             </div>
@@ -281,7 +283,7 @@ function VaultDetailContent() {
 
                     <div className="text-right">
                       <div className="font-mono text-xl font-bold tabular-nums text-vault-text">
-                        ${ms.amountUsdc.toLocaleString("en-US")}{" "}
+                        {moneySign(vault.currency)}{ms.amountUsdc.toLocaleString("en-US")}{" "}
                         <span className="text-xs text-vault-muted">
                           {vault.currency}
                         </span>
@@ -573,7 +575,7 @@ function VaultDetailContent() {
                       : "Informative local currency value"}
                   </div>
                   <p className="mt-1 leading-relaxed text-vault-muted">
-                    ${vault.totalUsdc.toLocaleString("en-US")} {vault.currency} ≈{" "}
+                    {moneySign(vault.currency)}{vault.totalUsdc.toLocaleString("en-US")} {vault.currency} ≈{" "}
                     {formatReflectorLocalEquivalent(vault.totalUsdc, preferredFiat)}
                   </p>
                 </div>
@@ -762,10 +764,10 @@ function VaultDetailContent() {
                   icon={<CheckCircle2 className="h-4 w-4" strokeWidth={1.75} />}
                 >
                   {lang === "es"
-                    ? `Liberar $${reviewMs.amountUsdc.toLocaleString("en-US")} ${
+                    ? `Liberar ${moneySign(vault.currency)}${reviewMs.amountUsdc.toLocaleString("en-US")} ${
                         vault.currency
                       }`
-                    : `Release $${reviewMs.amountUsdc.toLocaleString("en-US")} ${
+                    : `Release ${moneySign(vault.currency)}${reviewMs.amountUsdc.toLocaleString("en-US")} ${
                         vault.currency
                       }`}
                 </VaultButton>
@@ -822,12 +824,12 @@ function VaultDetailContent() {
                 </h2>
                 <p className="mt-1.5 text-xs leading-relaxed text-vault-muted">
                   {lang === "es"
-                    ? `Hay $${actionableWorkMs.amountUsdc.toLocaleString(
+                    ? `Hay ${moneySign(vault.currency)}${actionableWorkMs.amountUsdc.toLocaleString(
                         "en-US"
                       )} ${
                         vault.currency
                       } reservados en la bóveda listos para esta entrega.`
-                    : `$${actionableWorkMs.amountUsdc.toLocaleString("en-US")} ${
+                    : `${moneySign(vault.currency)}${actionableWorkMs.amountUsdc.toLocaleString("en-US")} ${
                         vault.currency
                       } is reserved in the vault ready for this delivery.`}
                 </p>

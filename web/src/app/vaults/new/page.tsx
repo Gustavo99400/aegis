@@ -1,5 +1,6 @@
 "use client";
 
+import { moneySign } from "@/lib/money";
 import React, { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Reorder, motion } from "framer-motion";
@@ -386,7 +387,7 @@ function CreateVaultWizardContent() {
                 {lang === "es" ? "Reparto del total" : "Total allocation"}
               </span>
               <span className="font-mono text-xl font-bold tabular-nums text-vault-text">
-                ${totalAmount.toLocaleString("en-US")} {currency}
+                {moneySign(currency)}{totalAmount.toLocaleString("en-US")} {currency}
               </span>
             </div>
             <div className="mt-2.5 flex h-3 w-full overflow-hidden rounded-full bg-vault-bg p-0.5">
@@ -693,6 +694,7 @@ function CreateVaultWizardContent() {
                 </div>
                 <VaultRing
                   size={84}
+                  currency={currency}
                   strokeWidth={8}
                   centerLabel={`${milestones.length}`}
                   centerSublabel="hitos"
@@ -715,7 +717,7 @@ function CreateVaultWizardContent() {
                       : `Total protected (${milestones.length} milestones)`}
                   </span>
                   <span className="font-mono font-bold text-vault-text">
-                    ${totalAmount.toLocaleString("en-US")} {currency}
+                    {moneySign(currency)}{totalAmount.toLocaleString("en-US")} {currency}
                   </span>
                 </div>
                 <div className="flex justify-between">
@@ -725,9 +727,9 @@ function CreateVaultWizardContent() {
                       : "Proposed protocol fee (0.5% on release)"}
                   </span>
                   <span className="font-mono text-vault-success">
-                    ${aegisFee} {currency}{" "}
+                    {moneySign(currency)}{aegisFee} {currency}{" "}
                     <span className="text-xs text-vault-muted line-through">
-                      (ref. 8%: ${legacyFee})
+                      (ref. 8%: {moneySign(currency)}{legacyFee})
                     </span>
                   </span>
                 </div>
@@ -795,8 +797,8 @@ function CreateVaultWizardContent() {
                   icon={<Lock className="h-4 w-4" strokeWidth={1.75} />}
                 >
                   {lang === "es"
-                    ? `Depositar y proteger ($${totalAmount.toLocaleString("en-US")} ${currency})`
-                    : `Deposit & protect ($${totalAmount.toLocaleString("en-US")} ${currency})`}
+                    ? `Depositar y proteger (${moneySign(currency)}${totalAmount.toLocaleString("en-US")} ${currency})`
+                    : `Deposit & protect (${moneySign(currency)}${totalAmount.toLocaleString("en-US")} ${currency})`}
                 </VaultButton>
               </div>
             </>

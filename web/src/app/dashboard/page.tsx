@@ -1,5 +1,6 @@
 "use client";
 
+import { moneySign, formatShortAmount } from "@/lib/money";
 import React, { useState } from "react";
 import Link from "next/link";
 import {
@@ -66,8 +67,8 @@ function getNextActionCopy(
   if (inReview) {
     return role === "client"
       ? lang === "es"
-        ? `Tu turno: revisar y liberar $${inReview.amountUsdc.toLocaleString("en-US")}`
-        : `Your turn: review & release $${inReview.amountUsdc.toLocaleString("en-US")}`
+        ? `Tu turno: revisar y liberar ${formatShortAmount(inReview.amountUsdc, vault.currency)}`
+        : `Your turn: review & release ${formatShortAmount(inReview.amountUsdc, vault.currency)}`
       : lang === "es"
       ? "Esperando revisión · el plazo corre a tu favor"
       : "Awaiting review · the window runs in your favour";
@@ -311,7 +312,7 @@ function DashboardContent() {
           <div className="mt-3 font-display text-2xl font-extrabold tabular-nums text-vault-text">
             {nextDeadline ? (
               <>
-                ${nextDeadline.ms.amountUsdc.toLocaleString("en-US")}{" "}
+                {moneySign(nextDeadline.vault.currency)}{nextDeadline.ms.amountUsdc.toLocaleString("en-US")}{" "}
                 <span className="text-sm font-normal text-vault-muted">{nextDeadline.vault.currency}</span>{" "}
                 <span className="font-mono text-sm font-semibold text-vault-cyan">· {timeLeft}</span>
               </>
@@ -439,6 +440,7 @@ function DashboardContent() {
                       <div className="flex items-center gap-4">
                         <VaultRing
                           size={76}
+                          currency={vault.currency}
                           strokeWidth={7}
                           centerLabel={`${
                             vault.milestones.filter((m) => m.state === "released")
@@ -485,7 +487,7 @@ function DashboardContent() {
                           {lang === "es" ? "Resguardado" : "Safeguarded"}
                         </span>
                         <div className="mt-0.5 font-mono font-bold tabular-nums text-vault-amber">
-                          $
+                          {moneySign(vault.currency)}
                           {(vault.totalUsdc - vault.releasedUsdc - (vault.refundedUsdc ?? 0)).toLocaleString(
                             "en-US"
                           )}{" "}
@@ -497,7 +499,7 @@ function DashboardContent() {
                           {lang === "es" ? "Valor total" : "Total value"}
                         </span>
                         <div className="mt-0.5 font-mono font-bold tabular-nums text-vault-text">
-                          ${vault.totalUsdc.toLocaleString("en-US")}{" "}
+                          {moneySign(vault.currency)}{vault.totalUsdc.toLocaleString("en-US")}{" "}
                           {vault.currency}
                         </div>
                       </div>

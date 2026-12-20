@@ -1,5 +1,6 @@
 "use client";
 
+import { moneySign } from "@/lib/money";
 import React, { useState } from "react";
 import {
   Download,
@@ -206,7 +207,7 @@ function HistoryContent() {
                       </div>
                     </td>
                     <td className="px-5 py-4 font-mono font-bold tabular-nums text-vault-text">
-                      ${tx.amountUsdc.toLocaleString("en-US")} {tx.currency}
+                      {moneySign(tx.currency)}{tx.amountUsdc.toLocaleString("en-US")} {tx.currency}
                     </td>
                     <td className="px-5 py-4 font-mono text-vault-muted">
                       {new Date(tx.timestamp).toLocaleDateString(
@@ -236,7 +237,7 @@ function HistoryContent() {
 
               <div>
                 <div className="font-display text-2xl font-extrabold tabular-nums text-vault-text">
-                  ${selectedTx.amountUsdc.toLocaleString("en-US")}{" "}
+                  {moneySign(selectedTx.currency)}{selectedTx.amountUsdc.toLocaleString("en-US")}{" "}
                   <span className="text-sm text-vault-cyan">
                     {selectedTx.currency}
                   </span>

@@ -1,5 +1,6 @@
 "use client";
 
+import { moneySign, formatShortAmount } from "@/lib/money";
 import React, { useState } from "react";
 import Link from "next/link";
 import {
@@ -209,7 +210,7 @@ function ArbiterDeskContent() {
 
                     <div className="text-right">
                       <div className="font-mono text-2xl font-bold tabular-nums text-vault-text">
-                        ${milestone.amountUsdc.toLocaleString("en-US")}{" "}
+                        {moneySign(vault.currency)}{milestone.amountUsdc.toLocaleString("en-US")}{" "}
                         <span className="text-xs text-vault-muted">
                           {vault.currency}
                         </span>
@@ -301,10 +302,10 @@ function ArbiterDeskContent() {
                             {vault.freelancer.name} ({pct}%)
                           </div>
                           <div className="mt-0.5 font-mono font-bold text-vault-success">
-                            ${netProvider.toLocaleString("en-US")} {vault.currency} {lang === "es" ? "neto" : "net"}
+                            {moneySign(vault.currency)}{netProvider.toLocaleString("en-US")} {vault.currency} {lang === "es" ? "neto" : "net"}
                           </div>
                           <div className="font-mono text-[10px] text-vault-muted">
-                            {lang === "es" ? "comisión 0,5%:" : "0.5% fee:"} ${protocolFee}
+                            {lang === "es" ? "comisión 0,5%:" : "0.5% fee:"} {formatShortAmount(protocolFee, vault.currency)}
                           </div>
                         </div>
                         <div className="rounded-lg border border-vault-border bg-vault-surface p-2.5">
@@ -312,7 +313,7 @@ function ArbiterDeskContent() {
                             {vault.client.name} ({100 - pct}%)
                           </div>
                           <div className="mt-0.5 font-mono font-bold text-vault-amber">
-                            ${clientRefund.toLocaleString("en-US")} {vault.currency} {lang === "es" ? "reembolso" : "refund"}
+                            {moneySign(vault.currency)}{clientRefund.toLocaleString("en-US")} {vault.currency} {lang === "es" ? "reembolso" : "refund"}
                           </div>
                           <div className="font-mono text-[10px] text-vault-muted">
                             {lang === "es" ? "sin comisión" : "no fee"}
