@@ -664,57 +664,8 @@ export function getTourStepsForRoute(
     ];
   }
 
-  // Portada "/" para usuarios logueados
-  return [
-    {
-      id: "home-cta",
-      selector: ".portada .hero .acciones .boton",
-      mood: "pointing",
-      titleEs: "Empieza un nuevo acuerdo aquí",
-      titleEn: "Start a new agreement here",
-      bodyEs:
-        role === "arbiter"
-          ? "Tienes sesión como Árbitro: entra a «Mesa arbitral» desde la barra superior para resolver casos."
-          : "Ya tienes sesión activa. Pulsa aquí para abrir el asistente de 4 pasos y crear tu acuerdo.",
-      bodyEn:
-        role === "arbiter"
-          ? "You're signed in as Arbiter: open 'Arbiter desk' in the top bar to settle disputes."
-          : "You're signed in. Click here to open the 4-step wizard and create your agreement.",
-    },
-    {
-      id: "home-how",
-      selector: ".portada #como-funciona",
-      mood: "curious",
-      titleEs: "Recorre cómo funciona Aegis",
-      titleEn: "Walk through how Aegis works",
-      bodyEs:
-        "Aquí se resumen las 4 etapas: pactar entregas, depositar en el contrato, registrar la huella SHA-256 y cobrar al aprobarse o vencer el plazo.",
-      bodyEn:
-        "Summarizes the 4 stages: agree on milestones, deposit into the contract, log the SHA-256 fingerprint, and get paid on approval or after deadline.",
-    },
-    {
-      id: "home-sim",
-      selector: ".portada #costo input[type='range']",
-      mood: "pointing",
-      titleEs: "Calcula tu cobro neto con el deslizador",
-      titleEn: "Calculate your net payout with the slider",
-      bodyEs:
-        "Mueve este control para ver cuánto recibes con la comisión propuesta del 0,5 % frente a otros medios.",
-      bodyEn:
-        "Drag this slider to see how much you keep with the proposed 0.5% fee.",
-    },
-    {
-      id: "home-jump",
-      selector: ".guia-salto",
-      mood: "celebrate",
-      titleEs: "Usa el salto rápido entre secciones",
-      titleEn: "Use quick section jumping",
-      bodyEs:
-        "Este botón te lleva de sección en sección encuadrando cada parada en el centro de la pantalla.",
-      bodyEn:
-        "This button jumps from section to section centering each stop cleanly on screen.",
-    },
-  ];
+  // En la portada ("/") Luma funciona únicamente en modo preguntas
+  return [];
 }
 
 /**
@@ -1034,20 +985,8 @@ export function getSummaryStepsForRoute(
     ];
   }
 
-  // Portada "/"
-  return [
-    {
-      id: "sum-home-cost",
-      selector: ".portada #costo",
-      mood: "curious",
-      titleEs: "Resumen del simulador de costos (0,5 %)",
-      titleEn: "Cost simulator summary (0.5%)",
-      bodyEs:
-        "Resume cuánto recibe neto el profesional y cuánto representa la comisión propuesta del 0,5 % para cualquier importe. Los reembolsos al cliente siempre tienen 0 %.",
-      bodyEn:
-        "Summarizes how much the professional keeps net and the proposed 0.5% fee for any amount. Client refunds always have 0% fee.",
-    },
-  ];
+  // En la portada ("/") Luma funciona únicamente en modo preguntas
+  return [];
 }
 
 export function findVisibleElement(selector: string): HTMLElement | null {

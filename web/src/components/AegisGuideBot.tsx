@@ -59,6 +59,8 @@ export default function AegisGuideBot() {
   const { guideOpen, setGuideOpen } = useMockVaults();
 
   const isLoggedIn = Boolean(user);
+  const isLanding = pathname === "/";
+  const canGuideHere = isLoggedIn && !isLanding;
   const userRole = user?.role || "freelancer";
 
   const [activeTab, setActiveTab] = useState<"steps" | "chat">("chat");
@@ -120,8 +122,8 @@ export default function AegisGuideBot() {
   }, [guideOpen, spotlightActive, spotlightMode, isLoggedIn, authLoading]);
 
   // Close drawer or spotlight ONLY when user explicitly presses Escape
-  useEscapeKey(guideOpen || spotlightActive, () => {
-    if (spotlightActive) {
+  useEscapeKey(guideOpen || (canGuideHere && spotlightActive), () => {
+    if (canGuideHere && spotlightActive) {
       setSpotlightActive(false);
       setMood("idle");
     } else if (guideOpen) {
@@ -130,16 +132,18 @@ export default function AegisGuideBot() {
     }
   });
 
-  // Enforce strict auth separation once auth has loaded: logged-out users only get Q&A mode
+  // Enforce strict separation: logged-out users AND the landing page ("/") only get Q&A mode
   useEffect(() => {
     if (authLoading) return;
     if (!isLoggedIn) {
       setSpotlightActive(false);
       setActiveTab("chat");
+    } else if (isLanding) {
+      setActiveTab("chat");
     } else {
       setActiveTab((prev) => (prev === "chat" ? "steps" : prev));
     }
-  }, [isLoggedIn, authLoading]);
+  }, [isLoggedIn, isLanding, authLoading]);
 
   // Keep Luma open & guiding when navigating to another page; just reset step index to 0 for the new page
   useEffect(() => {
@@ -149,9 +153,9 @@ export default function AegisGuideBot() {
     setDomTick((n) => n + 1);
   }, [pathname]);
 
-  // Compute currently visible tour & summary steps on the current screen (logged-in only)
+  // Compute currently visible tour & summary steps on the current screen (logged-in interior pages only)
   const refreshVisibleSteps = useCallback(() => {
-    if (!isLoggedIn) {
+    if (!canGuideHere) {
       setVisibleSteps([]);
       setVisibleSummarySteps([]);
       return { steps: [] as SpotlightTourStep[], summaries: [] as SpotlightTourStep[] };
@@ -172,11 +176,11 @@ export default function AegisGuideBot() {
     setVisibleSteps(steps);
     setVisibleSummarySteps(summaries);
     return { steps, summaries };
-  }, [isLoggedIn, pathname, userRole]);
+  }, [canGuideHere, pathname, userRole]);
 
   // Re-scan visible DOM steps after route transitions & wizard step changes (e.g. /vaults/new Step 1 -> Step 4)
   useEffect(() => {
-    if (!isLoggedIn) return;
+    if (!canGuideHere) return;
     const t1 = setTimeout(() => {
       refreshVisibleSteps();
       setDomTick((n) => n + 1);
@@ -222,11 +226,11 @@ export default function AegisGuideBot() {
       cancelAnimationFrame(raf);
       obs.disconnect();
     };
-  }, [isLoggedIn, pathname, userRole, refreshVisibleSteps]);
+  }, [canGuideHere, pathname, userRole, refreshVisibleSteps]);
 
   // Subtle one-time welcome nudge for logged-in users on interior workspaces
   useEffect(() => {
-    if (!isLoggedIn || pathname === "/" || guideOpen || spotlightActive) {
+    if (!canGuideHere || guideOpen || spotlightActive) {
       setShowNudge(false);
       return;
     }
@@ -242,7 +246,7 @@ export default function AegisGuideBot() {
     } catch {
       // ignore storage restrictions
     }
-  }, [isLoggedIn, pathname, guideOpen, spotlightActive]);
+  }, [canGuideHere, pathname, guideOpen, spotlightActive]);
 
   const dismissNudge = () => {
     setShowNudge(false);
@@ -262,17 +266,21 @@ export default function AegisGuideBot() {
         {
           id: "luma-welcome",
           sender: "bot",
-          text: isLoggedIn
+          text: canGuideHere
             ? es
               ? `¡Hola ${user?.name.split(" ")[0] || ""}! Soy Luma, tu robot guía de Aegis. Puedo guiarte por todos los pasos para completar esta sección, explicarte qué indican los resúmenes o responder tus dudas.`
               : `Hi ${user?.name.split(" ")[0] || ""}! I'm Luma, your Aegis robot guide. I can walk you through every step to complete this section, explain what the summaries mean, or answer your questions.`
+            : isLoggedIn
+            ? es
+              ? `¡Hola ${user?.name.split(" ")[0] || ""}! Soy Luma. En la portada respondo cualquier pregunta sobre Aegis; cuando entres a tus acuerdos o a crear uno también te guiaré paso a paso.`
+              : `Hi ${user?.name.split(" ")[0] || ""}! I'm Luma. On the home page I answer any question about Aegis; once you open your agreements or create one, I'll also guide you step by step.`
             : es
             ? "¡Hola! Soy Luma, el robot de ayuda de Aegis. Puedo responder tus preguntas sobre pagos por hitos, comisiones, privacidad SHA-256 y Stellar Testnet. Cuando inicies sesión también te guiaré paso a paso y te explicaré cada resumen."
             : "Hi! I'm Luma, Aegis's help robot. I can answer your questions about milestone payments, fees, SHA-256 privacy, and Stellar Testnet. Once you sign in, I can also guide you step by step and explain every summary.",
         },
       ];
     });
-  }, [es, isLoggedIn, user?.name]);
+  }, [es, canGuideHere, isLoggedIn, user?.name]);
 
   useEffect(() => {
     if (activeTab === "chat" && guideOpen) {
@@ -290,13 +298,13 @@ export default function AegisGuideBot() {
     effectiveSpotlightMode === "summaries" ? visibleSummarySteps : visibleSteps;
 
   const currentSpotStep = useMemo(() => {
-    if (!spotlightActive || !activeSpotlightSteps.length) return null;
+    if (!canGuideHere || !spotlightActive || !activeSpotlightSteps.length) return null;
     const safeIdx = Math.min(spotlightIndex, activeSpotlightSteps.length - 1);
     return activeSpotlightSteps[safeIdx] || null;
-  }, [spotlightActive, spotlightIndex, activeSpotlightSteps]);
+  }, [canGuideHere, spotlightActive, spotlightIndex, activeSpotlightSteps]);
 
   useEffect(() => {
-    if (!spotlightActive || !currentSpotStep) {
+    if (!canGuideHere || !spotlightActive || !currentSpotStep) {
       if (!spotlightActive) {
         lastScrolledStepKeyRef.current = "";
       }
@@ -359,13 +367,13 @@ export default function AegisGuideBot() {
       window.removeEventListener("scroll", onMove);
       window.removeEventListener("resize", onMove);
     };
-  }, [spotlightActive, currentSpotStep, domTick, pathname, effectiveSpotlightMode]);
+  }, [canGuideHere, spotlightActive, currentSpotStep, domTick, pathname, effectiveSpotlightMode]);
 
   const startSpotlightAt = (
     idx = 0,
     mode: "steps" | "summaries" = "steps"
   ) => {
-    if (!isLoggedIn) return;
+    if (!canGuideHere) return;
     dismissNudge();
     const { steps, summaries } = refreshVisibleSteps();
     const list = mode === "summaries" ? summaries : steps;
@@ -584,10 +592,10 @@ export default function AegisGuideBot() {
 
     return {
       mood: "curious",
-      text: isLoggedIn
+      text: canGuideHere
         ? es
-          ? "Puedo ayudarte con comisiones (0,5 %), privacidad SHA-256, plazos anti-silencio, disputas o Stellar Testnet. Si quieres que te muestre qué hacer aquí mismo, cambia a la pestaña «Guía paso a paso» y pulsa «Guíame en esta pantalla»."
-          : "I can help with fees (0.5%), SHA-256 privacy, review deadlines, disputes, or Stellar Testnet. To see what to do on this screen, switch to the 'Step-by-step' tab and tap 'Guide me on this screen'."
+          ? "Puedo ayudarte con comisiones (0,5 %), privacidad SHA-256, plazos anti-silencio, disputas o Stellar Testnet. Si quieres que te muestre qué hacer aquí mismo, cambia a la pestaña «Guía paso a paso» y pulsa «Guíame en esta pantalla» o «Explicar los resúmenes»."
+          : "I can help with fees (0.5%), SHA-256 privacy, review deadlines, disputes, or Stellar Testnet. To see what to do on this screen, switch to the 'Step-by-step' tab and tap 'Guide me on this screen' or 'Explain the summaries'."
         : es
         ? "Puedo responder tus dudas sobre cómo funciona Aegis, la comisión propuesta del 0,5 %, la privacidad de archivos SHA-256, los plazos de revisión, las disputas y los contratos en Stellar Testnet. ¿Sobre cuál de esos temas te gustaría saber más?"
         : "I can answer questions about how Aegis works, the proposed 0.5% fee, SHA-256 file privacy, review deadlines, disputes, and our Stellar Testnet contracts. Which topic would you like to ask about?",
@@ -668,7 +676,7 @@ export default function AegisGuideBot() {
   const roleDef = user ? ROLE_DEFINITIONS[user.role] : null;
   const activeMood: LumaMood = isThinking
     ? "thinking"
-    : spotlightActive && currentSpotStep
+    : canGuideHere && spotlightActive && currentSpotStep
     ? currentSpotStep.mood
     : guideOpen && mood === "idle"
     ? "wave"
@@ -677,9 +685,9 @@ export default function AegisGuideBot() {
   return (
     <>
       {/* ====================================================================
-          SEÑALADOR VISUAL EN VIVO SOBRE PASOS Y RESÚMENES (SOLO LOGUEADOS)
+          SEÑALADOR VISUAL EN VIVO SOBRE PASOS Y RESÚMENES (SOLO INTERIORES LOGUEADOS)
           ==================================================================== */}
-      {isLoggedIn && spotlightActive && currentSpotStep && spotRect && spotlightCardLayout && (
+      {canGuideHere && spotlightActive && currentSpotStep && spotRect && spotlightCardLayout && (
         <>
           <div
             className="luma-spotlight-ring no-print"
@@ -857,7 +865,7 @@ export default function AegisGuideBot() {
           ==================================================================== */}
       <div className="luma-dock no-print">
         <AnimatePresence>
-          {showNudge && !guideOpen && !spotlightActive && isLoggedIn && (
+          {showNudge && !guideOpen && !spotlightActive && canGuideHere && (
             <motion.div
               initial={{ opacity: 0, y: 10, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -914,7 +922,7 @@ export default function AegisGuideBot() {
           type="button"
           onClick={() => {
             dismissNudge();
-            if (spotlightActive) {
+            if (canGuideHere && spotlightActive) {
               setSpotlightActive(false);
             }
             setGuideOpen(!guideOpen);
@@ -922,7 +930,7 @@ export default function AegisGuideBot() {
           }}
           aria-expanded={guideOpen}
           aria-label={
-            isLoggedIn
+            canGuideHere
               ? es
                 ? "Abrir Luma, guía paso a paso y preguntas"
                 : "Open Luma, step-by-step guide and Q&A"
@@ -937,7 +945,7 @@ export default function AegisGuideBot() {
             <span className="luma-launcher-badge">
               <span className="luma-launcher-dot" aria-hidden="true" />
               <span>
-                {isLoggedIn
+                {canGuideHere
                   ? spotlightActive
                     ? effectiveSpotlightMode === "summaries"
                       ? es
@@ -955,7 +963,7 @@ export default function AegisGuideBot() {
               </span>
             </span>
             <span className="luma-launcher-sub text-sm font-bold text-vault-text">
-              {isLoggedIn
+              {canGuideHere
                 ? es
                   ? "¿Te guío aquí?"
                   : "Guide me here"
@@ -989,7 +997,7 @@ export default function AegisGuideBot() {
                   <div className="flex items-center gap-1.5 text-sm font-bold text-vault-text">
                     <span>Luma</span>
                     <span className="rounded bg-vault-primary px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-vault-on-primary">
-                      {isLoggedIn
+                      {canGuideHere
                         ? es
                           ? "Guía activa"
                           : "Live guide"
@@ -999,7 +1007,7 @@ export default function AegisGuideBot() {
                     </span>
                   </div>
                   <p className="text-[11px] text-vault-muted">
-                    {isLoggedIn && roleDef
+                    {canGuideHere && roleDef
                       ? `${es ? roleDef.shortEs : roleDef.shortEn} · ${screenTitle}`
                       : es
                       ? "Robot de ayuda Aegis · Respuestas claras"
@@ -1021,8 +1029,8 @@ export default function AegisGuideBot() {
               </button>
             </div>
 
-            {/* Selector de pestañas SOLO para usuarios logueados */}
-            {isLoggedIn && (
+            {/* Selector de pestañas SOLO en pantallas interiores con sesión iniciada (en la portada solo preguntas) */}
+            {canGuideHere && (
               <div className="grid grid-cols-2 border-b border-vault-border bg-vault-surface p-1 text-xs font-bold">
                 <button
                   type="button"
@@ -1058,9 +1066,9 @@ export default function AegisGuideBot() {
             )}
 
             {/* ==============================================================
-                PESTAÑA 1 (SOLO LOGUEADOS): GUÍA COMPLETA + EXPLICAR RESÚMENES
+                PESTAÑA 1 (SOLO INTERIORES CON SESIÓN): GUÍA COMPLETA + RESÚMENES
                 ============================================================== */}
-            {isLoggedIn && activeTab === "steps" ? (
+            {canGuideHere && activeTab === "steps" ? (
               <div className="flex-1 space-y-3 overflow-y-auto p-4 text-xs">
                 <div className="rounded border-l-2 border-vault-primary bg-vault-elevated p-3">
                   <div className="font-bold text-vault-text">{screenTitle}</div>
