@@ -15,10 +15,10 @@ import {
   ArrowUp,
   ArrowDown,
 } from "lucide-react";
-import {
-  useMockVaults,
-  type RolePerspective,
-} from "@/context/MockVaultContext";
+import AuthGuard from "@/components/auth/AuthGuard";
+import { useAuth } from "@/context/AuthContext";
+import { ROLE_DEFINITIONS } from "@/lib/auth";
+import { useMockVaults } from "@/context/MockVaultContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { VaultButton } from "@/components/ui/Primitives";
 import VaultRing from "@/components/VaultRing";
@@ -36,15 +36,18 @@ const COLORS = ["var(--vault-primary)", "var(--vault-cyan)", "var(--vault-amber)
 /**
  * Pantalla 4: CREAR BÓVEDA (Wizard de 4 pasos con barra de progreso + animación de cierre de cerradura)
  */
-export default function CreateVaultWizardPage() {
+function CreateVaultWizardContent() {
   const router = useRouter();
-  const { createVault, roleView } = useMockVaults();
+  const { user } = useAuth();
+  const { createVault } = useMockVaults();
   const { lang, t } = useLanguage();
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
 
-  // Step 1: Partes (Aligned with Slide 9: 500 USDC, 2 deliveries, Peruvian designer + client)
-  const [role, setRole] = useState<RolePerspective>(roleView);
+  // Role is locked to authenticated user role (Client deposits funds; Freelancer sends proposal)
+  const role: "client" | "freelancer" =
+    user?.role === "client" ? "client" : "freelancer";
+  const roleDef = ROLE_DEFINITIONS[role];
   const [title, setTitle] = useState(
     "Identidad Visual y App Web — Estudio Lima"
   );
@@ -197,23 +200,26 @@ export default function CreateVaultWizardPage() {
               : "Choose whether you are paying or getting paid, and invite the other person by email."}
           </p>
 
-          <div className="mt-6 grid grid-cols-2 gap-3">
-            {(["client", "freelancer"] as const).map((r) => (
-              <button
-                key={r}
-                type="button"
-                onClick={() => setRole(r)}
-                className={`min-h-[54px] rounded-2xl border p-3.5 text-left text-sm font-bold transition ${
-                  role === r
-                    ? "border-vault-text bg-vault-elevated text-vault-text"
-                    : "border-vault-border bg-vault-elevated/40 text-vault-muted"
-                }`}
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-vault-border bg-vault-elevated/60 px-4 py-3 text-xs">
+            <div className="flex items-center gap-2">
+              <span className="text-vault-muted">
+                {lang === "es" ? "Creando como:" : "Creating as:"}
+              </span>
+              <span
+                className={`rounded-full border px-2.5 py-0.5 font-semibold ${roleDef.badgeClasses}`}
               >
-                {r === "client"
-                  ? t.common.clientRole
-                  : t.common.freelancerRole}
-              </button>
-            ))}
+                {lang === "es" ? roleDef.labelEs : roleDef.labelEn}
+              </span>
+            </div>
+            <span className="text-vault-muted">
+              {role === "client"
+                ? lang === "es"
+                  ? "Depositarás los fondos en la bóveda"
+                  : "You will deposit funds into the vault"
+                : lang === "es"
+                ? "Generarás una propuesta para que tu cliente la fondee"
+                : "You will generate a proposal for your client to fund"}
+            </span>
           </div>
 
           <div className="mt-5 space-y-4">
@@ -879,5 +885,13 @@ export default function CreateVaultWizardPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function CreateVaultWizardPage() {
+  return (
+    <AuthGuard allowedRoles={["client", "freelancer"]}>
+      <CreateVaultWizardContent />
+    </AuthGuard>
   );
 }

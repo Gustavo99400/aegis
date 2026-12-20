@@ -10,6 +10,7 @@ import {
   Scale,
   ExternalLink,
 } from "lucide-react";
+import AuthGuard from "@/components/auth/AuthGuard";
 import {
   useMockVaults,
   type TransactionReceipt,
@@ -22,7 +23,7 @@ import { IconReceiptCheck } from "@/components/brand/AegisIcons";
  * Pantalla 11: HISTORIAL Y RECIBOS
  * Tabla con filtros, exportar CSV real, detalle de cada transacción con hash y enlace simulado al explorador.
  */
-export default function HistoryPage() {
+function HistoryContent() {
   const { transactions, setCelebrationReceipt, pushToast } = useMockVaults();
   const { lang } = useLanguage();
 
@@ -295,5 +296,13 @@ export default function HistoryPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function HistoryPage() {
+  return (
+    <AuthGuard>
+      <HistoryContent />
+    </AuthGuard>
   );
 }

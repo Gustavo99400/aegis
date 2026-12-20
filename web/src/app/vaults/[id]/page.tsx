@@ -13,9 +13,13 @@ import {
   ShieldCheck,
   Clock,
   Lock,
+  Repeat,
 } from "lucide-react";
+import AuthGuard from "@/components/auth/AuthGuard";
+import { useAuth } from "@/context/AuthContext";
 import { useMockVaults } from "@/context/MockVaultContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { ROLE_DEFINITIONS, type UserRole } from "@/lib/auth";
 import {
   formatReflectorLocalEquivalent,
   isReflectorLiveFeed,
@@ -39,14 +43,13 @@ type DetailTab = "milestones" | "proofs" | "activity" | "rules" | "blockchain";
  * Panel lateral "Qué sigue" con acción única según rol (Freelancer vs Cliente).
  * 5 Pestañas: Hitos · Pruebas · Actividad · Reglas · Ver en blockchain.
  */
-export default function VaultDetailPage() {
+function VaultDetailContent() {
   const params = useParams();
-  const vaultId = String(params?.id || "VLT-204");
+  const vaultId = String(params?.id || "VLT-500");
 
+  const { user } = useAuth();
   const {
     vaults,
-    roleView,
-    setRoleView,
     preferredFiat,
     setAnchorModalTarget,
     setDisputeModalTarget,
@@ -55,7 +58,10 @@ export default function VaultDetailPage() {
   } = useMockVaults();
   const { lang, t } = useLanguage();
 
+  const activeRole: UserRole = user?.role || "freelancer";
+  const roleDef = ROLE_DEFINITIONS[activeRole];
   const [tab, setTab] = useState<DetailTab>("milestones");
+  const [arbiterSplitPct, setArbiterSplitPct] = useState<number>(75);
 
   const vault = vaults.find((v) => v.id === vaultId) || vaults[0];
 
@@ -94,29 +100,19 @@ export default function VaultDetailPage() {
           </span>
         </Link>
 
-        <div className="flex rounded-2xl border border-vault-border bg-vault-elevated p-1 text-xs">
-          <button
-            type="button"
-            onClick={() => setRoleView("freelancer")}
-            className={`min-h-[38px] rounded-xl px-3.5 font-semibold transition ${
-              roleView === "freelancer"
-                ? "bg-vault-text text-vault-bg"
-                : "text-vault-muted hover:text-vault-text"
-            }`}
+        <div className="flex flex-wrap items-center gap-2.5 text-xs">
+          <span
+            className={`inline-flex items-center rounded-full border px-3 py-1 font-semibold ${roleDef.badgeClasses}`}
           >
-            {t.common.freelancerRole}
-          </button>
-          <button
-            type="button"
-            onClick={() => setRoleView("client")}
-            className={`min-h-[38px] rounded-xl px-3.5 font-semibold transition ${
-              roleView === "client"
-                ? "bg-vault-text text-vault-bg"
-                : "text-vault-muted hover:text-vault-text"
-            }`}
+            {lang === "es" ? roleDef.labelEs : roleDef.labelEn}
+          </span>
+          <Link
+            href={`/login?next=${encodeURIComponent(`/vaults/${vault.id}`)}`}
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-vault-border bg-vault-surface px-3 font-semibold text-vault-muted transition hover:text-vault-text"
           >
-            {t.common.clientRole}
-          </button>
+            <Repeat className="h-3.5 w-3.5" />
+            <span>{lang === "es" ? "Cambiar cuenta" : "Switch account"}</span>
+          </Link>
         </div>
       </div>
 
@@ -288,19 +284,28 @@ export default function VaultDetailPage() {
                   {ms.state === "in_review" && ms.reviewDeadlineIso && (
                     <div className="mt-4">
                       <AutoReleaseCountdown
-                        variant={roleView}
+                        variant={activeRole === "client" ? "client" : "freelancer"}
                         amountUsdc={ms.amountUsdc}
                         currency={vault.currency}
                         deadlineIso={ms.reviewDeadlineIso}
-                        onApprove={() => releaseMilestone(vault.id, ms.id)}
-                        onDispute={() =>
-                          setDisputeModalTarget({
-                            vaultId: vault.id,
-                            milestoneId: ms.id,
-                          })
+                        onApprove={
+                          activeRole === "client"
+                            ? () => releaseMilestone(vault.id, ms.id)
+                            : undefined
                         }
-                        onSimulateAutoTrigger={() =>
-                          releaseMilestone(vault.id, ms.id, true)
+                        onDispute={
+                          activeRole === "client"
+                            ? () =>
+                                setDisputeModalTarget({
+                                  vaultId: vault.id,
+                                  milestoneId: ms.id,
+                                })
+                            : undefined
+                        }
+                        onSimulateAutoTrigger={
+                          activeRole === "freelancer"
+                            ? () => releaseMilestone(vault.id, ms.id, true)
+                            : undefined
                         }
                       />
                     </div>
@@ -360,7 +365,7 @@ export default function VaultDetailPage() {
 
                   {/* Action Triggers for Pending/In Progress Milestones */}
                   {(ms.state === "in_progress" || ms.state === "in_vault") &&
-                    roleView === "freelancer" && (
+                    activeRole === "freelancer" && (
                       <div className="mt-4 pt-1">
                         <VaultButton
                           variant="secondary"
@@ -612,35 +617,95 @@ export default function VaultDetailPage() {
           </div>
 
           {disputedMs ? (
+            activeRole === "arbiter" ? (
+              <div className="mt-4 space-y-3">
+                <h2 className="font-display text-lg font-extrabold text-vault-text">
+                  {lang === "es"
+                    ? `Resolución arbitral · Entrega ${disputedMs.number}`
+                    : `Arbiter ruling · Delivery ${disputedMs.number}`}
+                </h2>
+                <p className="text-xs leading-relaxed text-vault-muted">
+                  {lang === "es"
+                    ? "Como Árbitro Neutral, defines el reparto final en puntos base (resolve_dispute)."
+                    : "As Neutral Arbiter, you set the final basis-point split (resolve_dispute)."}
+                </p>
+                <div className="rounded-xl border border-vault-border bg-vault-bg p-3 text-xs">
+                  <div className="flex justify-between font-mono font-semibold">
+                    <span>Profesional: {arbiterSplitPct}%</span>
+                    <span>Cliente: {100 - arbiterSplitPct}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={arbiterSplitPct}
+                    onChange={(e) => setArbiterSplitPct(Number(e.target.value))}
+                    className="vault-slider mt-2.5 w-full"
+                  />
+                </div>
+                <VaultButton
+                  variant="primary"
+                  className="w-full"
+                  onClick={() =>
+                    resolveDispute(vault.id, disputedMs.id, arbiterSplitPct)
+                  }
+                  icon={<Scale className="h-4 w-4" strokeWidth={1.75} />}
+                >
+                  {lang === "es"
+                    ? `Dictar fallo (${arbiterSplitPct}% / ${100 - arbiterSplitPct}%)`
+                    : `Issue ruling (${arbiterSplitPct}% / ${100 - arbiterSplitPct}%)`}
+                </VaultButton>
+              </div>
+            ) : (
+              <div className="mt-4">
+                <h2 className="font-display text-lg font-extrabold text-vault-text">
+                  {lang === "es"
+                    ? `Resolver acuerdo en Entrega ${disputedMs.number}`
+                    : `Resolve split on Delivery ${disputedMs.number}`}
+                </h2>
+                <p className="mt-1.5 text-xs leading-relaxed text-vault-muted">
+                  {lang === "es"
+                    ? "El dinero permanece resguardado en la bóveda mientras ambas partes confirman el reparto o interviene el árbitro neutral."
+                    : "Funds remain safeguarded in the vault while both parties confirm the split or the neutral arbiter rules."}
+                </p>
+                <VaultButton
+                  variant="success"
+                  className="mt-5 w-full"
+                  onClick={() =>
+                    resolveDispute(
+                      vault.id,
+                      disputedMs.id,
+                      disputedMs.dispute?.proposedFreelancerPct || 75
+                    )
+                  }
+                >
+                  {lang === "es"
+                    ? "Confirmar acuerdo y liquidar"
+                    : "Confirm split & settle"}
+                </VaultButton>
+              </div>
+            )
+          ) : activeRole === "arbiter" ? (
             <div className="mt-4">
               <h2 className="font-display text-lg font-extrabold text-vault-text">
                 {lang === "es"
-                  ? `Resolver acuerdo en Hito ${disputedMs.number}`
-                  : `Resolve split on Milestone ${disputedMs.number}`}
+                  ? "Supervisión neutral (sin disputa)"
+                  : "Neutral supervision (no dispute)"}
               </h2>
               <p className="mt-1.5 text-xs leading-relaxed text-vault-muted">
                 {lang === "es"
-                  ? "El dinero permanece resguardado en la bóveda mientras ambas partes confirman el porcentaje de reparto."
-                  : "Funds remain safeguarded in the vault while both parties confirm the fair split percentage."}
+                  ? "El árbitro solo puede firmar transacciones sobre hitos en disputa. Puedes revisar las pruebas y el certificado digital en modo lectura."
+                  : "The arbiter can only sign transactions on disputed milestones. You may inspect proofs and the digital certificate in read-only mode."}
               </p>
-              <VaultButton
-                variant="success"
-                className="mt-5 w-full"
-                onClick={() =>
-                  resolveDispute(
-                    vault.id,
-                    disputedMs.id,
-                    disputedMs.dispute?.proposedFreelancerPct || 75
-                  )
-                }
-              >
-                {lang === "es"
-                  ? "Confirmar acuerdo y liquidar"
-                  : "Confirm split & settle"}
-              </VaultButton>
+              <Link href="/arbiter" className="mt-5 block">
+                <VaultButton variant="secondary" className="w-full">
+                  {lang === "es" ? "Volver a Mesa Arbitral" : "Back to Arbiter Desk"}
+                </VaultButton>
+              </Link>
             </div>
           ) : reviewMs ? (
-            roleView === "client" ? (
+            activeRole === "client" ? (
               <div className="mt-4">
                 <h2 className="font-display text-lg font-extrabold text-vault-text">
                   {lang === "es"
@@ -714,7 +779,7 @@ export default function VaultDetailPage() {
               </div>
             )
           ) : actionableWorkMs ? (
-            roleView === "freelancer" ? (
+            activeRole === "freelancer" ? (
               <div className="mt-4">
                 <h2 className="font-display text-lg font-extrabold text-vault-text">
                   {lang === "es"
@@ -782,5 +847,13 @@ export default function VaultDetailPage() {
         </aside>
       </div>
     </div>
+  );
+}
+
+export default function VaultDetailPage() {
+  return (
+    <AuthGuard>
+      <VaultDetailContent />
+    </AuthGuard>
   );
 }

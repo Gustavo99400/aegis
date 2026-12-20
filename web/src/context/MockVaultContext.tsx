@@ -1,7 +1,9 @@
 "use client";
 
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useContext, useEffect, useState } from "react";
 import type { RingSegmentState } from "@/components/VaultRing";
+import { useAuth } from "@/context/AuthContext";
+import type { UserRole } from "@/lib/auth";
 
 export type WalletProviderName =
   | "Passkey"
@@ -9,7 +11,7 @@ export type WalletProviderName =
   | "xBull"
   | "LOBSTR"
   | "Albedo";
-export type RolePerspective = "freelancer" | "client";
+export type RolePerspective = UserRole;
 
 export interface AnchoredProof {
   id: string;
@@ -725,6 +727,7 @@ function randomHex(len: number): string {
 }
 
 export function MockVaultProvider({ children }: { children: React.ReactNode }) {
+  const { user, isAuthenticated, logout } = useAuth();
   const [roleView, setRoleView] = useState<RolePerspective>("freelancer");
   const [wallet, setWallet] = useState<{
     connected: boolean;
@@ -732,11 +735,28 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
     address: string;
     displayName: string;
   }>({
-    connected: true,
-    provider: "Freighter",
-    address: "GA3ABELLUCIANOARAGONALVAROFREELANCERSTELLARVAULT883B",
-    displayName: "Abel Luciano Aragon",
+    connected: false,
+    provider: null,
+    address: "GA3XIRHLP3ZYZGICZOLQUCXZAFYVPUP7K5WKY3FEN6KJUIPHREKEX6LE",
+    displayName: "Invitado",
   });
+
+  // Keep vault role & wallet synchronized with the authenticated session user
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      setRoleView(user.role);
+      setWallet({
+        connected: true,
+        provider:
+          (user.walletProvider as WalletProviderName) ||
+          (user.authMethod === "passkey" ? "Passkey" : "Freighter"),
+        address: user.stellarAddress,
+        displayName: user.name,
+      });
+    } else {
+      setWallet((prev) => ({ ...prev, connected: false, provider: null }));
+    }
+  }, [isAuthenticated, user]);
   const [isOfflineSimulated, setIsOfflineSimulated] = useState(false);
   // Default local reference currency (BRL is live on Reflector Testnet SEP-0040)
   const [preferredFiat, setPreferredFiat] = useState<
@@ -832,6 +852,7 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
 
   const disconnectSimulatedWallet = () => {
     setWallet((prev) => ({ ...prev, connected: false, provider: null }));
+    void logout();
     pushToast("Sesión cerrada correctamente", "info");
   };
 
@@ -863,10 +884,12 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
       contractAddress,
       client: isCreatorClient
         ? {
-            name: "Gustavo Alexander Flores",
-            org: "NorthBridge FinTech",
-            address: "GB7GUSTAVOFLORESVERANORTHBRIDGECLIENTSTELLARVAULT772A",
-            email: "gustavo@northbridge.io",
+            name: user?.name || "Gustavo Alexander Flores",
+            org: user?.org || "NorthBridge FinTech",
+            address:
+              user?.stellarAddress ||
+              "GAHVK25KAU6RBVCGAV7QCDPKOYTQFXONVR65YVJGZBKG4Y3NFCYQIHQP",
+            email: user?.email || "gustavo@northbridge.io",
           }
         : {
             name: payload.counterpartyName || "Cliente Internacional",
@@ -876,10 +899,12 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
           },
       freelancer: !isCreatorClient
         ? {
-            name: "Abel Luciano Aragon",
-            org: "Estudio Aegis Digital",
-            address: "GA3ABELLUCIANOARAGONALVAROFREELANCERSTELLARVAULT883B",
-            email: "abel@aegis.studio",
+            name: user?.name || "Camila Paredes",
+            org: user?.org || "Estudio Lima Diseño",
+            address:
+              user?.stellarAddress ||
+              "GA3XIRHLP3ZYZGICZOLQUCXZAFYVPUP7K5WKY3FEN6KJUIPHREKEX6LE",
+            email: user?.email || "camila@estudiolima.pe",
           }
         : {
             name: payload.counterpartyName || "Talento Global",
@@ -1207,7 +1232,10 @@ export function MockVaultProvider({ children }: { children: React.ReactNode }) {
               timestamp: nowIso,
               titleEs: `Disputa resuelta (${freelancerPct}% freelancer / ${100 - freelancerPct}% reembolso sin comisión)`,
               titleEn: `Dispute settled (${freelancerPct}% freelancer / ${100 - freelancerPct}% zero-fee client refund)`,
-              actor: "Acuerdo Mutuo en Soroban",
+              actor:
+                roleView === "arbiter"
+                  ? `${user?.name || "Daniel Casas"} (Árbitro Neutral)`
+                  : "Acuerdo Mutuo en Soroban",
               txHash,
               ledger,
             },

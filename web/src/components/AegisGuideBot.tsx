@@ -115,7 +115,7 @@ export default function AegisGuideBot() {
   // Helper actions that drive the user straight to each step
   const goConnectAccount = () => {
     setGuideOpen(false);
-    setWalletModalOpen(true);
+    router.push("/login");
   };
 
   const goCreateAgreement = () => {
