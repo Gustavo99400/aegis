@@ -47,7 +47,9 @@
   - Arquitectura técnica y uso de Soroban.
   - Contract ID en Testnet y enlaces directos a transacciones de prueba.
   - Instrucciones paso a paso para compilar, probar y ejecutar localmente.
-- [ ] **Video Demo / Pitch (2 a 5 minutos)** mostrando el problema, flujo real de la app funcionando en Testnet y explicación breve del contrato Soroban.
+- [ ] **README — ¿Se puede probar?** con la oración de valor en la primera línea, importancia en los dos primeros párrafos y acceso temprano a qué hace, red, sandbox, video y contrato. Ver [README](../README.md).
+- [ ] **Pitch deck — ¿Por qué importa?** Ocho láminas, una idea por lámina y lectura de menos de 3 minutos: nombre/oración, problema/persona/número, público, solución, Stellar, validación, equipo y próximo paso. Ver [deck y notas](PITCH-DECK.md).
+- [ ] **Video demo — ¿Se ve funcionar?** De 2 a 4 minutos, objetivo 2:45; app antes del segundo 10 y oración de valor antes del segundo 30. Mostrar problema/público, flujo completo, Stellar y siguiente paso. Acceso con cuentas demo. Separar la simulación local de la evidencia histórica de Testnet. Ver [guion](VIDEO-DEMO.md).
 - [ ] **Envío final en Stellar Passport** antes del cierre del **20 de diciembre de 2026**.
 
 ---

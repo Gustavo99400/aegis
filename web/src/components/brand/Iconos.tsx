@@ -4,13 +4,28 @@ import React from "react";
  * Iconos propios de Aegis, dibujados con las piezas del logo: dos trazos y una moneda.
  * Los trazos usan --trazo y el dinero --dinero (Grana si no se define), así que
  * cambian solos en oscuro y sobre Grana (donde --trazo y --dinero son blancos).
- * Son decorativos: el texto va siempre al lado. Con `titulo` se leen en voz alta.
+ * Son decorativos: el texto va al lado o el botón aporta el nombre accesible.
+ * Con `titulo` se leen en voz alta.
  */
 const TRAZO = "var(--trazo)";
 const DINERO = "var(--dinero, var(--grana))";
 const linea = { fill: "none", stroke: TRAZO, strokeWidth: 5 } as const;
 
 const PIEZAS = {
+  sol: (
+    <>
+      <circle {...linea} cx="24" cy="24" r="9" />
+      <path {...linea} d="M24 2V8M24 40V46M2 24H8M40 24H46M8.5 8.5L13 13M35 35L39.5 39.5M8.5 39.5L13 35M35 13L39.5 8.5" />
+    </>
+  ),
+  luna: <path {...linea} d="M28 4A20 20 0 1 0 44 30A19 19 0 0 1 28 4Z" />,
+  idioma: (
+    <>
+      <path {...linea} strokeWidth="3.5" d="M3 34L12 9L21 34M6.5 25H17.5M25 15H45M35 8V15M29 15C29 28 36 36 45 40M41 15C41 27 33 36 25 40" />
+    </>
+  ),
+  despliega: <path {...linea} d="M10 18L24 32L38 18" />,
+  avanza: <path {...linea} d="M17 10L31 24L17 38" />,
   /** Aprobar: el visto bueno suelta la moneda. */
   aprueba: (
     <>

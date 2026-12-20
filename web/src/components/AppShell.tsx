@@ -11,6 +11,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useMockVaults } from "@/context/MockVaultContext";
 import { ROLE_DEFINITIONS } from "@/lib/auth";
 import AegisLogo from "@/components/brand/AegisLogo";
+import { Icono } from "@/components/brand/Iconos";
 import WalletModal from "@/components/modals/WalletModal";
 import AnchorProofModal from "@/components/modals/AnchorProofModal";
 import DisputeModal from "@/components/modals/DisputeModal";
@@ -161,6 +162,28 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 {label}
               </Link>
             ))}
+          </nav>
+
+          <div className="ajustes">
+            <button
+              type="button"
+              className="tema"
+              lang={es ? "en" : "es"}
+              aria-label={es ? "EN, switch to English" : "ES, cambiar a español"}
+              title={es ? "Switch to English" : "Cambiar a español"}
+              onClick={() => setLang(es ? "en" : "es")}
+            >
+              <Icono nombre="idioma" size={22} />
+            </button>
+            <button
+              type="button"
+              className="tema"
+              onClick={toggleTheme}
+              aria-label={theme === "dark" ? (es ? "Usar tema claro" : "Use light theme") : (es ? "Usar tema oscuro" : "Use dark theme")}
+              title={theme === "dark" ? (es ? "Usar tema claro" : "Use light theme") : (es ? "Usar tema oscuro" : "Use dark theme")}
+            >
+              <Icono nombre={theme === "dark" ? "sol" : "luna"} size={22} />
+            </button>
             {user && roleDef && (
               <div
                 ref={menuRef}
@@ -173,38 +196,32 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               >
                 <button
                   type="button"
-                  className="cuenta-btn"
-                  aria-label={
-                    es
-                      ? `Cuenta (${user.name})`
-                      : `Account (${user.name})`
-                  }
-                  title={`${user.name} · ${
-                    es ? roleDef.shortEs : roleDef.shortEn
-                  }`}
+                  className="tema perfil"
+                  aria-label={es ? `Cuenta de ${user.name}` : `${user.name}'s account`}
+                  title={`${user.name} · ${es ? roleDef.shortEs : roleDef.shortEn}`}
+                  aria-controls="menu-cuenta"
                   aria-expanded={accountMenuOpen}
                   onClick={() => setAccountMenuOpen((o) => !o)}
                 >
                   <svg
-                    width={26}
-                    height={26}
+                    width={22}
+                    height={22}
                     viewBox="0 0 32 32"
                     fill="none"
                     aria-hidden="true"
                   >
-                    {/* Cabeza geométrica estilo La Pinza */}
                     <circle cx="16" cy="7.2" r="4.1" fill="var(--trazo)" />
-                    {/* Tronco con la forma de la A de Aegis */}
                     <path
                       d="M12.4 13.4H15.3L10 28.5H6.8ZM16.7 13.4H19.6L25.2 28.5H22Z"
                       fill="var(--trazo)"
                     />
-                    {/* Moneda Grana sostenida dentro de la A */}
                     <circle cx="16" cy="23.6" r="3.4" fill="var(--grana)" />
                   </svg>
+                  <span className="perfil-nombre">{user.name.split(" ")[0]}</span>
+                  <Icono nombre="despliega" size={14} />
                 </button>
                 {accountMenuOpen && (
-                  <div className="vault-overlay absolute right-0 top-full z-50 mt-2 w-72 max-w-[calc(100vw-40px)] rounded border-2 border-trazo bg-vault-bg p-4">
+                  <div id="menu-cuenta" className="vault-overlay absolute right-0 top-full z-50 mt-2 w-72 max-w-[calc(100vw-40px)] rounded border border-trazo bg-vault-bg p-4">
                     <p className="break-words font-bold">{user.name}</p>
                     <p className="break-words text-vault-muted">{user.email}</p>
                     <p className="mt-1">{es ? roleDef.labelEs : roleDef.labelEn}</p>
@@ -226,23 +243,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 )}
               </div>
             )}
-          </nav>
-
-          <div className="ajustes">
-            <button
-              type="button"
-              className="tema"
-              lang={es ? "en" : "es"}
-              aria-label={es ? "EN, switch to English" : "ES, cambiar a español"}
-              onClick={() => setLang(es ? "en" : "es")}
-            >
-              {es ? "EN" : "ES"}
-            </button>
-            <button type="button" className="tema" onClick={toggleTheme}>
-              {theme === "dark"
-                ? es ? "Modo claro" : "Light mode"
-                : es ? "Modo oscuro" : "Dark mode"}
-            </button>
           </div>
         </div>
       </header>

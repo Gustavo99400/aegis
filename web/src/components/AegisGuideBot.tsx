@@ -861,9 +861,13 @@ export default function AegisGuideBot() {
       )}
 
       {/* ====================================================================
-          LANZADOR FLOTANTE DE LUMA (EN TODA LA WEB · ESQUINA INFERIOR IZQUIERDA)
+          LANZADOR FLOTANTE DE LUMA (EN TODA LA WEB · ESQUINA INFERIOR IZQUIERDA,
+          O DERECHA EN /dashboard PARA NO TAPAR EL ÍNDICE LATERAL LILA)
           ==================================================================== */}
-      <div className="luma-dock no-print">
+      <div
+        className="luma-dock no-print"
+        data-side={pathname === "/dashboard" ? "right" : "left"}
+      >
         <AnimatePresence>
           {showNudge && !guideOpen && !spotlightActive && canGuideHere && (
             <motion.div
@@ -988,6 +992,7 @@ export default function AegisGuideBot() {
             role="dialog"
             aria-label={es ? "Asistente Luma de Aegis" : "Aegis Luma assistant"}
             className="luma-panel no-print"
+            data-side={pathname === "/dashboard" ? "right" : "left"}
           >
             {/* Cabecera del panel con Luma animado */}
             <div className="flex items-center justify-between gap-2 border-b border-vault-border bg-vault-elevated px-4 py-3">

@@ -173,6 +173,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+.luma-dock[data-side="right"] {
+  left: auto;
+  right: clamp(14px, 2.6vw, 28px);
+  align-items: flex-end;
+}
+
 .luma-nudge {
   max-width: min(300px, calc(100vw - 28px));
   border: 2px solid var(--tinta);
@@ -251,6 +257,11 @@
   color: var(--tinta);
   box-shadow: var(--vault-shadow-overlay);
   font-family: var(--font-chivo), Arial, sans-serif;
+}
+
+.luma-panel[data-side="right"] {
+  left: auto;
+  right: clamp(12px, 2.6vw, 28px);
 }
 
 /* --- Señalador visual sobre campos reales del DOM (solo usuarios logueados) --- */
@@ -384,6 +395,10 @@
     left: 12px;
     bottom: calc(12px + var(--footer-lift, 0px));
   }
+  .luma-dock[data-side="right"] {
+    left: auto;
+    right: 12px;
+  }
   .luma-launcher {
     min-height: 46px;
     padding: 4px 10px 4px 6px;
@@ -396,6 +411,10 @@
     left: 12px;
     bottom: calc(66px + var(--footer-lift, 0px));
     max-height: calc(100svh - 84px - var(--footer-lift, 0px));
+  }
+  .luma-panel[data-side="right"] {
+    left: auto;
+    right: 12px;
   }
 }
 

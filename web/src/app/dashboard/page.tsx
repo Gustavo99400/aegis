@@ -31,10 +31,10 @@ function DashboardContent() {
     if (value && value !== "all") next.set(key, value); else next.delete(key);
     router.replace(`${pathname}${next.size ? "?" + next : ""}`, { scroll: false });
   }
+  const matchesState = (v: VaultRecord, selected: string) => selected === "all" || (selected === "active" ? state(v) !== "released" : state(v) === selected);
   const filtered = vaults.filter(v => {
-    const s = state(v), q = query.trim().toLowerCase();
-    const matches = [v.title, v.id, v.client.name, v.freelancer.name].some(x => x.toLowerCase().includes(q));
-    return matches && (filter === "all" || (filter === "active" ? s !== "released" : s === filter));
+    const q = query.trim().toLowerCase();
+    return matchesState(v, filter) && [v.title, v.id, v.client.name, v.freelancer.name].some(x => x.toLowerCase().includes(q));
   });
   const usdc = vaults.filter(v => v.currency === "USDC");
   const protectedAmount = usdc.reduce((n, v) => n + Math.max(0, v.totalUsdc - v.releasedUsdc - (v.refundedUsdc ?? 0)), 0);
@@ -42,26 +42,59 @@ function DashboardContent() {
   const reviews = vaults.flatMap(v => v.milestones.filter(m => m.state === "in_review").map(m => ({ v, m })))
     .sort((a, b) => Date.parse(a.m.reviewDeadlineIso || "") - Date.parse(b.m.reviewDeadlineIso || ""));
   const next = reviews[0];
+  const priority = { disputed: 0, in_review: 1, in_progress: 2, released: 3 };
+  const ordered = [...filtered].sort((a, b) => priority[state(a)] - priority[state(b)]);
   const filters = [["all", "Todos", "All"], ["active", "Activos", "Active"], ["in_review", "Por revisar", "To review"], ["disputed", "En disputa", "Disputed"], ["released", "Pagados", "Paid"]];
-  return <div className="producto p-page">
-    <header className="p-head"><div><h1>{es ? "Tus acuerdos" : "Your agreements"}</h1><p>{user?.role === "arbiter" ? (es ? "Consulta los acuerdos y resuelve desde la mesa arbitral." : "Review agreements and settle from the arbitration desk.") : (es ? "Entregas, revisiones y pagos, en un solo lugar." : "Deliveries, reviews and payments, together.")}</p></div>
-      <Link className="p-button" href={user?.role === "arbiter" ? "/arbiter" : "/vaults/new"}><Icono nombre={user?.role === "arbiter" ? "reparto" : "hitos"} />{user?.role === "arbiter" ? (es ? "Mesa arbitral" : "Arbitration desk") : (es ? "Crear acuerdo" : "Create agreement")}</Link>
+
+  return <div className="producto p-page acuerdos a-board">
+    <header className="p-head a-board-head">
+      <div><h1>{es ? "Tus acuerdos" : "Your agreements"}</h1><p>{es ? "Cada entrega tiene su lugar." : "Every delivery has its place."}</p></div>
+      <Link className="p-button" href={user?.role === "arbiter" ? "/arbiter" : "/vaults/new"}>
+        <Icono nombre={user?.role === "arbiter" ? "reparto" : "hitos"} />
+        {user?.role === "arbiter" ? (es ? "Mesa arbitral" : "Arbitration desk") : (es ? "Crear acuerdo" : "Create agreement")}
+      </Link>
     </header>
-    <div className="p-layout"><section aria-label={es ? "Lista de acuerdos" : "Agreement list"}>
-      <dl className="p-summary"><div><dt>{es ? "En medio, en USDC" : "Held, in USDC"}</dt><dd>{formatMoney(protectedAmount, "USDC", lang)}</dd></div><div><dt>{es ? "Pagado, en USDC" : "Paid, in USDC"}</dt><dd>{formatMoney(released, "USDC", lang)}</dd></div><div><dt>{es ? "Entregas en revisión" : "Deliveries under review"}</dt><dd>{reviews.length}</dd></div></dl>
-      <div className="p-toolbar"><label>{es ? "Buscar acuerdo o persona" : "Search agreement or person"}<input type="search" value={query} onChange={e => change("q", e.target.value)} placeholder={es ? "Nombre, persona o número" : "Name, person or ID"} /></label></div>
-      <div className="p-filters" aria-label={es ? "Filtrar acuerdos" : "Filter agreements"}>{filters.map(([id, a, b]) => <button key={id} type="button" aria-pressed={filter === id} onClick={() => change("estado", id)}>{es ? a : b}</button>)}</div>
-      <p className="p-count" role="status">{filtered.length} {es ? "acuerdos" : "agreements"}</p>
-      {filtered.length ? <ul className="p-list">{filtered.map(v => <li key={v.id}><Link className="p-row" href={`/vaults/${v.id}`}>
-        <div><Estado state={state(v)} /><h2>{v.title}</h2><p>{v.client.name} / {v.freelancer.name}</p><p>{v.id} — {v.milestones.filter(m => m.state === "released").length}/{v.milestones.length} {es ? "hitos pagados" : "milestones paid"}</p><div className="p-progress" aria-hidden="true">{v.milestones.map(m => <span key={m.id} data-paid={m.state === "released"} />)}</div></div>
-        <div className="p-amount">{formatMoney(v.totalUsdc, v.currency, lang)}<p>{es ? "Abrir acuerdo" : "Open agreement"}</p></div>
-      </Link></li>)}</ul> : <Vacio title={vaults.length ? (es ? "Ningún acuerdo coincide" : "No agreements match") : (es ? "Tu primer acuerdo empieza aquí" : "Your first agreement starts here")}><p>{es ? "Cambia la búsqueda o crea un acuerdo." : "Change your search or create an agreement."}</p>{(query || filter !== "all") && <Link className="p-button secondary" href="/dashboard">{es ? "Ver todos" : "Show all"}</Link>}</Vacio>}
+
+    <aside className="a-rail" aria-label={es ? "Importes y estados" : "Amounts and statuses"}>
+      <dl className="a-balances">
+        <div><dt>{es ? "En medio" : "Held"}</dt><dd><span>{formatMoney(protectedAmount, "USDC", lang).replace(/\sUSDC$/, "")}</span><small>USDC</small></dd></div>
+        <div><dt>{es ? "Ya pagado" : "Paid out"}</dt><dd><span>{formatMoney(released, "USDC", lang).replace(/\sUSDC$/, "")}</span><small>USDC</small></dd></div>
+      </dl>
+      <details className="a-equivalence">
+        <summary>{es ? "Ver equivalencia" : "View equivalent"}</summary>
+        <div>
+          <label>{es ? "Equivalencia informativa" : "Informative equivalent"}<select value={preferredFiat} onChange={e => setPreferredFiat(e.target.value as SupportedFiat)}>{["PEN", "COP", "BRL", "MXN", "ARS", "EUR"].map(x => <option key={x}>{x}</option>)}</select></label>
+          <p>≈ {formatReflectorLocalEquivalent(protectedAmount, preferredFiat)}</p>
+          <p className="p-note">{es ? "Solo sobre USDC en medio. Referencia de ejemplo; no es una cotización de retiro." : "Held USDC only. Sample reference; not a withdrawal quote."}</p>
+        </div>
+      </details>
+      <nav className="a-status-index a-desktop-filters" aria-label={es ? "Filtrar acuerdos" : "Filter agreements"}>
+        {filters.map(([id, a, b]) => <button key={id} type="button" aria-pressed={filter === id} onClick={() => change("estado", id)}><span className="a-stop" aria-hidden="true" /><span>{es ? a : b}</span><strong>{vaults.filter(v => matchesState(v, id)).length}</strong></button>)}
+      </nav>
+      <Link className="p-link a-history" href="/history"><Icono nombre="hoja" />{es ? "Historial y recibos" : "History and receipts"}</Link>
+    </aside>
+
+    <section className="a-workspace" aria-label={es ? "Lista de acuerdos" : "Agreement list"}>
+      <div className="a-controls">
+        <label htmlFor="agreement-search">{es ? "Buscar acuerdo o persona" : "Search agreement or person"}<input id="agreement-search" type="search" value={query} onChange={e => change("q", e.target.value)} placeholder={es ? "Nombre o número" : "Name or ID"} /></label>
+        <label className="a-mobile-filter" htmlFor="agreement-status">{es ? "Estado" : "Status"}<select id="agreement-status" value={filter} onChange={e => change("estado", e.target.value)}>{filters.map(([id, a, b]) => <option key={id} value={id}>{es ? a : b}</option>)}</select></label>
+        <p className="p-count" role="status">{filtered.length} {es ? (filtered.length === 1 ? "acuerdo" : "acuerdos") : (filtered.length === 1 ? "agreement" : "agreements")}</p>
+      </div>
+      {ordered.length ? <>
+        <div className="a-list-head" aria-hidden="true"><span>{es ? "Acuerdo / persona" : "Agreement / person"}</span><span>{es ? "Estado" : "Status"}</span><span>{es ? "Importe total" : "Total amount"}</span></div>
+        <ul className="p-list">{ordered.map(v => <li key={v.id}>
+          <Link className="a-row" href={`/vaults/${v.id}`} data-next={next?.v.id === v.id}>
+            <div className="a-project"><span className="a-reference">{v.id}</span><h2>{v.title}</h2><p>{user?.role === "client" ? v.freelancer.name : user?.role === "freelancer" ? v.client.name : `${v.client.name} / ${v.freelancer.name}`}</p></div>
+            <div className="a-state"><Estado state={state(v)} />{next?.v.id === v.id && next.m.reviewDeadlineIso && <time dateTime={next.m.reviewDeadlineIso}>{new Date(next.m.reviewDeadlineIso).toLocaleString(es ? "es-PE" : "en-US", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</time>}</div>
+            <div className="a-amount"><strong>{formatMoney(v.totalUsdc, v.currency, lang)}</strong><p>{v.milestones.filter(m => m.state === "released").length}/{v.milestones.length} {es ? "hitos pagados" : "milestones paid"}</p><Icono nombre="avanza" className="ico a-open" /></div>
+          </Link>
+        </li>)}</ul>
+      </> : <Vacio title={vaults.length ? (es ? "Ningún acuerdo coincide" : "No agreements match") : (es ? "Tu primer acuerdo empieza aquí" : "Your first agreement starts here")}>
+        <p>{es ? "Cambia la búsqueda o crea un acuerdo." : "Change your search or create an agreement."}</p>
+        {(query || filter !== "all") && <Link className="p-button secondary" href="/dashboard">{es ? "Ver todos" : "Show all"}</Link>}
+      </Vacio>}
     </section>
-    <aside className="p-side"><Icono nombre={next ? "reloj" : "hitos"} /><h2>{es ? "Lo que sigue" : "Up next"}</h2>
-      {next ? <><h3>{next.m.title}</h3><p className="p-total">{formatMoney(next.m.amountUsdc, next.v.currency, lang)}</p><p>{next.m.reviewDeadlineIso && new Date(next.m.reviewDeadlineIso).toLocaleString(es ? "es-PE" : "en-US")}</p><Link className="p-button" href={`/vaults/${next.v.id}`}>{es ? "Ver entrega y plazo" : "View delivery and deadline"}</Link></> : <p>{es ? "No hay entregas esperando revisión." : "No deliveries are awaiting review."}</p>}
-      <hr /><label>{es ? "Equivalencia informativa" : "Informative equivalent"}<select value={preferredFiat} onChange={e => setPreferredFiat(e.target.value as SupportedFiat)}>{["PEN", "COP", "BRL", "MXN", "ARS", "EUR"].map(x => <option key={x}>{x}</option>)}</select></label><p className="p-note" style={{ marginTop: 12 }}>≈ {formatReflectorLocalEquivalent(protectedAmount, preferredFiat)}</p><p className="p-note">{es ? "Solo sobre USDC. Referencia de ejemplo; no es una cotización de retiro." : "USDC only. Sample reference; not a withdrawal quote."}</p>
-      <hr /><Link className="p-link" href="/history">{es ? "Historial y recibos" : "History and receipts"}</Link>
-    </aside></div>
   </div>;
+
 }
 export default function DashboardPage() { return <AuthGuard><React.Suspense fallback={<p role="status">Cargando…</p>}><DashboardContent /></React.Suspense></AuthGuard>; }

@@ -1,0 +1,126 @@
+{
+  "results": [
+    {
+      "name": "abre /login",
+      "ok": true
+    },
+    {
+      "name": "abre /dashboard",
+      "ok": true
+    },
+    {
+      "name": "perfil fuera de la navegación y a su derecha",
+      "ok": true
+    },
+    {
+      "name": "tema e idioma con iconos y nombre accesible",
+      "ok": true
+    },
+    {
+      "name": "abre el perfil con teclado",
+      "ok": true
+    },
+    {
+      "name": "Escape devuelve el foco al perfil",
+      "ok": true
+    },
+    {
+      "name": "clic fuera cierra el perfil",
+      "ok": true
+    },
+    {
+      "name": "idioma cambia a inglés",
+      "ok": true
+    },
+    {
+      "name": "luna cambia al tema oscuro",
+      "ok": true
+    },
+    {
+      "name": "abre /dashboard",
+      "ok": true
+    },
+    {
+      "name": "tema persiste al recargar",
+      "ok": true
+    },
+    {
+      "name": "filtra revisiones y guarda URL",
+      "ok": true
+    },
+    {
+      "name": "abre /dashboard?estado=in_review",
+      "ok": true
+    },
+    {
+      "name": "filtro persiste al recargar",
+      "ok": true
+    },
+    {
+      "name": "combina búsqueda y filtro",
+      "ok": true
+    },
+    {
+      "name": "vacío ofrece restablecer",
+      "ok": true
+    },
+    {
+      "name": "restablece los cinco acuerdos",
+      "ok": true
+    },
+    {
+      "name": "la equivalencia cambia a la moneda elegida",
+      "ok": true
+    },
+    {
+      "name": "abre /dashboard",
+      "ok": true
+    },
+    {
+      "name": "la equivalencia vuelve cerrada al recargar",
+      "ok": true
+    },
+    {
+      "name": "los acuerdos que requieren atención aparecen primero",
+      "ok": true
+    },
+    {
+      "name": "la revisión muestra su fecha en el acuerdo",
+      "ok": true
+    },
+    {
+      "name": "selector de estado en móvil",
+      "ok": true
+    },
+    {
+      "name": "selector móvil filtra disputas",
+      "ok": true
+    },
+    {
+      "name": "perfil dentro del ancho móvil",
+      "ok": true
+    },
+    {
+      "name": "perfil navega y cierra el desplegable",
+      "ok": true
+    },
+    {
+      "name": "abre /dashboard",
+      "ok": true
+    },
+    {
+      "name": "árbitro conserva la mesa",
+      "ok": true
+    },
+    {
+      "name": "movimiento reducido desactiva las transiciones del índice",
+      "ok": true
+    },
+    {
+      "name": "sin excepciones JavaScript",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "errors": []
+}

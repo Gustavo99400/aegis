@@ -256,7 +256,7 @@ export function getTourStepsForRoute(
     return [
       {
         id: "dash-cta",
-        selector: ".p-head .p-button",
+        selector: ".a-board-head .p-button, .p-head .p-button",
         mood: "pointing",
         titleEs:
           role === "arbiter"
@@ -277,7 +277,7 @@ export function getTourStepsForRoute(
       },
       {
         id: "dash-search",
-        selector: ".p-toolbar input[type='search']",
+        selector: "#agreement-search, .a-controls input[type='search']",
         mood: "pointing",
         titleEs: "Busca acuerdos por nombre, persona o código",
         titleEn: "Search by project, person, or ID",
@@ -288,18 +288,18 @@ export function getTourStepsForRoute(
       },
       {
         id: "dash-filters",
-        selector: ".p-filters",
+        selector: ".a-status-index, #agreement-status",
         mood: "pointing",
-        titleEs: "Filtra según el estado de trabajo",
-        titleEn: "Filter by agreement status",
+        titleEs: "Filtra por estado con el índice lateral",
+        titleEn: "Filter by status using the side index",
         bodyEs:
-          "Alterna entre Todos, Activos, Por revisar, En disputa y Pagados para enfocarte solo en lo que requiere tu atención.",
+          "Alterna entre Todos, Activos, Por revisar, En disputa y Pagados. La lista prioriza arriba disputas y revisiones.",
         bodyEn:
-          "Switch between All, Active, To review, Disputed, and Paid to focus on what needs action.",
+          "Switch between All, Active, To review, Disputed, and Paid. The list puts disputes and reviews first.",
       },
       {
         id: "dash-row",
-        selector: ".p-list a.p-row",
+        selector: ".a-workspace .p-list a.a-row",
         mood: "pointing",
         titleEs: "Abre un acuerdo para completar sus entregas",
         titleEn: "Open an agreement to act on deliveries",
@@ -310,18 +310,18 @@ export function getTourStepsForRoute(
       },
       {
         id: "dash-fiat",
-        selector: ".p-side select",
+        selector: ".a-equivalence",
         mood: "curious",
-        titleEs: "Elige tu moneda de referencia local",
-        titleEn: "Pick your local reference currency",
+        titleEs: "Despliega la equivalencia en moneda local",
+        titleEn: "Expand the local-currency equivalent",
         bodyEs:
-          "Cambia entre PEN, COP, BRL, MXN, ARS o EUR para ver cuánto representa el saldo en medio en tu moneda.",
+          "Abre este apartado para cambiar entre PEN, COP, BRL, MXN, ARS o EUR y ver la referencia del saldo en medio.",
         bodyEn:
-          "Switch between PEN, COP, BRL, MXN, ARS, or EUR to see the held USDC amount in local terms.",
+          "Open here to switch between PEN, COP, BRL, MXN, ARS, or EUR for an informative local reference.",
       },
       {
         id: "dash-history-link",
-        selector: ".p-side a.p-link",
+        selector: ".a-history",
         mood: "celebrate",
         titleEs: "Consulta tu historial y recibos",
         titleEn: "Open your history and receipts",
@@ -730,47 +730,47 @@ export function getSummaryStepsForRoute(
     return [
       {
         id: "sum-dash-held",
-        selector: ".p-summary > div:nth-child(1)",
+        selector: ".a-balances > div:nth-child(1)",
         mood: "curious",
-        titleEs: "«En medio, en USDC» — dinero resguardado",
-        titleEn: "'Held, in USDC' — safeguarded funds",
+        titleEs: "«En medio» (USDC) — dinero resguardado",
+        titleEn: "'Held' (USDC) — safeguarded funds",
         bodyEs:
-          "Indica cuánto dinero sigue hoy protegido dentro de tus acuerdos activos (total menos lo ya pagado y lo reembolsado). Nadie puede moverlo fuera de las reglas pactadas.",
+          "Indica cuánto dinero sigue hoy protegido dentro de tus acuerdos activos en USDC (total menos lo ya pagado y lo reembolsado). Nadie puede moverlo fuera de las reglas pactadas.",
         bodyEn:
-          "Shows how much money is currently safeguarded inside your active agreements (total minus paid and refunded). Nobody can move it outside the agreed rules.",
+          "Shows how much USDC is currently safeguarded inside your active agreements (total minus paid and refunded). Nobody can move it outside the agreed rules.",
       },
       {
         id: "sum-dash-paid",
-        selector: ".p-summary > div:nth-child(2)",
+        selector: ".a-balances > div:nth-child(2)",
         mood: "celebrate",
-        titleEs: "«Pagado, en USDC» — entregas liquidadas",
-        titleEn: "'Paid, in USDC' — settled deliveries",
+        titleEs: "«Ya pagado» (USDC) — entregas liquidadas",
+        titleEn: "'Paid out' (USDC) — settled deliveries",
         bodyEs:
           "Es la suma acumulada de todas las entregas en USDC que ya se aprobaron o se cobraron tras vencer el plazo.",
         bodyEn:
           "Cumulative total of all USDC deliveries already approved or claimed after the review deadline.",
       },
       {
-        id: "sum-dash-review",
-        selector: ".p-summary > div:nth-child(3)",
-        mood: "pointing",
-        titleEs: "«Entregas en revisión» — relojes activos",
-        titleEn: "'Deliveries under review' — active clocks",
+        id: "sum-dash-equiv",
+        selector: ".a-equivalence",
+        mood: "curious",
+        titleEs: "«Ver equivalencia» — referencia en moneda local",
+        titleEn: "'View equivalent' — local-currency reference",
         bodyEs:
-          "Indica cuántas entregas tienen archivo registrado y están esperando aprobación del cliente (o esperando a que venza su reloj).",
+          "Al desplegarlo ves cuánto representa de forma orientativa tu saldo en medio en PEN, COP, BRL, MXN, ARS o EUR (no es una cotización de retiro bancario).",
         bodyEn:
-          "Shows how many deliveries have a logged file and are currently waiting for client approval (or clock expiry).",
+          "Expand to see an informative local reference of your held USDC in PEN, COP, BRL, MXN, ARS, or EUR (not a bank withdrawal quote).",
       },
       {
-        id: "sum-dash-side",
-        selector: ".p-side",
-        mood: "curious",
-        titleEs: "Panel «Lo que sigue» y equivalencia local",
-        titleEn: "'Up next' panel & local equivalent",
+        id: "sum-dash-index",
+        selector: ".a-status-index, .a-controls .p-count",
+        mood: "pointing",
+        titleEs: "Índice de estados y orden de atención",
+        titleEn: "Status index & attention priority",
         bodyEs:
-          "Muestra la entrega con vencimiento más cercano para que no se te pase ninguna fecha, y convierte de forma orientativa el saldo en medio a tu moneda local (PEN, COP, BRL, MXN, ARS o EUR).",
+          "Muestra cuántos acuerdos tienes en cada estado (Todos, Activos, Por revisar, En disputa y Pagados). La lista prioriza arriba disputas y entregas por revisar con su fecha límite.",
         bodyEn:
-          "Highlights the earliest upcoming review deadline so nothing slips, and shows an informative local-currency reference for the held USDC balance.",
+          "Shows agreement counts per status (All, Active, To review, Disputed, Paid). The list puts disputes and pending reviews with deadlines at the top.",
       },
     ];
   }

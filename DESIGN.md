@@ -100,10 +100,10 @@ Cifras tabulares siempre. Mayúscula inicial solamente. Unos 60 caracteres por l
 | Sesión | Navegación |
 | --- | --- |
 | Sin sesión | Inicio, Iniciar sesión, Crear cuenta |
-| Profesional o cliente | Inicio, Acuerdos, Crear, Cuenta |
-| Árbitro | Inicio, Acuerdos, Mesa arbitral, Cuenta |
+| Profesional o cliente | Inicio, Acuerdos, Crear |
+| Árbitro | Inicio, Acuerdos, Mesa arbitral |
 
-Recibos, verificador, Testnet, ajustes y cierre de sesión están en el menú Cuenta. El verificador y Testnet también están en el pie, para quien no tiene sesión.
+El perfil va en el extremo derecho, separado de la navegación, junto a los botones de icono para idioma y tema. Estos controles tienen nombres accesibles y ayuda al pasar el cursor. Recibos, verificador, Testnet, ajustes y cierre de sesión están en el desplegable del perfil. El verificador y Testnet también están en el pie, para quien no tiene sesión.
 
 ## Acceso
 
@@ -130,6 +130,8 @@ Hecho: base común, portada, acceso y las vistas interiores de Acuerdos, Crear, 
 ## Pantallas interiores
 
 `components/panel/panel.css` aplica la marca a las pantallas de trabajo. Lista y resumen van juntos en escritorio; en móvil se apilan. La vista completa ocupa al menos el alto disponible, sin convertir cada bloque en una pantalla.
+
+- Acuerdos usa un índice lateral sobre Lila que reúne importes y filtros. El hilo une las paradas de cada estado y una moneda señala la selección. La lista ordena primero disputas, después revisiones y acuerdos en curso, y al final los pagados. La fecha de la próxima revisión aparece en su fila. Los totales son solo de USDC y la equivalencia se despliega a petición. En móvil, los importes forman una franja Lila y el filtro por estado es un selector junto a la búsqueda.
 
 - `Panel.tsx`: estado con texto e icono, vacío y diálogo nativo con foco contenido, Escape y retorno del foco.
 - `Reparto.tsx`: una sola vista previa de comisión, neto y devolución para el detalle y la mesa arbitral. Conserva los redondeos de la simulación.
