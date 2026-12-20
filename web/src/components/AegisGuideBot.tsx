@@ -51,7 +51,7 @@ interface SpotlightRect {
 export default function AegisGuideBot() {
   const pathname = usePathname();
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
   const { lang } = useLanguage();
   const es = lang === "es";
   const { guideOpen, setGuideOpen } = useMockVaults();
@@ -66,16 +66,47 @@ export default function AegisGuideBot() {
   const [messages, setMessages] = useState<BotMessage[]>([]);
   const [showNudge, setShowNudge] = useState(false);
 
-  // Live DOM Spotlight state (ONLY available when logged in)
+  // Live DOM Spotlight state (ONLY available when logged in; persists across pages)
   const [spotlightActive, setSpotlightActive] = useState(false);
   const [spotlightIndex, setSpotlightIndex] = useState(0);
   const [visibleSteps, setVisibleSteps] = useState<SpotlightTourStep[]>([]);
   const [spotRect, setSpotRect] = useState<SpotlightRect | null>(null);
   const [domTick, setDomTick] = useState(0);
+  const sessionHydratedRef = useRef(false);
+  const lastStepKeyRef = useRef("");
+  const lastScrolledStepKeyRef = useRef("");
 
   const chatEndRef = useRef<HTMLDivElement | null>(null);
 
-  // Close drawer or spotlight on Escape (never hijacks other dialogs when closed)
+  // Restore Luma open / active-guiding state across reloads in the same tab
+  useEffect(() => {
+    try {
+      const savedGuide = window.sessionStorage.getItem("luma_guide_open");
+      const savedSpot = window.sessionStorage.getItem("luma_spotlight_active");
+      if (savedGuide === "1") setGuideOpen(true);
+      if (savedSpot === "1") setSpotlightActive(true);
+    } catch {
+      // ignore storage restrictions
+    } finally {
+      sessionHydratedRef.current = true;
+    }
+  }, [setGuideOpen]);
+
+  // Persist open / guiding state in sessionStorage so Luma keeps guiding across pages
+  useEffect(() => {
+    if (!sessionHydratedRef.current || authLoading) return;
+    try {
+      window.sessionStorage.setItem("luma_guide_open", guideOpen ? "1" : "0");
+      window.sessionStorage.setItem(
+        "luma_spotlight_active",
+        isLoggedIn && spotlightActive ? "1" : "0"
+      );
+    } catch {
+      // ignore
+    }
+  }, [guideOpen, spotlightActive, isLoggedIn, authLoading]);
+
+  // Close drawer or spotlight ONLY when user explicitly presses Escape
   useEscapeKey(guideOpen || spotlightActive, () => {
     if (spotlightActive) {
       setSpotlightActive(false);
@@ -86,19 +117,20 @@ export default function AegisGuideBot() {
     }
   });
 
-  // Enforce strict auth separation: logged-out users only get Q&A mode, never spotlight/steps
+  // Enforce strict auth separation once auth has loaded: logged-out users only get Q&A mode
   useEffect(() => {
+    if (authLoading) return;
     if (!isLoggedIn) {
       setSpotlightActive(false);
       setActiveTab("chat");
     } else {
-      setActiveTab("steps");
+      setActiveTab((prev) => (prev === "chat" ? "steps" : prev));
     }
-  }, [isLoggedIn]);
+  }, [isLoggedIn, authLoading]);
 
-  // Reset spotlight step when navigating to another page
+  // Keep Luma open & guiding when navigating to another page; just reset step index to 0 for the new page
   useEffect(() => {
-    setSpotlightActive(false);
+    lastScrolledStepKeyRef.current = "";
     setSpotlightIndex(0);
     setSpotRect(null);
     setDomTick((n) => n + 1);
@@ -112,19 +144,39 @@ export default function AegisGuideBot() {
     }
     const candidates = getTourStepsForRoute(pathname, userRole);
     const active = candidates.filter((s) => Boolean(findVisibleElement(s.selector)));
+    const nextKey = `${pathname}::${active.map((s) => s.id).join("|")}`;
+    if (nextKey !== lastStepKeyRef.current) {
+      lastStepKeyRef.current = nextKey;
+      setSpotlightIndex(0);
+    }
     setVisibleSteps(active);
     return active;
   }, [isLoggedIn, pathname, userRole]);
 
-  // Re-scan visible DOM steps when wizard steps/tabs change (e.g. /vaults/new Step 1 -> Step 4)
+  // Re-scan visible DOM steps after route transitions & wizard step changes (e.g. /vaults/new Step 1 -> Step 4)
   useEffect(() => {
     if (!isLoggedIn) return;
-    const timer = setTimeout(() => {
+    const t1 = setTimeout(() => {
       refreshVisibleSteps();
-    }, 120);
+      setDomTick((n) => n + 1);
+    }, 100);
+    const t2 = setTimeout(() => {
+      refreshVisibleSteps();
+      setDomTick((n) => n + 1);
+    }, 380);
+    const t3 = setTimeout(() => {
+      refreshVisibleSteps();
+      setDomTick((n) => n + 1);
+    }, 750);
 
     const mainEl = document.querySelector("main");
-    if (!mainEl) return () => clearTimeout(timer);
+    if (!mainEl) {
+      return () => {
+        clearTimeout(t1);
+        clearTimeout(t2);
+        clearTimeout(t3);
+      };
+    }
 
     let raf = 0;
     const obs = new MutationObserver(() => {
@@ -138,7 +190,9 @@ export default function AegisGuideBot() {
     });
     obs.observe(mainEl, { childList: true, subtree: true });
     return () => {
-      clearTimeout(timer);
+      clearTimeout(t1);
+      clearTimeout(t2);
+      clearTimeout(t3);
       cancelAnimationFrame(raf);
       obs.disconnect();
     };
@@ -209,6 +263,9 @@ export default function AegisGuideBot() {
 
   useEffect(() => {
     if (!spotlightActive || !currentSpotStep) {
+      if (!spotlightActive) {
+        lastScrolledStepKeyRef.current = "";
+      }
       setSpotRect(null);
       return;
     }
@@ -240,8 +297,14 @@ export default function AegisGuideBot() {
       });
     };
 
-    updateRect(true);
-    const settleTimer = setTimeout(() => updateRect(false), 380);
+    const stepKey = `${pathname}::${currentSpotStep.id}`;
+    const shouldScroll = lastScrolledStepKeyRef.current !== stepKey;
+    if (shouldScroll) {
+      lastScrolledStepKeyRef.current = stepKey;
+    }
+    updateRect(shouldScroll);
+    const settleTimer1 = setTimeout(() => updateRect(false), 380);
+    const settleTimer2 = setTimeout(() => updateRect(false), 720);
 
     let raf = 0;
     const onMove = () => {
@@ -256,12 +319,13 @@ export default function AegisGuideBot() {
     window.addEventListener("scroll", onMove, { passive: true });
     window.addEventListener("resize", onMove);
     return () => {
-      clearTimeout(settleTimer);
+      clearTimeout(settleTimer1);
+      clearTimeout(settleTimer2);
       cancelAnimationFrame(raf);
       window.removeEventListener("scroll", onMove);
       window.removeEventListener("resize", onMove);
     };
-  }, [spotlightActive, currentSpotStep, domTick]);
+  }, [spotlightActive, currentSpotStep, domTick, pathname]);
 
   const startSpotlightAt = (idx = 0) => {
     if (!isLoggedIn) return;
@@ -335,18 +399,12 @@ export default function AegisGuideBot() {
           ? {
               labelEs: "Crear un acuerdo ahora",
               labelEn: "Create an agreement",
-              onClick: () => {
-                setGuideOpen(false);
-                router.push("/vaults/new");
-              },
+              onClick: () => router.push("/vaults/new"),
             }
           : {
               labelEs: "Iniciar sesión para probarlo",
               labelEn: "Sign in to try it",
-              onClick: () => {
-                setGuideOpen(false);
-                router.push("/login");
-              },
+              onClick: () => router.push("/login"),
             },
       };
     }
@@ -369,10 +427,7 @@ export default function AegisGuideBot() {
         action: {
           labelEs: "Ver simulador de comisión",
           labelEn: "Open fee simulator",
-          onClick: () => {
-            setGuideOpen(false);
-            router.push("/#costo");
-          },
+          onClick: () => router.push("/#costo"),
         },
       };
     }
@@ -396,10 +451,7 @@ export default function AegisGuideBot() {
         action: {
           labelEs: "Ir al verificador SHA-256",
           labelEn: "Open SHA-256 verifier",
-          onClick: () => {
-            setGuideOpen(false);
-            router.push("/verify");
-          },
+          onClick: () => router.push("/verify"),
         },
       };
     }
@@ -423,10 +475,7 @@ export default function AegisGuideBot() {
         action: {
           labelEs: "Ver prueba real de 60 s en Testnet",
           labelEn: "See live 60s Testnet proof",
-          onClick: () => {
-            setGuideOpen(false);
-            router.push("/testnet");
-          },
+          onClick: () => router.push("/testnet"),
         },
       };
     }
@@ -465,10 +514,7 @@ export default function AegisGuideBot() {
         action: {
           labelEs: "Abrir estado en vivo (/testnet)",
           labelEn: "Open live state (/testnet)",
-          onClick: () => {
-            setGuideOpen(false);
-            router.push("/testnet");
-          },
+          onClick: () => router.push("/testnet"),
         },
       };
     }
@@ -490,10 +536,7 @@ export default function AegisGuideBot() {
         action: {
           labelEs: "Ir a iniciar sesión",
           labelEn: "Go to sign in",
-          onClick: () => {
-            setGuideOpen(false);
-            router.push("/login");
-          },
+          onClick: () => router.push("/login"),
         },
       };
     }
@@ -981,10 +1024,7 @@ export default function AegisGuideBot() {
                     {userRole !== "arbiter" && (
                       <button
                         type="button"
-                        onClick={() => {
-                          setGuideOpen(false);
-                          router.push("/vaults/new");
-                        }}
+                        onClick={() => router.push("/vaults/new")}
                         className="rounded border border-vault-border-strong bg-vault-surface px-2.5 py-1.5 text-[11px] font-semibold text-vault-text hover:bg-vault-elevated"
                       >
                         {es ? "+ Crear acuerdo" : "+ Create agreement"}
@@ -992,10 +1032,7 @@ export default function AegisGuideBot() {
                     )}
                     <button
                       type="button"
-                      onClick={() => {
-                        setGuideOpen(false);
-                        router.push("/dashboard");
-                      }}
+                      onClick={() => router.push("/dashboard")}
                       className="rounded border border-vault-border-strong bg-vault-surface px-2.5 py-1.5 text-[11px] font-semibold text-vault-text hover:bg-vault-elevated"
                     >
                       {es ? "Acuerdos" : "Agreements"}
@@ -1003,10 +1040,7 @@ export default function AegisGuideBot() {
                     {userRole === "arbiter" && (
                       <button
                         type="button"
-                        onClick={() => {
-                          setGuideOpen(false);
-                          router.push("/arbiter");
-                        }}
+                        onClick={() => router.push("/arbiter")}
                         className="rounded border border-vault-border-strong bg-vault-surface px-2.5 py-1.5 text-[11px] font-semibold text-vault-text hover:bg-vault-elevated"
                       >
                         {es ? "Mesa arbitral" : "Arbiter desk"}
@@ -1014,20 +1048,14 @@ export default function AegisGuideBot() {
                     )}
                     <button
                       type="button"
-                      onClick={() => {
-                        setGuideOpen(false);
-                        router.push("/verify");
-                      }}
+                      onClick={() => router.push("/verify")}
                       className="rounded border border-vault-border-strong bg-vault-surface px-2.5 py-1.5 text-[11px] font-semibold text-vault-text hover:bg-vault-elevated"
                     >
                       {es ? "Verificar SHA-256" : "Verify SHA-256"}
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        setGuideOpen(false);
-                        router.push("/testnet");
-                      }}
+                      onClick={() => router.push("/testnet")}
                       className="rounded border border-vault-border-strong bg-vault-surface px-2.5 py-1.5 text-[11px] font-semibold text-vault-text hover:bg-vault-elevated"
                     >
                       Testnet RPC
@@ -1049,10 +1077,7 @@ export default function AegisGuideBot() {
                     </span>
                     <button
                       type="button"
-                      onClick={() => {
-                        setGuideOpen(false);
-                        router.push("/login");
-                      }}
+                      onClick={() => router.push("/login")}
                       className="inline-flex shrink-0 items-center gap-1 rounded border border-vault-border-strong bg-vault-surface px-2 py-1 font-bold text-vault-text hover:bg-vault-elevated"
                     >
                       <LogIn className="h-3 w-3" />
