@@ -142,7 +142,8 @@ export async function POST(request: Request) {
       },
       { status: 401 }
     );
-  } catch {
+  } catch (err) {
+    console.error("[auth/login] Failed to process login:", err);
     return NextResponse.json(
       { error: "No pudimos procesar el inicio de sesión." },
       { status: 500 }

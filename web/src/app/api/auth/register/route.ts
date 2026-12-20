@@ -90,7 +90,8 @@ export async function POST(request: Request) {
     );
     res.cookies.set(buildSessionCookieHeader(token));
     return res;
-  } catch {
+  } catch (err) {
+    console.error("[auth/register] Failed to create account:", err);
     return NextResponse.json(
       { error: "No pudimos crear la cuenta en este momento." },
       { status: 500 }

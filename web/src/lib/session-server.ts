@@ -5,12 +5,45 @@ import { DEMO_ACCOUNTS } from "@/lib/auth";
 export const SESSION_COOKIE_NAME = "aegis_session";
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
 
+const DEV_SESSION_SECRET_SYMBOL = Symbol.for(
+  "aegis.dev.ephemeralSessionSecret"
+);
+const MIN_PRODUCTION_SECRET_LENGTH = 32;
+
 function getSessionSecret(): string {
-  return (
-    process.env.AEGIS_SESSION_SECRET ||
-    process.env.VERCEL_PROJECT_ID ||
-    "aegis-talonario-stellar-soroban-session-key-v1"
-  );
+  const configured = process.env.AEGIS_SESSION_SECRET?.trim();
+  const isProductionOrVercel =
+    process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
+
+  if (configured) {
+    if (
+      isProductionOrVercel &&
+      configured.length < MIN_PRODUCTION_SECRET_LENGTH
+    ) {
+      throw new Error(
+        `AEGIS_SESSION_SECRET must be at least ${MIN_PRODUCTION_SECRET_LENGTH} characters in production.`
+      );
+    }
+    return configured;
+  }
+
+  if (isProductionOrVercel) {
+    throw new Error(
+      "AEGIS_SESSION_SECRET environment variable is required in production."
+    );
+  }
+
+  // Local development only (`next dev`): ephemeral random secret per process,
+  // never a hardcoded public fallback key committed to the repository.
+  const globalStore = globalThis as typeof globalThis & {
+    [DEV_SESSION_SECRET_SYMBOL]?: string;
+  };
+  if (!globalStore[DEV_SESSION_SECRET_SYMBOL]) {
+    globalStore[DEV_SESSION_SECRET_SYMBOL] = crypto
+      .randomBytes(32)
+      .toString("base64");
+  }
+  return globalStore[DEV_SESSION_SECRET_SYMBOL];
 }
 
 interface SessionPayload {
