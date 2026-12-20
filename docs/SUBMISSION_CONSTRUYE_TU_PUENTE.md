@@ -1,65 +1,56 @@
-# Kit Oficial de Envío — Desafío: "Construye tu puente"
+# Kit de entrega — Aegis
 
-> **Equipo:** Gustavo Alexander Flores Vera (`@Gustavo99400`), Abel Luciano Aragon Alvaro (`@abeluciano`) & Daniel Casas (`@DACS-SLL`)  
-> **Fecha límite:** 20 de diciembre, 21:59 (confirmar zona horaria en Stellar Passport)
+## Material y objetivo
 
----
+| Pieza | Pregunta que responde | Archivo |
+| --- | --- | --- |
+| README | ¿Se puede probar? | [Acceso al sandbox, red y contrato](../README.md) |
+| Pitch deck | ¿Por qué importa? | [Ocho láminas, 2:50](PITCH-DECK.md) |
+| Video demo | ¿Se ve funcionar? | [Guion de 2:45](VIDEO-DEMO.md). Grabación y URL pendientes. |
 
-## 1. Respuestas Listas para el Formulario de Stellar Passport
+**Oración común a las tres piezas:**
 
-### Desafío *
-`Construye tu puente`
+> Aegis ayuda a freelancers y clientes a cobrar y pagar trabajos por etapas, con el dinero reservado antes de empezar.
 
-### Nombre del proyecto *
-`Aegis — Pagos Protegidos por Hitos`
+El README la lleva en la primera línea; el deck, en la primera lámina; el guion, en los primeros 12 segundos. El video muestra la aplicación desde el primer fotograma.
 
-### Repositorio *
-`https://github.com/Gustavo99400/aegis`
+## Respuestas para el formulario
 
-### Demostración en vivo
-`https://aegis-stellar-beta.vercel.app`  
-*(Panel de evidencia verificable en Stellar Testnet: `https://aegis-stellar-beta.vercel.app/testnet`)*
+**Desafío:** Construye tu puente.
 
----
+**Proyecto:** Aegis — pagos por etapas.
 
-### ¿Qué hace? * *(Claro, directo y preciso — sin afirmaciones exageradas)*
-> Aegis reduce la incertidumbre al pagar y cobrar trabajos por etapas entre freelancers y clientes internacionales. El cliente deposita el monto acordado en una bóveda sobre Stellar dividida por entregas; el profesional registra la huella digital local (SHA-256) de cada archivo sin subirlo a ningún servidor —acreditando coincidencia exacta y fecha de entrega— y el pago se libera al aprobarse el hito o mediante una transacción de solicitud (`claim_auto_release`) iniciada por la cuenta del profesional si vence el plazo acordado sin respuesta ni disputa. La tarifa propuesta del protocolo es de 0,5% al liberar un hito (aparte de las comisiones de red y de retiro bancario externo) y muestra cotizaciones informativas en moneda local con el oráculo Reflector.
+**Repositorio:** [Gustavo99400/aegis](https://github.com/Gustavo99400/aegis). Los materiales actuales están en la rama `diseno/front-final-pinza` mientras no se integren a la rama principal.
 
----
+**¿Qué hace?**
 
-### ¿Cómo utiliza Stellar? * *(Específico y respaldado con IDs y hashes reales en Testnet)*
-> Aegis está construido sobre **Stellar Soroban (`soroban-sdk v29`, `wasm32v1-none`)** con **3 contratos compilados, 6/6 tests en `cargo test` y despliegue verificado en Stellar Testnet**:
-> 1. **Bóveda Multi-Hito SEP-41 (`AegisCore` — `CDJAZ6GLBEDV2FQZF5TO75WXRJMRPVC6UKQW3Q5WQMJXZ6Q6DWCFUVY2`):** Custodia de activos SEP-41, creación y fondeo de acuerdos por hitos (`create_deal` tx `a6cf9ed8...`), registro de huellas SHA-256 (`submit_milestone` tx `49373440...`), aprobación con liquidación observada en 4,85 s (`approve_milestone` tx `d4431b93...`), y liberación tras vencimiento real de 60 s iniciada por la cuenta del profesional (`claim_auto_release` tx `19fa2e0f...`).
-> 2. **Reflector FX Oracle SEP-0040 (`CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W`):** Enlazado on-chain (`set_fx_oracle` tx `5ecf2828...`) y consultado cross-contract vía `quote_milestone_fx` sobre los pares activos en Testnet (`BRL`, `MXN`, `ARS`, `EUR`, 14 decimales, timestamp `2026-12-19T18:00:00Z`) como cotización informativa de referencia.
-> 3. **Smart Wallet Passkey (`AegisSmartWallet` — `CAKKEBZMPPCFNKPE5QLNLVS5URFB4SL5FPE3PZB7HYT3NBONNIBZO7G4`):** Desplegado en Testnet (`abacb5a6...`) implementando `CustomAccountInterface` (`__check_auth`) con verificación nativa `env.crypto().secp256r1_verify` (WebAuthn P-256) y recuperación por Guardián (`recover_passkey`).
-> 4. **ZK en Soroban (`BN254` Groth16):** Verificación nativa mediante `env.crypto().bn254().pairing_check` ejecutada en vivo en Testnet (`submit_zk_milestone` tx `253d93df...`, ledger `#6335983`, `zk_verified = true`), demostrando conocimiento consistente con el compromiso público del hito sin revelar metadatos privados (no evalúa calidad subjetiva).
+Aegis ayuda a freelancers y clientes a cobrar y pagar trabajos por etapas, con el dinero reservado antes de empezar. Reúne el acuerdo, las entregas, la revisión y el comprobante en un recorrido. La web actual permite probarlo con cuentas demo y saldos simulados, sin registro ni cartera. El profesional calcula una huella local de su archivo; el cliente puede aprobar una etapa y el profesional puede solicitar el cobro al vencer el plazo sin disputa. El plazo por sí solo no ejecuta un pago.
 
----
+**¿Cómo usa Stellar?**
 
-## 2. Guion de 3 Minutos para el Jurado (Alineado a Diapositivas 9 y 10)
+El contrato Soroban contiene las reglas para reservar fondos y liberar cada etapa. Stellar permite consultar las transacciones. El repositorio conserva una ejecución histórica de Testnet del 19 de diciembre de 2026: un acuerdo de 500 XLM, dos etapas de 250, aprobación y solicitud de cobro después de un plazo de 60 segundos. Esta evidencia es independiente de la web actual, cuyas acciones guardan estado local y no envían transacciones. Conectar la firma y el envío desde la web es el siguiente paso.
 
-> **Regla clave:** Seguir un **solo pago ilustrativo de 500** (diseñadora peruana **Camila Paredes** + cliente internacional, 2 entregas de 250) y mostrar enlaces reales en Stellar Expert Testnet.
+**Contrato de referencia:** [AegisCore en Stellar Testnet](https://stellar.expert/explorer/testnet/contract/CDJAZ6GLBEDV2FQZF5TO75WXRJMRPVC6UKQW3Q5WQMJXZ6Q6DWCFUVY2).
 
-- **0:00 – 0:25 | Problema y usuario (Portada `/`)**
-  - Explicar en palabras simples por qué entregar un trabajo internacional sin respaldo ni plazo claro genera incertidumbre (y mostrar brevemente el comparador con escenario editable 5% / 8% / 10% frente a la tarifa propuesta de 0,5%).
-- **0:25 – 1:15 | Acuerdo, depósito y evidencia Testnet (`/vaults/new` + `/testnet`)**
-  - Mostrar el flujo del acuerdo de **500** dividido en **2 entregas de 250** (Camila Paredes + cliente) con opción de plazo corto de prueba de 60 s.
-  - Abrir el enlace real en Stellar Expert de la creación y depósito en Testnet (`a6cf9ed8...`) y mostrar el contrato `AegisCore` (`CDJAZ6...UVY2`).
-- **1:15 – 2:15 | Entrega con huella local, plazo e iniciador, y pago (`/vaults/VLT-500`)**
-  - Mostrar el registro de la huella local SHA-256 sin subir el archivo (aclarando que acredita coincidencia exacta y fecha, no calidad subjetiva).
-  - Mostrar el plazo con **iniciador identificable** (`claim_auto_release`) y completar el pago mostrando la confirmación observada en Testnet (`4,85 s` en `d4431b93...` y `19fa2e0f...` tras los 60 s reales).
-- **2:15 – 3:00 | Comprobante, integraciones verificadas y cierre (`/testnet`)**
-  - Abrir el comprobante descargable, enseñar la tabla en vivo de `/testnet` con las **3 integraciones acreditadas** (Reflector SEP-0040 con par, precio y fecha; Passkey Smart Wallet `CAKKEB...O7G4`; prueba ZK BN254 `253d93df...`) y cerrar destacando el beneficio práctico para freelancers y clientes.
+**Evidencia:** [JSON histórico](testnet-evidence.json) y [alcance de las pruebas de interfaz](FRONT-VALIDACION.md). No se presentan cifras de clientes ni validación comercial.
 
----
+**App:** [URL publicada](https://aegis-stellar-beta.vercel.app), [login](https://aegis-stellar-beta.vercel.app/login) y [panel histórico](https://aegis-stellar-beta.vercel.app/testnet): HTTP 200 el 20/12/2026. Falta confirmar que el despliegue incluye la última versión y repetir el recorrido allí antes de enviar. Alternativa reproducible: [sandbox local](../README.md#probar-en-local).
 
-## 3. Lista Final de Verificación Antes de Enviar (Diapositiva 14)
+**Video:** pendiente de grabar y publicar. Pegar aquí una URL accesible sin pedir permisos una vez revisado el montaje del [guion vigente](VIDEO-DEMO.md).
 
-- [x] Contratos compilados (`stellar contract build`) y `cargo test` (`6/6 PASS`)
-- [x] Contratos desplegados en Stellar Testnet (`AegisCore` + `AegisSmartWallet` + enlace Reflector)
-- [x] Flujo real de pago, liberación por vencimiento (60 s) y verificación ZK ejecutados en Testnet con hashes en [`docs/testnet-evidence.json`](./testnet-evidence.json)
-- [x] Aplicación web desplegada y verificada en producción en Vercel (`https://aegis-stellar-beta.vercel.app`, `HTTP 200` + RPC Testnet activo)
-- [x] README actualizado con evidencias verificables, alcance honesto y pasos de reproducción
-- [ ] Confirmar que cada integrante (`@Gustavo99400`, `@abeluciano`, `@DACS-SLL`) tenga su perfil de Stellar Passport vinculado a GitHub
-- [ ] Grabar el video de 3 minutos y guardar una copia de respaldo
-- [ ] Enviar el formulario en Stellar Passport con margen antes del cierre (20 dic, 21:59)
+**Equipo:** Gustavo Alexander Flores Vera ([@Gustavo99400](https://github.com/Gustavo99400)), Abel Luciano Aragon Alvaro ([@abeluciano](https://github.com/abeluciano)) y Daniel Casas ([@DACS-SLL](https://github.com/DACS-SLL)).
+
+## Guion vigente
+
+El [guion de 2:45](VIDEO-DEMO.md) sustituye el guion anterior de este documento. No depende de diapositivas 9 o 10: el deck nuevo tiene exactamente ocho láminas y es una pieza distinta del video. El caso de la interfaz es de 500 USDC simulados; el segmento de Stellar identifica su registro histórico de 500 XLM.
+
+## Antes de enviar
+
+- [ ] Comprobar que el enlace del repositorio apunta a la rama con los materiales finales.
+- [ ] Comprobar disponibilidad de la app publicada, versión desplegada y acceso demo de un clic.
+- [ ] Comprobar el contrato y las transacciones del registro histórico; si el explorador no los conserva, mostrar el JSON fechado y explicarlo.
+- [ ] Ensayar el deck en menos de 3 minutos, manteniendo visible que el caso de Camila es ilustrativo y la validación es técnica.
+- [ ] Grabar y revisar el video de 2 a 4 minutos, objetivo 2:45, con app antes de 0:10 y oración de valor antes de 0:30.
+- [ ] Publicar el video y añadir su URL al README y a este formulario.
+- [ ] Confirmar los perfiles de Stellar Passport de los tres integrantes y el plazo y zona horaria de entrega en la plataforma.
+- [ ] Enviar el formulario con todos los enlaces accesibles para el jurado.
