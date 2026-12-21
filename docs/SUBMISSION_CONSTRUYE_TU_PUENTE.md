@@ -20,7 +20,7 @@ El README la lleva en la primera línea; el deck, en la primera lámina; el guio
 
 **Proyecto:** Aegis — pagos por etapas.
 
-**Repositorio:** [Gustavo99400/aegis](https://github.com/Gustavo99400/aegis) (rama principal `main` actualizada).
+**Repositorio:** [Gustavo99400/aegis](https://github.com/Gustavo99400/aegis) (rama principal `main` integrada con la interfaz final, contratos Testnet, RPC en vivo, Freighter y materiales de entrega).
 
 **¿Qué hace?**
 
@@ -38,7 +38,7 @@ Aegis utiliza **Stellar Soroban (`soroban-sdk v29`, `wasm32v1-none`)**, **`@stel
 
 **Contrato de referencia:** [AegisCore en Stellar Testnet](https://stellar.expert/explorer/testnet/contract/CDJAZ6GLBEDV2FQZF5TO75WXRJMRPVC6UKQW3Q5WQMJXZ6Q6DWCFUVY2).
 
-**Evidencia:** [JSON histórico](testnet-evidence.json) y [alcance de las pruebas de interfaz](FRONT-VALIDACION.md). No se presentan cifras de clientes ni validación comercial.
+**Evidencia:** [JSON histórico](testnet-evidence.json), [validación del front](FRONT-VALIDACION.md) y [revisión final de cabecera y Acuerdos](FRONT-CABECERA-ACUERDOS.md): 56 comprobaciones de regresión repetidas, 30 específicas y seis capturas finales de Acuerdos. No se presentan cifras de clientes ni validación comercial.
 
 **App:** [URL publicada](https://aegis-stellar-beta.vercel.app), [login](https://aegis-stellar-beta.vercel.app/login), [verificador SHA-256](https://aegis-stellar-beta.vercel.app/verify) y [estado Testnet RPC](https://aegis-stellar-beta.vercel.app/testnet): desplegados desde `main` en Vercel (HTTP 200). Alternativa reproducible: [sandbox local](../README.md#probar-en-local).
 

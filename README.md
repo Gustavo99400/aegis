@@ -15,23 +15,28 @@ Un profesional necesita saber que hay fondos antes de entregar; su cliente neces
 
 ## Probar en local
 
-Requisitos para la web: Node.js y npm. Desde la raíz del repositorio:
+Todo el proyecto y los materiales finales están integrados en la rama principal [`main`](https://github.com/Gustavo99400/aegis). Para descargar y ejecutar la web en local (requiere Node.js y npm):
 
 ```powershell
-cd web
+git clone https://github.com/Gustavo99400/aegis.git
+cd aegis/web
 npm ci
 npm run dev
 ```
 
-Abre [http://localhost:3000/login](http://localhost:3000/login). En **Cuentas de prueba**, elige Cliente (`mateo@northbridge.io`), Profesional (`camila@estudiolima.pe`) o Árbitro (`elena@aegis-arbitraje.org`) con un clic (clave `Aegis2026!`). No necesitas registrar una cuenta ni conectar una cartera. El servidor de desarrollo crea su clave de sesión efímera.
+Abre [http://localhost:3000/login](http://localhost:3000/login) (o la app desplegada en [https://aegis-stellar-beta.vercel.app/login](https://aegis-stellar-beta.vercel.app/login)). En **Cuentas de prueba**, elige Cliente (**Mateo Salgado**, `mateo@northbridge.io`), Profesional (**Camila Paredes**, `camila@estudiolima.pe`) o Árbitro (**Elena Morales**, `elena@aegis-arbitraje.org`) con un clic (clave `Aegis2026!`). No necesitas registrar una cuenta ni conectar una cartera. El servidor de desarrollo crea su clave de sesión efímera.
 
-1. Entra como **Cliente** y crea un acuerdo de **500 USDC**, dividido en dos entregas de **250 USDC**, con revisión de **60 segundos** (en el paso 4 también puedes fondear un acuerdo real en Stellar Testnet usando Freighter en red TESTNET).
-2. Entra como **Profesional** en el mismo navegador y registra un archivo en la primera entrega. La huella SHA-256 se calcula en el equipo; el archivo no se sube. La huella permite comparar archivos bit a bit, no certifica calidad ni autoría.
+Para cambiar de rol, abre el **perfil de la esquina superior derecha → Cambiar de cuenta → Cuentas de prueba**. El idioma (`ES`/`EN`) y el tema (claro/oscuro) se cambian con los botones de icono junto al perfil. En las pantallas interiores, el robot guía **Luma** ofrece recorrido paso a paso y el botón **Explicar los resúmenes** (en la portada solo responde preguntas).
+
+1. Entra como **Cliente** (`Mateo`) y crea «Identidad de Camila»: **500 USDC**, dos entregas de **250 USDC** y revisión de **60 segundos**. Conserva a Camila Paredes como la otra persona (en el paso 4 también puedes fondear un acuerdo real en Stellar Testnet usando Freighter en red TESTNET). Guarda la URL del acuerdo creado.
+2. Cambia a **Profesional** (`Camila`) en el mismo navegador y vuelve a esa URL. Registra un archivo en la primera entrega. La huella SHA-256 se calcula en el equipo; el archivo no se sube. La huella permite comparar archivos bit a bit, no certifica su calidad ni su autoría.
 3. Cambia a **Cliente**, aprueba la entrega y abre el comprobante: bruto 250 USDC, comisión propuesta 1,25 USDC (0,5 %), neto 248,75 USDC.
 4. Como **Profesional**, registra la segunda entrega. Espera los 60 segundos reales y solicita el cobro si no hay disputa. Vencer el plazo no ejecuta el pago por sí solo; requiere una solicitud identificable (`claim_auto_release`).
-5. Revisa el historial y descarga el recibo o el CSV. Para explorar una disputa, usa un acuerdo distinto y la cuenta del árbitro designado (`/arbiter`).
+5. Revisa el historial y descarga el recibo o el CSV. Para explorar una disputa, usa un acuerdo distinto y la cuenta del árbitro designado (`Elena`, `/arbiter`).
 
-El estado de los acuerdos demo se guarda en el navegador (`localStorage`). Las cuentas y saldos demo no representan dinero real. Detén el servidor con `Ctrl+C` al terminar.
+En Acuerdos (`/dashboard`), busca el nombre del proyecto para volver al caso. El índice lateral Lila filtra por estado; en móvil es un selector junto a la búsqueda. La lista muestra primero disputas, luego revisiones y acuerdos en curso, y al final los pagados. Los importes «En medio» y «Ya pagado» son los totales de todos los acuerdos en USDC, no el importe del proyecto seleccionado. [Vista actual en escritorio](brand/capturas-web/orden-acuerdos/vanguardia/light/escritorio.png) y [móvil](brand/capturas-web/orden-acuerdos/vanguardia/light/movil.png).
+
+El estado demo se guarda en el perfil del navegador (`localStorage`) y se comparte entre sus cuentas de prueba. Las cuentas y saldos demo no representan dinero real. Detén el servidor con `Ctrl+C` al terminar.
 
 Para probar la compilación de producción en PowerShell:
 
@@ -78,7 +83,9 @@ Los tiempos observados dependen de las condiciones de la red y no se presentan c
 
 La [validación del front](docs/FRONT-VALIDACION.md) registra compilación de producción sin errores, 56 comprobaciones de regresión, pruebas de la cabecera y del índice de acuerdos, verificación automatizada de la guía Luma y capturas en dos temas y tres tamaños. Son pruebas técnicas de la interfaz; no representan validación comercial.
 
-Para compilar y probar los contratos con Rust, el target `wasm32v1-none` y Stellar CLI instalados:
+La [revisión posterior de cabecera y Acuerdos](docs/FRONT-CABECERA-ACUERDOS.md) añade **30 comprobaciones funcionales correctas** sobre perfil, tema, idioma, filtros y móvil, y seis capturas de Acuerdos en ambos temas y tres tamaños. Además, los 67 pasos y resúmenes del asistente Luma pasaron verificación automatizada sin solapamiento (`0 px²`).
+
+Para repetir las comprobaciones de la web, consulta ese documento. Para compilar y probar los contratos, con Rust, el target `wasm32v1-none` y Stellar CLI instalados:
 
 ```powershell
 stellar contract build
