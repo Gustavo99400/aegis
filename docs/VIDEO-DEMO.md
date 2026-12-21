@@ -6,7 +6,7 @@ Duración objetivo: **2:45 (165 segundos)**. Rango permitido: 2–4 minutos. La 
 
 > Aegis ayuda a freelancers y clientes a cobrar y pagar trabajos por etapas, con el dinero reservado antes de empezar.
 
-**Estado:** guion listo; video y URL pendientes de grabar y publicar. No sustituir el enlace del video por este documento. Al publicarlo, añadir la misma URL en el README y el formulario.
+**Video demo:** [Ver en YouTube](https://youtu.be/gsaawnNtiaY).
 
 ## Preparación
 
@@ -66,4 +66,4 @@ Usar cortes simples y acercamientos que conserven contexto. No incluir animació
 
 ## Criterio de contenido
 
-Se aplican los módulos de Nox `guiones`, `estructurar-presentacion`, `edicion-video` y `copys`: una función por pieza, tiempos que suman, tomas ejecutables, voz sencilla y una acción de cierre. El material de marca es [el manual de la pinza](../brand/manual-pdf/manual.html). La grabación todavía no se ha realizado.
+Se aplican los módulos de Nox `guiones`, `estructurar-presentacion`, `edicion-video` y `copys`: una función por pieza, tiempos que suman, tomas ejecutables, voz sencilla y una acción de cierre. El material de marca es [el manual de la pinza](../brand/manual-pdf/manual.html). [Ver video demo](https://youtu.be/gsaawnNtiaY).

@@ -2,6 +2,8 @@
 
 **Presentación:** [deck editable en Spaces](page://page_696a8a64ce60819184c41a64b371fcfa), requiere acceso al documento. Este archivo conserva el contenido y las notas en el repositorio.
 
+**Video demo:** [Ver en YouTube](https://youtu.be/gsaawnNtiaY).
+
 Ocho láminas, una idea por lámina. Tiempo previsto: **2:50 (170 segundos)**. Las notas se ensayan con pausas; no se leen los enlaces en voz alta. Diseño con la marca de la pinza: Chivo, Tinta, Grana y Lila, superficies planas, sin efectos ni capturas pequeñas. El video sigue el [guion independiente de 2:45](VIDEO-DEMO.md).
 
 ## 01 · Aegis · 20 segundos
@@ -86,7 +88,7 @@ Pagos por etapas · Stellar / Soroban.
 
 **Texto:** README → modo demo. Sin registro · Cliente / Profesional / Árbitro. Después: conectar la web a Testnet y realizar un piloto.
 
-**Nota de exposición:** conectar la firma y el envío de transacciones desde la web, y después probar con usuarios. Hoy se puede completar un acuerdo con cuentas demo, comprobar importes y descargar el recibo. El [README](../README.md#probar-en-local) explica cómo ejecutar el sandbox. La app pública, el login y `/testnet` respondieron HTTP 200 el 20/12/2026; falta confirmar que el despliegue incluye la última versión. El video no está publicado todavía.
+**Nota de exposición:** conectar la firma y el envío de transacciones desde la web, y después probar con usuarios. Hoy se puede completar un acuerdo con cuentas demo, comprobar importes y descargar el recibo. El [README](../README.md#probar-en-local) explica cómo ejecutar el sandbox. La app pública, el login y `/testnet` respondieron HTTP 200 el 20/12/2026; falta confirmar que el despliegue incluye la última versión. [Ver video demo](https://youtu.be/gsaawnNtiaY).
 
 **Destino del enlace del deck:** [rama de esta entrega](https://github.com/Gustavo99400/aegis/tree/docs/materiales-demo-final#probar-en-local), con la interfaz revisada en `60180b8` y las instrucciones actuales. Las capturas vigentes están en `brand/capturas-web/orden-acuerdos/vanguardia/`; no usar las imágenes intermedias de `despues/`.
 

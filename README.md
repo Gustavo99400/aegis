@@ -9,7 +9,7 @@ Un profesional necesita saber que hay fondos antes de entregar; su cliente neces
 | ¿Qué hace? | Acuerdos con depósito, entregas por etapas, revisión, cobro y comprobante. |
 | ¿En qué red? | Contratos Soroban en **Stellar Testnet**. La web demo guarda sus operaciones localmente y no envía pagos a la red. |
 | App / sandbox | [App publicada](https://aegis-stellar-beta.vercel.app) y [login](https://aegis-stellar-beta.vercel.app/login): HTTP 200 el 20/12/2026. [Probar la rama actual en local](#probar-en-local), sin registro ni cartera. Falta confirmar que el despliegue incluye la última versión. |
-| Video demo | **Pendiente de grabar y publicar.** [Guion de 2:45](docs/VIDEO-DEMO.md). Aquí irá el enlace al video. |
+| Video demo | [Ver demo en YouTube](https://youtu.be/gsaawnNtiaY). [Guion](docs/VIDEO-DEMO.md). |
 | Contrato | [AegisCore en Stellar Expert Testnet](https://stellar.expert/explorer/testnet/contract/CDJAZ6GLBEDV2FQZF5TO75WXRJMRPVC6UKQW3Q5WQMJXZ6Q6DWCFUVY2). [Registro histórico JSON](docs/testnet-evidence.json). |
 | Pitch deck | [Ocho láminas y notas, lectura de 2:50](docs/PITCH-DECK.md). |
 
