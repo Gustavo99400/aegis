@@ -26,6 +26,58 @@ const PIEZAS = {
   ),
   despliega: <path {...linea} d="M10 18L24 32L38 18" />,
   avanza: <path {...linea} d="M17 10L31 24L17 38" />,
+  /** Ojo abierto inspirado en la Pinza de Aegis: almendra, trazos en A y pupila moneda Grana. */
+  ojo: (
+    <>
+      <path
+        fill="none"
+        stroke={TRAZO}
+        strokeWidth="4.2"
+        strokeLinejoin="round"
+        d="M4 24C10 12 17 9 24 9C31 9 38 12 44 24C38 36 31 39 24 39C17 39 10 36 4 24Z"
+      />
+      <path
+        fill={TRAZO}
+        d="M20.4 14.5H23.2L17.6 32.5H14.6ZM24.8 14.5H27.6L33.4 32.5H30.4Z"
+      />
+      <circle fill={DINERO} cx="24" cy="26.4" r="4.6" />
+    </>
+  ),
+  /** Ojo oculto inspirado en la Pinza: pupila sin moneda y diagonal de cierre. */
+  ojoOculto: (
+    <>
+      <path
+        fill="none"
+        stroke={TRAZO}
+        strokeWidth="4.2"
+        strokeLinejoin="round"
+        d="M4 24C10 12 17 9 24 9C31 9 38 12 44 24C38 36 31 39 24 39C17 39 10 36 4 24Z"
+      />
+      <circle
+        fill="none"
+        stroke={TRAZO}
+        strokeWidth="3"
+        strokeDasharray="4 3"
+        cx="24"
+        cy="24"
+        r="6.2"
+      />
+      <path
+        fill="none"
+        stroke="var(--superficie)"
+        strokeWidth="8.5"
+        strokeLinecap="round"
+        d="M9 39L39 9"
+      />
+      <path
+        fill="none"
+        stroke={DINERO}
+        strokeWidth="4.4"
+        strokeLinecap="round"
+        d="M9 39L39 9"
+      />
+    </>
+  ),
   /** Aprobar: el visto bueno suelta la moneda. */
   aprueba: (
     <>

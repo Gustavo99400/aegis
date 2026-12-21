@@ -60,7 +60,8 @@ export default function AegisGuideBot() {
 
   const isLoggedIn = Boolean(user);
   const isLanding = pathname === "/";
-  const canGuideHere = isLoggedIn && !isLanding;
+  const isAuthPage = pathname === "/login" || pathname === "/register";
+  const canGuideHere = isLoggedIn && !isLanding && !isAuthPage;
   const userRole = user?.role || "freelancer";
 
   const [activeTab, setActiveTab] = useState<"steps" | "chat">("chat");
@@ -128,7 +129,7 @@ export default function AegisGuideBot() {
   }, [guideOpen, spotlightActive, spotlightMode, isLoggedIn, authLoading]);
 
   // Close drawer or spotlight ONLY when user explicitly presses Escape
-  useEscapeKey(guideOpen || (canGuideHere && spotlightActive), () => {
+  useEscapeKey(!isAuthPage && (guideOpen || (canGuideHere && spotlightActive)), () => {
     if (canGuideHere && spotlightActive) {
       setSpotlightActive(false);
       setMood("idle");
@@ -891,6 +892,9 @@ export default function AegisGuideBot() {
     : guideOpen && mood === "idle"
     ? "wave"
     : mood;
+
+  // En /login y /register el bot no aparece en absoluto
+  if (isAuthPage) return null;
 
   return (
     <>

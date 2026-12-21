@@ -103,9 +103,11 @@ function Campo({ id, rotulo, error, ayuda, todo, lang, type, ...resto }: CampoPr
             type="button"
             className="ver"
             aria-label={`${accion}: ${rotulo}`}
+            aria-pressed={visible}
+            title={accion}
             onClick={() => setVisible((x) => !x)}
           >
-            {accion}
+            <Icono nombre={visible ? "ojoOculto" : "ojo"} size={26} />
           </button>
         </div>
       ) : (
