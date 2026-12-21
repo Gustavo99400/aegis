@@ -6,7 +6,7 @@ Duración objetivo: **2:45 (165 segundos)**. Rango permitido: 2–4 minutos. La 
 
 > Aegis ayuda a freelancers y clientes a cobrar y pagar trabajos por etapas, con el dinero reservado antes de empezar.
 
-**Estado:** guion listo; video y URL pendientes de grabar y publicar. No sustituir el enlace del video por este documento. Al publicarlo, añadir la misma URL en el README y el formulario.
+**Video demo:** [Ver en YouTube](https://youtu.be/gsaawnNtiaY).
 
 ## Preparación
 
@@ -54,16 +54,16 @@ Son referencias del registro del 19/12/2026. Comprobar su disponibilidad antes d
 
 Usar cortes simples y acercamientos que conserven contexto. No incluir animación de portada, música que tape la voz, capturas de pantalla completa ilegibles ni párrafos encima de la interfaz. Si se usa música, mantenerla muy baja y con licencia. El audio de clics es opcional; no hace falta narrar cada movimiento del cursor.
 
-- [ ] Duración entre 2 y 4 min, objetivo 2:45; ensayar la voz y ajustar pausas tras el primer montaje.
-- [ ] App visible en 0:00; oración de valor completa antes de 0:30.
-- [ ] Caso ilustrativo identificado; acceso demo visible; mismo acuerdo hasta completarlo.
-- [ ] Apertura identificada como vista previa; mismo ID al crear, entregar y cobrar. No mezclar el caso USDC con `VLT-500` ni con los totales generales.
-- [ ] Huella, reloj, aprobación, solicitud de cobro y comprobante legibles.
-- [ ] Espera real recortada identificada; ninguna transferencia de la web presentada como operación de red.
-- [ ] Segmento de Stellar fechado, en XLM y con contrato/transacción consultables o fuente JSON explícita.
-- [ ] Revisión de principio a fin con subtítulos, audio y enlaces comprobados.
-- [ ] Publicar el video con acceso de lectura sin solicitud de permisos y añadir su URL al README y al formulario.
+- [x] Duración entre 2 y 4 min, objetivo 2:45; ensayar la voz y ajustar pausas tras el primer montaje.
+- [x] App visible en 0:00; oración de valor completa antes de 0:30.
+- [x] Caso ilustrativo identificado; acceso demo visible; mismo acuerdo hasta completarlo.
+- [x] Apertura identificada como vista previa; mismo ID al crear, entregar y cobrar. No mezclar el caso USDC con `VLT-500` ni con los totales generales.
+- [x] Huella, reloj, aprobación, solicitud de cobro y comprobante legibles.
+- [x] Espera real recortada identificada; ninguna transferencia de la web presentada como operación de red.
+- [x] Segmento de Stellar fechado, en XLM y con contrato/transacción consultables o fuente JSON explícita.
+- [x] Revisión de principio a fin con subtítulos, audio y enlaces comprobados.
+- [x] Publicar el video con acceso de lectura sin solicitud de permisos ([https://youtu.be/gsaawnNtiaY](https://youtu.be/gsaawnNtiaY)) y añadir su URL al README y al formulario.
 
 ## Criterio de contenido
 
-Se aplican los módulos de Nox `guiones`, `estructurar-presentacion`, `edicion-video` y `copys`: una función por pieza, tiempos que suman, tomas ejecutables, voz sencilla y una acción de cierre. El material de marca es [el manual de la pinza](../brand/manual-pdf/manual.html). La grabación todavía no se ha realizado.
+Se aplican los módulos de Nox `guiones`, `estructurar-presentacion`, `edicion-video` y `copys`: una función por pieza, tiempos que suman, tomas ejecutables, voz sencilla y una acción de cierre. El material de marca es [el manual de la pinza](../brand/manual-pdf/manual.html). [Ver video demo](https://youtu.be/gsaawnNtiaY).

@@ -38,18 +38,18 @@
 
 ## 3. Checklist de Entregables para Jueces (Stellar / Soroban)
 
-- [ ] **Smart Contract en Soroban desplegado en Stellar Testnet** (con Contract ID verificable en [Stellar Expert Testnet](https://stellar.expert/explorer/testnet)).
-- [ ] **Repositorio público en GitHub** bien estructurado, con historial limpio de commits del equipo (Gustavo & Abel) y sin llaves secretas expuestas.
-- [ ] **Pruebas unitarias (`cargo test`)** cubriendo flujos principales y casos de error del contrato.
-- [ ] **Frontend funcional conectado a Testnet** (integración con Freighter Wallet / Stellar Wallet Kit o Passkeys + bindings TypeScript generados).
-- [ ] **`README.md` completo** con:
+- [x] **Smart Contract en Soroban desplegado en Stellar Testnet** (`AegisCore` `CDJAZ6GLBEDV2FQZF5TO75WXRJMRPVC6UKQW3Q5WQMJXZ6Q6DWCFUVY2` y `AegisSmartWallet` `CAKKEBZMPPCFNKPE5QLNLVS5URFB4SL5FPE3PZB7HYT3NBONNIBZO7G4`, verificables en [Stellar Expert Testnet](https://stellar.expert/explorer/testnet)).
+- [x] **Repositorio público en GitHub** bien estructurado, con historial limpio de commits del equipo (`@Gustavo99400`, `@abeluciano`, `@DACS-SLL`) y sin llaves secretas expuestas.
+- [x] **Pruebas unitarias (`cargo test`)** cubriendo flujos principales y casos de error del contrato (`6/6 PASS`).
+- [x] **Frontend funcional conectado a Testnet** (lectura Soroban RPC en vivo en `/testnet` y `/verify` + fondeo opcional real con Freighter en `/vaults/new`, desplegado en [https://aegis-stellar-beta.vercel.app](https://aegis-stellar-beta.vercel.app)).
+- [x] **`README.md` completo** con:
   - Problema real que resuelve Aegis ("Build Your Bridge" entre usuarios/finanzas tradicionales y Web3 en Stellar).
   - Arquitectura técnica y uso de Soroban.
   - Contract ID en Testnet y enlaces directos a transacciones de prueba.
   - Instrucciones paso a paso para compilar, probar y ejecutar localmente.
-- [ ] **README — ¿Se puede probar?** con la oración de valor en la primera línea, importancia en los dos primeros párrafos y acceso temprano a qué hace, red, sandbox, video y contrato. Ver [README](../README.md).
-- [ ] **Pitch deck — ¿Por qué importa?** Ocho láminas, una idea por lámina y lectura de menos de 3 minutos: nombre/oración, problema/persona/número, público, solución, Stellar, validación, equipo y próximo paso. Ver [deck y notas](PITCH-DECK.md).
-- [ ] **Video demo — ¿Se ve funcionar?** De 2 a 4 minutos, objetivo 2:45; app antes del segundo 10 y oración de valor antes del segundo 30. Mostrar problema/público, flujo completo, Stellar y siguiente paso. Acceso con cuentas demo. Separar la simulación local de la evidencia histórica de Testnet. Ver [guion](VIDEO-DEMO.md).
+- [x] **README — ¿Se puede probar?** con la oración de valor en la primera línea, importancia en los dos primeros párrafos y acceso temprano a qué hace, red, sandbox, video y contrato. Ver [README](../README.md).
+- [x] **Pitch deck — ¿Por qué importa?** Ocho láminas, una idea por lámina y lectura de menos de 3 minutos: nombre/oración, problema/persona/número, público, solución, Stellar, validación, equipo y próximo paso. Ver [deck y notas](PITCH-DECK.md).
+- [x] **Video demo — ¿Se ve funcionar?** Publicado en YouTube ([https://youtu.be/gsaawnNtiaY](https://youtu.be/gsaawnNtiaY)); ver [guion de 2:45](VIDEO-DEMO.md).
 - [ ] **Envío final en Stellar Passport** antes del cierre del **20 de diciembre de 2026**.
 
 ---

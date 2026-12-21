@@ -9,7 +9,7 @@ Un profesional necesita saber que hay fondos antes de entregar; su cliente neces
 | ¿Qué hace? | Acuerdos con depósito, entregas por etapas, huella local SHA-256, revisión, cobro y comprobante. |
 | ¿En qué red? | Contratos Soroban en **Stellar Testnet** (`AegisCore`, `AegisSmartWallet` Passkey, `Reflector FX` y verificación `ZK BN254`). |
 | App en vivo | [App publicada](https://aegis-stellar-beta.vercel.app) · [Login demo](https://aegis-stellar-beta.vercel.app/login) · [Estado RPC Testnet](https://aegis-stellar-beta.vercel.app/testnet) · [Verificador SHA-256](https://aegis-stellar-beta.vercel.app/verify). |
-| Video demo | **Pendiente de grabar y publicar.** [Guion de 2:45](docs/VIDEO-DEMO.md). Aquí irá el enlace al video. |
+| Video demo | [Ver demo en YouTube](https://youtu.be/gsaawnNtiaY) · [Guion de 2:45](docs/VIDEO-DEMO.md). |
 | Contrato principal | [AegisCore en Stellar Expert Testnet](https://stellar.expert/explorer/testnet/contract/CDJAZ6GLBEDV2FQZF5TO75WXRJMRPVC6UKQW3Q5WQMJXZ6Q6DWCFUVY2) · [Registro JSON](docs/testnet-evidence.json). |
 | Pitch deck | [Ocho láminas y notas, lectura de 2:50](docs/PITCH-DECK.md). |
 
@@ -105,6 +105,6 @@ Los scripts de despliegue están en [scripts/](scripts/). No hace falta desplega
 ## Material para la entrega
 
 - [Pitch deck: por qué importa](docs/PITCH-DECK.md), ocho láminas con notas para 2:50.
-- [Video demo: se ve funcionar](docs/VIDEO-DEMO.md), guion de 2:45 y plan de tomas. Grabación y enlace pendientes.
+- [Video demo en YouTube](https://youtu.be/gsaawnNtiaY) y [guion de 2:45 con plan de tomas](docs/VIDEO-DEMO.md).
 - [Respuestas para el formulario](docs/SUBMISSION_CONSTRUYE_TU_PUENTE.md).
 - [Marca de la pinza](brand/manual-pdf/manual.html), [cabecera y acuerdos](docs/FRONT-CABECERA-ACUERDOS.md) y [comprobaciones del front](docs/FRONT-VALIDACION.md).

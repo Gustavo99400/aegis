@@ -2,6 +2,8 @@
 
 **Presentación:** [deck editable en Spaces](page://page_696a8a64ce60819184c41a64b371fcfa), requiere acceso al documento. Este archivo conserva el contenido y las notas en el repositorio.
 
+**Video demo:** [Ver en YouTube](https://youtu.be/gsaawnNtiaY).
+
 Ocho láminas, una idea por lámina. Tiempo previsto: **2:50 (170 segundos)**. Las notas se ensayan con pausas; no se leen los enlaces en voz alta. Diseño con la marca de la pinza: Chivo, Tinta, Grana y Lila, superficies planas, sin efectos ni capturas pequeñas. El video sigue el [guion independiente de 2:45](VIDEO-DEMO.md).
 
 ## 01 · Aegis · 20 segundos
@@ -86,7 +88,7 @@ Pagos por etapas · Stellar / Soroban.
 
 **Texto:** README → modo demo. Sin registro · Cliente / Profesional / Árbitro. Después: conectar la web a Testnet y realizar un piloto.
 
-**Nota de exposición:** el siguiente paso tras el hackathon es llevar el resto de acciones de aprobación y disputa a firma por cartera y probar con usuarios reales. Hoy ya puedes completar un acuerdo con cuentas demo, consultar el estado real en Stellar Testnet vía Soroban RPC (`/testnet` y `/verify`), fondear opcionalmente con Freighter en `/vaults/new` y descargar el recibo en [aegis-stellar-beta.vercel.app](https://aegis-stellar-beta.vercel.app). El [README](../README.md#probar-en-local) explica cómo ejecutar el sandbox.
+**Nota de exposición:** el siguiente paso tras el hackathon es llevar el resto de acciones de aprobación y disputa a firma por cartera y probar con usuarios reales. Hoy ya puedes completar un acuerdo con cuentas demo, consultar el estado real en Stellar Testnet vía Soroban RPC (`/testnet` y `/verify`), fondear opcionalmente con Freighter en `/vaults/new` y descargar el recibo en [aegis-stellar-beta.vercel.app](https://aegis-stellar-beta.vercel.app). El [README](../README.md#probar-en-local) explica cómo ejecutar el sandbox. [Ver video demo en YouTube](https://youtu.be/gsaawnNtiaY).
 
 **Destino del enlace del deck:** [rama principal `main`](https://github.com/Gustavo99400/aegis#probar-en-local), con la interfaz final, Luma, RPC/Freighter y las instrucciones actuales. Las capturas vigentes están en `brand/capturas-web/orden-acuerdos/vanguardia/`.
 
